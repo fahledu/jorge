@@ -4,6 +4,8 @@
 - Data: 2026-11-20
 - Revisado: 2026-11-20 (tema a cada 10 fases, 10 temas, expansões da Kenney, céu por
   tema). Editado direto, sem ADR novo: nenhum código implementava a versão anterior.
+- Revisado: 2026-11-21 (item 1g3: templo e castelo com o material do blocks, mármore e
+  rocha; sai o empréstimo provisório de tema). Sem regra nova.
 
 ## Contexto
 Jogando as fases do 1g, o usuário achou que todas têm a mesma cara: mesmo fundo, mesmo
@@ -28,10 +30,10 @@ personagem; o pack base tem 4 faixas de fundo (2 claras, laranja, verde).
   | 4 | 31–40 | deserto | `desert` | pack base (areia) |
   | 5 | 41–50 | caverna | `cave` | pack base (terra sem cobertura) |
   | 6 | 51–60 | fábrica | `factory` | expansão industrial |
-  | 7 | 61–70 | templo | `temple` | expansão blocks |
+  | 7 | 61–70 | templo | `temple` | expansão blocks (mármore) |
   | 8 | 71–80 | neve | `snow` | pack base (neve) |
   | 9 | 81–90 | doces | `candy` | expansão food |
-  | 10 | 91–100 | castelo | `castle` | expansão blocks |
+  | 10 | 91–100 | castelo | `castle` | expansão blocks (rocha) |
 
 - **Paleta base:** trechos (e as fases manuais) são desenhados só na paleta do campo
   (`levels/README.md`). O gerador, depois do encaixe e das bordas na junção (ADR 0013),
@@ -66,7 +68,7 @@ personagem; o pack base tem 4 faixas de fundo (2 claras, laranja, verde).
 - Trecho com tile de areia desenhado direto → o build falha (fora da paleta base).
 - Mesmo trecho nas fases 5 e 35 → mesma geometria, tiles diferentes; as duas passam no
   validador com o mesmo resultado.
-- Trocar a tabela de tiles do deserto → só mudam as fases do deserto (31 a 40) e as dos temas que o emprestam provisoriamente (hoje o templo, 61 a 70, até o item 1g3).
+- Trocar a tabela de tiles do deserto → só mudam as 10 fases do deserto (31 a 40).
 - Trocar só a cor do céu ou o tom de um tema → nenhum arquivo de fase muda.
 - Espinho da fase 95 → mesmo sprite do espinho da fase 5.
 

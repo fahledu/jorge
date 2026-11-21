@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { EXPANSION_SHEETS } from "../src/domain/tiles.ts";
 
 const dir = path.resolve(import.meta.dirname, "..", "assets", "kenney");
 const SOURCE = "SOURCE.md";
@@ -49,5 +50,20 @@ describe("assets/kenney (ADR 0008)", () => {
       .filter(([file, hash]) => sha256(file) !== hash)
       .map(([file]) => file);
     expect(mismatched).toEqual([]);
+  });
+
+  it("has the License.txt of every expansion folder listed beside its files", () => {
+    const folders = new Set(
+      [...rows.keys()].filter((file) => file.includes("/")).map((file) => file.split("/")[0]),
+    );
+    const expansions = [...folders].filter((folder) => folder?.startsWith("pixel-platformer-"));
+    expect(expansions.length).toBeGreaterThan(0);
+    for (const folder of expansions) expect(rows.has(`${folder}/License.txt`), folder).toBe(true);
+  });
+
+  it("lists every expansion sheet the levels embed", () => {
+    for (const sheet of Object.values(EXPANSION_SHEETS)) {
+      expect(rows.has(sheet.image), sheet.image).toBe(true);
+    }
   });
 });

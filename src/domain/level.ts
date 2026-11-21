@@ -6,7 +6,13 @@ import { LEVEL_COUNT, tierOf } from "./curve.ts";
 import { type EnemyType, isSolid, type PatrolRange, patrolRange } from "./enemies.ts";
 import { type Cell, cellOf, cellsWith, pitColumns } from "./geometry.ts";
 import { type Theme, themeOf } from "./theme.ts";
-import { gidOf, SPIKE_TILES } from "./tiles.ts";
+import {
+  BASE_TILECOUNT,
+  EXPANSION_SHEETS,
+  type ExpansionSheet,
+  gidOf,
+  SPIKE_TILES,
+} from "./tiles.ts";
 import { MAP_HEIGHT, TILE_SIZE, type TmjMap } from "./tmj.ts";
 import type { TilesetInfo } from "./tsx.ts";
 
@@ -33,6 +39,19 @@ interface LevelFileInput {
   imagePath: string;
   /** SHA-256 as lowercase hex; injected, the domain does not import node:crypto. */
   sha256: (text: string) => string;
+  /**
+   * The sheet of an expansion theme, embedded as a second tileset (ADR 0012); the build
+   * reads its size from the PNG and passes it only to the levels of that theme.
+   */
+  expansion?: ExpansionInput | undefined;
+}
+
+export interface ExpansionInput {
+  sheet: ExpansionSheet;
+  /** Path of the sheet relative to the output folder, like `imagePath`. */
+  imagePath: string;
+  imagewidth: number;
+  imageheight: number;
 }
 
 export interface ManualLevelInput extends LevelFileInput {
@@ -115,12 +134,37 @@ export function buildGeneratedLevel(input: GeneratedLevelInput): BuiltLevel {
   ]);
 }
 
+/**
+ * Every GID of the output belongs to an embedded tileset (ADR 0012): 1 to 180 to the base,
+ * 181 to `180 + tilecount` to the expansion, if the level has one.
+ */
+function checkGids(map: TmjMap, baseTilecount: number, sheet: ExpansionSheet | undefined): void {
+  if (sheet !== undefined && baseTilecount !== BASE_TILECOUNT) {
+    throw new Error(
+      `base tileset has ${baseTilecount} tiles, the expansion needs ${BASE_TILECOUNT}`,
+    );
+  }
+  const last = sheet === undefined ? baseTilecount : BASE_TILECOUNT + sheet.tilecount;
+  for (const [name, data] of [
+    ["terrain", map.terrain],
+    ["decor", map.decor],
+  ] as const) {
+    data.forEach((gid, i) => {
+      if (gid < 0 || gid > last) {
+        const where = `layer ${name}, column ${i % map.width}, row ${Math.floor(i / map.width)}`;
+        throw new Error(`GID ${gid} at ${where} is outside the embedded tilesets (1 to ${last})`);
+      }
+    });
+  }
+}
+
 /** The canonical file: `contentHash` is the hash of the same file without it. */
 function buildLevelFile(
   input: LevelFileInput,
   properties: readonly [string, string | number][],
 ): BuiltLevel {
-  const { map, tileset } = input;
+  const { map, tileset, expansion } = input;
+  checkGids(map, tileset.tilecount, expansion?.sheet);
 
   const spawns = [...map.spawns].sort((a, b) => a.id - b.id);
   const objects: Json[] = spawns.map((spawn) => {
@@ -192,6 +236,23 @@ function buildLevelFile(
         tileheight: tileset.tileheight,
         tilewidth: tileset.tilewidth,
       },
+      ...(expansion === undefined
+        ? []
+        : [
+            {
+              columns: expansion.sheet.columns,
+              firstgid: BASE_TILECOUNT + 1,
+              image: expansion.imagePath,
+              imageheight: expansion.imageheight,
+              imagewidth: expansion.imagewidth,
+              margin: 0,
+              name: expansion.sheet.name,
+              spacing: 0,
+              tilecount: expansion.sheet.tilecount,
+              tileheight: TILE_SIZE,
+              tilewidth: TILE_SIZE,
+            },
+          ]),
     ],
     tilewidth: TILE_SIZE,
     type: "map",
@@ -214,7 +275,7 @@ const levelFileSchema = z.object({
       data: z.optional(z.array(z.int())),
     }),
   ),
-  tilesets: z.tuple([z.object({ name: z.string() })]),
+  tilesets: z.array(z.object({ name: z.string(), firstgid: z.int() })),
 });
 
 export interface LevelInfo {
@@ -222,9 +283,12 @@ export interface LevelInfo {
   widthInTiles: number;
   /** Time for the full bonus, written by the build (ADR 0006). */
   targetTimeSeconds: number;
-  /** Name of the embedded tileset, which the scene binds to the sheet's texture. */
-  tilesetName: string;
-  /** Real theme id of the block (ADR 0015); the look may be borrowed (`lookOf`). */
+  /**
+   * Embedded tilesets, the base first and the expansion of the theme, if any (ADR 0012);
+   * the scene binds each name to its sheet's texture.
+   */
+  tilesets: { name: string; firstgid: number }[];
+  /** Theme of the block (ADR 0015). */
   theme: Theme;
   start: { x: number; y: number };
   flag: { x: number; y: number };
@@ -286,6 +350,26 @@ function groundBelow(
   return MAP_HEIGHT - 1;
 }
 
+/** The base, then the theme's expansion if it has one (ADR 0012); anything else is stale. */
+function checkTilesets(
+  levelNumber: number,
+  theme: Theme,
+  tilesets: readonly { name: string; firstgid: number }[],
+): void {
+  const sheet = EXPANSION_SHEETS[theme];
+  const [base, second, ...rest] = tilesets;
+  const ok =
+    base?.firstgid === 1 &&
+    rest.length === 0 &&
+    (sheet === undefined
+      ? second === undefined
+      : second?.name === sheet.name && second.firstgid === BASE_TILECOUNT + 1);
+  if (!ok) {
+    const names = tilesets.map((t) => t.name).join(", ");
+    throw new Error(`level ${levelNumber} (${theme}) has unexpected tilesets: ${names}`);
+  }
+}
+
 /**
  * What the game needs from a generated level, checked at the border: the file comes from
  * the build, but a stale tab may load a file from another version (ADR 0011). Only the shape
@@ -310,12 +394,14 @@ export function readLevelInfo(json: unknown): LevelInfo {
     return { x: found.x, y: found.y };
   };
   const start = point("start");
+  const theme = themeOf(tier);
+  checkTilesets(levelNumber, theme, tilesets);
   return {
     levelNumber,
     widthInTiles: width,
     targetTimeSeconds: target,
-    tilesetName: tilesets[0].name,
-    theme: themeOf(tier),
+    tilesets: tilesets.map(({ name, firstgid }) => ({ name, firstgid })),
+    theme,
     secret: secret ? { id: secret.id, x: secret.x, y: secret.y } : null,
     start,
     flag: point("flag"),

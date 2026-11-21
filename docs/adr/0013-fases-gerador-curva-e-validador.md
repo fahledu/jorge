@@ -7,6 +7,7 @@
   mudar números.
 - Revisão: 2026-11-20, caminhos alternativos (tag `alt`, rota alta) e o sorteio do item
   secreto do ADR 0014 no fim da ordem do sorteio.
+- Esclarecimento: 2026-11-21 (plano 1g3), quando sobe o `generatorVersion`.
 
 ## Contexto
 O ADR 0005 decidiu gerar as 100 fases no build a partir de trechos do Tiled, com semente
@@ -96,6 +97,10 @@ editado: este ADR o substitui por inteiro. O que não está marcado como novo re
   cima), escolhidos por Fisher–Yates parcial com o PRNG sobre a lista na ordem da fase.
 - `generatorVersion` começa em 1 e sobe a cada mudança que altere a saída; o save não
   depende dela (usa o `contentHash`, ADR 0007).
+  - "Mudança que altere a saída" é
+    mudança no algoritmo do gerador ou do build. Mudança só em dados (um trecho, a
+    tabela de tiles ou de folhas de um tema, ADR 0015) não sobe a versão: só mudam as
+    fases que usam o dado, com `contentHash` novo.
 
 ### Validador de alcançabilidade
 - Toda fase (gerada ou manual) passa por um validador no `domain`; fase em que a bandeira

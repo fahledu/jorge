@@ -1,7 +1,14 @@
-// How each theme's background looks (ADR 0015; plan 1g2, decision 9): which strip of the
-// background sheet, the flat sky color and an optional tint over the strip. Visual only:
-// neither the domain nor the level build imports it, so no level file depends on it.
-import { lookOf, type Theme } from "../domain/theme.ts";
+// How each theme looks (ADR 0015; plans 1g2 and 1g3): which strip of the background sheet,
+// the flat sky color and an optional tint over the strip, and the URL of each expansion
+// sheet. Visual only: neither the domain nor the level build imports it, so no level file
+// depends on it.
+
+import marbleUrl from "../../assets/kenney/pixel-platformer-blocks/Tilemap/marble_packed.png";
+import rockUrl from "../../assets/kenney/pixel-platformer-blocks/Tilemap/rock_packed.png";
+import farmUrl from "../../assets/kenney/pixel-platformer-farm/Tilemap/tilemap_packed.png";
+import foodUrl from "../../assets/kenney/pixel-platformer-food/Tilemap/tilemap_packed.png";
+import industrialUrl from "../../assets/kenney/pixel-platformer-industrial/Tilemap/tilemap_packed.png";
+import type { Theme } from "../domain/theme.ts";
 
 export interface ThemeLook {
   /** Strip of `tilemap-backgrounds_packed.png`: left edge and width, px (2 cells of 24). */
@@ -19,18 +26,32 @@ const STRIP = {
   greenTrees: { x: 144, width: 48 },
 } as const;
 
-/** Only the base-pack themes; the others borrow one through `lookOf` until item 1g3. */
-export const THEME_LOOKS: Partial<Record<Theme, ThemeLook>> = {
+/** The ten themes; the type makes a theme without a look a compile error (plan 1g3). */
+export const THEME_LOOKS: Record<Theme, ThemeLook> = {
   meadow: { strip: STRIP.greenTrees, sky: 0x9fd8ff, tint: null },
   forest: { strip: STRIP.greenTrees, sky: 0xa6cdb0, tint: 0x7aa07a },
+  farm: { strip: STRIP.greenTrees, sky: 0xcfeaff, tint: 0xe6d58a },
   desert: { strip: STRIP.orangePalms, sky: 0xffe0aa, tint: null },
   cave: { strip: STRIP.paleTrees, sky: 0x2b2540, tint: 0x5a4f73 },
+  factory: { strip: STRIP.paleTrees, sky: 0x9aa3ad, tint: 0x6e7682 },
+  temple: { strip: STRIP.orangePalms, sky: 0x7fb6e0, tint: null },
   snow: { strip: STRIP.palePines, sky: 0xe3f2ff, tint: null },
+  candy: { strip: STRIP.palePines, sky: 0xffd6ec, tint: 0xf4a6cf },
+  castle: { strip: STRIP.palePines, sky: 0x4a5a8a, tint: 0x6a7aa8 },
 };
 
-/** The look drawn for a level of `theme`; a theme with none is an error, never a default. */
 export function themeLook(theme: Theme): ThemeLook {
-  const look = THEME_LOOKS[lookOf(theme)];
-  if (!look) throw new Error(`theme "${theme}" has no background look`);
-  return look;
+  return THEME_LOOKS[theme];
 }
+
+/**
+ * URL of each expansion sheet by the name of its embedded tileset (`EXPANSION_SHEETS`); the
+ * scene loads only the one of the level it opens (plan 1g3, decision 6).
+ */
+export const EXPANSION_TEXTURES: Record<string, string> = {
+  farm: farmUrl,
+  industrial: industrialUrl,
+  marble: marbleUrl,
+  food: foodUrl,
+  rock: rockUrl,
+};

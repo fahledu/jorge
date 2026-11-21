@@ -2,6 +2,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } f
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { EXPANSION_SHEETS } from "../src/domain/tiles.ts";
 import { buildLevels } from "./build-levels.ts";
 import { checkLevels } from "./check-levels.ts";
 
@@ -18,6 +19,11 @@ beforeAll(() => {
     path.join(repo, "assets/kenney/Tiled/tileset-tiles.tsx"),
     path.join(root, "assets/kenney/Tiled/tileset-tiles.tsx"),
   );
+  for (const sheet of Object.values(EXPANSION_SHEETS)) {
+    const file = path.join("assets/kenney", sheet.image);
+    mkdirSync(path.join(root, path.dirname(file)), { recursive: true });
+    cpSync(path.join(repo, file), path.join(root, file));
+  }
   cpSync(path.join(repo, "levels/chunks"), path.join(root, "levels/chunks"), { recursive: true });
   cpSync(path.join(repo, "levels/manual"), path.join(root, "levels/manual"), { recursive: true });
   buildLevels({ root });

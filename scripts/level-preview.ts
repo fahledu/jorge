@@ -1,5 +1,5 @@
 // `pnpm levels:preview <file.tmj | NNN.json>` and `pnpm levels:preview --sheet [tiles |
-// characters | backgrounds]`: PNG previews
+// characters | backgrounds | farm | industrial | food | marble | rock]`: PNG previews
 // in .preview/, so an agent can see what it wrote (ADR 0012). Draws in Playwright's
 // Chromium on a 2D canvas, without a server and without a PNG library.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -38,6 +38,8 @@ interface PreviewMap {
   terrain: number[];
   decor: number[];
   spawns: { type: SpawnType; x: number; y: number }[];
+  /** Second tileset of an expansion theme (ADR 0012): GIDs from `firstgid` on. */
+  expansion?: { url: string; columns: number; firstgid: number };
 }
 
 function fail(message: string): never {
@@ -63,7 +65,19 @@ interface Sheet {
   columns: number;
   tilecount: number;
   tile: number;
+  /** GID of local id 0 in a level: 1 for the base pack, 181 for an expansion (ADR 0012). */
+  firstgid: number;
 }
+
+/** Expansion sheets: no .tsx in the packs; 18 px cells, no margin or spacing (Tilesheet.txt). */
+const expansionSheet = (name: string, image: string, columns: number, tilecount: number) => ({
+  name: `expansion-${name}`,
+  url: pngUrl(path.join(root, "assets/kenney", image)),
+  columns,
+  tilecount,
+  tile: TILE_SIZE,
+  firstgid: 181,
+});
 
 const kenneyTilemap = (file: string): string => path.join(root, "assets/kenney/Tilemap", file);
 const SHEETS: Record<string, () => Sheet> = {
@@ -73,6 +87,7 @@ const SHEETS: Record<string, () => Sheet> = {
     columns: tileset.columns,
     tilecount: tileset.tilecount,
     tile: TILE_SIZE,
+    firstgid: 1,
   }),
   characters: () => {
     const tsx = path.join(root, "assets/kenney/Tiled/tileset-characters.tsx");
@@ -83,6 +98,7 @@ const SHEETS: Record<string, () => Sheet> = {
       columns: chars.columns,
       tilecount: chars.tilecount,
       tile: 24,
+      firstgid: 1,
     };
   },
   // No .tsx for the backgrounds: 192×72 packed, 24 px cells, 8 × 3.
@@ -92,7 +108,15 @@ const SHEETS: Record<string, () => Sheet> = {
     columns: 8,
     tilecount: 24,
     tile: 24,
+    firstgid: 1,
   }),
+  farm: () => expansionSheet("farm", "pixel-platformer-farm/Tilemap/tilemap_packed.png", 16, 112),
+  industrial: () =>
+    expansionSheet("industrial", "pixel-platformer-industrial/Tilemap/tilemap_packed.png", 16, 112),
+  food: () => expansionSheet("food", "pixel-platformer-food/Tilemap/tilemap_packed.png", 16, 112),
+  marble: () =>
+    expansionSheet("marble", "pixel-platformer-blocks/Tilemap/marble_packed.png", 9, 81),
+  rock: () => expansionSheet("rock", "pixel-platformer-blocks/Tilemap/rock_packed.png", 9, 81),
 };
 
 function readMap(file: string): PreviewMap {
@@ -103,13 +127,22 @@ function readMap(file: string): PreviewMap {
     const level = json as {
       width: number;
       layers: { name: string; data?: number[]; objects?: PreviewMap["spawns"] }[];
+      tilesets: { image: string; columns: number; firstgid: number }[];
     };
     const layer = (name: string) => level.layers.find((l) => l.name === name);
+    const second = level.tilesets[1];
     return {
       width: level.width,
       terrain: layer("terrain")?.data ?? [],
       decor: layer("decor")?.data ?? [],
       spawns: layer("spawns")?.objects ?? [],
+      ...(second && {
+        expansion: {
+          url: pngUrl(path.resolve(path.dirname(full), second.image)),
+          columns: second.columns,
+          firstgid: second.firstgid,
+        },
+      }),
     };
   }
   const rel = path.relative(root, full).split(path.sep).join("/");
@@ -135,12 +168,20 @@ async function render(
         const canvas = document.createElement("canvas");
         const ctx = canvas.getContext("2d");
         if (!ctx) throw new Error("no 2D context");
+        const expansion = task.kind === "map" ? task.map.expansion : undefined;
+        const expansionImage = new Image();
+        if (expansion) {
+          expansionImage.src = expansion.url;
+          await expansionImage.decode();
+        }
         const drawTile = (gid: number, x: number, y: number, size: number): void => {
           if (gid === 0) return;
-          const id = gid - 1;
-          const sx = (id % columns) * tile;
-          const sy = Math.floor(id / columns) * tile;
-          ctx.drawImage(image, sx, sy, tile, tile, x, y, size, size);
+          const second = expansion !== undefined && gid >= expansion.firstgid;
+          const id = gid - (second ? expansion.firstgid : 1);
+          const cols = second ? expansion.columns : columns;
+          const sx = (id % cols) * tile;
+          const sy = Math.floor(id / cols) * tile;
+          ctx.drawImage(second ? expansionImage : image, sx, sy, tile, tile, x, y, size, size);
         };
 
         if (task.kind === "sheet") {
@@ -165,7 +206,7 @@ async function render(
             ctx.drawImage(sheetImage, sx, sy, sheet.tile, sheet.tile, x, y, size, size);
             ctx.strokeStyle = "rgba(0,0,0,0.35)";
             ctx.strokeRect(x + 0.5, y + 0.5, size - 1, size - 1);
-            const label = `${id}/${id + 1}`; // local id / GID
+            const label = `${id}/${id + sheet.firstgid}`; // local id / GID
             ctx.fillStyle = "rgba(0,0,0,0.7)";
             ctx.fillRect(x + 1, y + 1, ctx.measureText(label).width + 4, 12);
             ctx.fillStyle = "#fff";
@@ -228,7 +269,7 @@ async function render(
 }
 
 const usage =
-  "usage: pnpm levels:preview <file.tmj | NNN.json> | --sheet [tiles | characters | backgrounds]";
+  "usage: pnpm levels:preview <file.tmj | NNN.json> | --sheet [tiles | characters | backgrounds | farm | industrial | food | marble | rock]";
 const arg = process.argv[2];
 if (!arg) fail(usage);
 mkdirSync(outDir, { recursive: true });

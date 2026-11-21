@@ -6,8 +6,7 @@ resolvida. Questão resolvida sai daqui e vai para um ADR ou plano. O histórico
 
 - **Última atualização:** 2026-11-21
 - **Fase:** Fase 1 (MVP).
-- **Próximo passo:** item **1g3** (temas das expansões): `/feature 1g3`. Antes, o usuário
-  copia os arquivos usados das expansões de `packs/` para `assets/kenney/` (ADR 0008).
+- **Próximo passo:** item **1h** (biblioteca de trechos e ajuste da curva): `/feature 1h`.
 
 ## Feito
 
@@ -101,6 +100,21 @@ resolvida. Questão resolvida sai daqui e vai para um ADR ou plano. O histórico
   trocar a tabela do deserto muda também 61–70 (templo provisório); céu e tom da floresta
   escurecidos na aprovação. Conferido por captura de tela no `pnpm dev` (fases 1, 11, 31,
   41, 71 e 42 com a gema, 60 fps) e por E2E; cores aprovadas pelo usuário.
+- 1g3: temas das expansões. Adição ao ADR 0012 (fase de tema de expansão embute a folha
+  da expansão como segundo tileset, `firstgid` 181, sem `.tsx`: `EXPANSION_SHEETS` em
+  `tiles.ts`, conferida contra o cabeçalho do PNG no build) e esclarecimento do ADR 0013
+  (`generatorVersion` só sobe com mudança de algoritmo; fica 2). Templo = mármore e
+  castelo = rocha do pack blocks; 9 arquivos das expansões em `assets/kenney/` com
+  `SOURCE.md` e teste de licença por pasta. `THEME_TILES` e `THEME_LOOKS` completos
+  (`Record`), saem `PROVISIONAL_THEME` e `lookOf`; `readLevelInfo` devolve `tilesets`; a
+  cena carrega só a folha do tema aberto. `levels:preview --sheet farm|industrial|food|
+  marble|rock` e prévia de fase com dois tilesets. Só 21–30, 51–70 e 81–100 regeneradas
+  (hashes de 1, 20, 31, 50, 71 e 80 fixados em teste). Desvios do plano: doces com o bolo
+  rosa (o de chocolate parecia a terra do base); fábrica com sinaleiro no lugar do barril
+  (parecia sólido); doces sem pinheiro e cogumelo (pirulito e bengala ocupam 2 tiles);
+  `buildLevels` com timeout de 30 s (passava de 5 s com cobertura). Conferido por
+  captura no `pnpm dev` (21, 51, 61, 81, 91; 58–59 fps, sem erro) e E2E; tiles e cores
+  aprovados pelo usuário (castelo mantido: o usuário não viu o espinho sumir).
 
 ## Limites aceitos
 
@@ -124,9 +138,10 @@ resolvida. Questão resolvida sai daqui e vai para um ADR ou plano. O histórico
 
 ## Questões em aberto
 
-- Firefox não verificado no 1g nem no 1g2.
-- Rodada à mão do 1g2 pelo roteiro (jogar os 5 temas, pisar no espinhoso e no voador
-  vertical) não feita: conferido só por captura de tela e E2E.
+- Firefox não verificado no 1g, no 1g2 nem no 1g3.
+- Rodada à mão do 1g2 e do 1g3 pelo roteiro (jogar uma fase de cada um dos 10 temas até a
+  bandeira, pisar no espinhoso e no voador vertical, fps da fase 100) não feita:
+  conferido só por captura de tela e E2E.
 - O efeito de derrota com reduzir efeitos não tem E2E (só unidade e roteiro).
 
 

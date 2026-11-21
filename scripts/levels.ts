@@ -5,13 +5,21 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { generateLevel, type LibraryChunk } from "../src/domain/generator.ts";
-import { buildGeneratedLevel, buildManualLevel, LEVEL_COUNT, tierOf } from "../src/domain/level.ts";
+import {
+  buildGeneratedLevel,
+  buildManualLevel,
+  type ExpansionInput,
+  LEVEL_COUNT,
+  tierOf,
+} from "../src/domain/level.ts";
 import { checkReachable } from "../src/domain/reach.ts";
-import { applyTheme, themeOf } from "../src/domain/theme.ts";
+import { applyTheme, THEMES, type Theme, themeOf } from "../src/domain/theme.ts";
+import { EXPANSION_SHEETS } from "../src/domain/tiles.ts";
 import {
   type FileKind,
   formatTmjError,
   parseTmj,
+  TILE_SIZE,
   TILESET_PATH,
   type TmjMap,
 } from "../src/domain/tmj.ts";
@@ -20,6 +28,7 @@ import { parseTsx } from "../src/domain/tsx.ts";
 /** Where the game reads levels from; the embedded image path is relative to it. */
 export const GENERATED_DIR = "levels/generated";
 const MANUAL_DIR = "levels/manual";
+const KENNEY_DIR = "assets/kenney";
 const CHUNKS_DIR = "levels/chunks";
 const CHUNK_NAME = /^[a-z0-9-]+\.tmj$/;
 
@@ -44,6 +53,51 @@ function listTmj(dir: string): string[] {
   }
 }
 
+const PNG_SIGNATURE = "89504e470d0a1a0a";
+
+/** Width and height from the IHDR chunk of a PNG (no dependency for 8 bytes). */
+export function pngSize(bytes: Uint8Array): { width: number; height: number } | null {
+  if (bytes.length < 24 || Buffer.from(bytes.subarray(0, 8)).toString("hex") !== PNG_SIGNATURE) {
+    return null;
+  }
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  if (String.fromCharCode(...bytes.subarray(12, 16)) !== "IHDR") return null;
+  return { width: view.getUint32(16), height: view.getUint32(20) };
+}
+
+/** The expansion sheet of each theme, checked against its PNG (ADR 0012); a string is the error. */
+function readExpansions(root: string, outDir: string): Map<Theme, ExpansionInput> | string {
+  const expansions = new Map<Theme, ExpansionInput>();
+  for (const theme of THEMES) {
+    const sheet = EXPANSION_SHEETS[theme];
+    if (sheet === undefined) continue;
+    const file = path.join(root, KENNEY_DIR, sheet.image);
+    const label = `${KENNEY_DIR}/${sheet.image}`;
+    let bytes: Uint8Array;
+    try {
+      bytes = readFileSync(file);
+    } catch {
+      return `${label}: sheet of the ${theme} theme not found (copy it from packs/, ADR 0008)`;
+    }
+    const size = pngSize(bytes);
+    const expected = {
+      width: sheet.columns * TILE_SIZE,
+      height: Math.ceil(sheet.tilecount / sheet.columns) * TILE_SIZE,
+    };
+    if (size === null) return `${label}: not a PNG`;
+    if (size.width !== expected.width || size.height !== expected.height) {
+      return `${label}: ${size.width}×${size.height} px, expected ${expected.width}×${expected.height} (${sheet.columns} columns, ${sheet.tilecount} tiles of ${TILE_SIZE} px)`;
+    }
+    expansions.set(theme, {
+      sheet,
+      imagePath: toPosix(path.relative(outDir, file)),
+      imagewidth: size.width,
+      imageheight: size.height,
+    });
+  }
+  return expansions;
+}
+
 /** Plans every level in memory; stops at the first error (ADR 0012). */
 export function planLevels(root: string): LevelPlan {
   const outDir = path.join(root, GENERATED_DIR);
@@ -59,6 +113,9 @@ export function planLevels(root: string): LevelPlan {
   const imagePath = toPosix(
     path.relative(outDir, path.resolve(path.dirname(tsxPath), tileset.image)),
   );
+
+  const expansions = readExpansions(root, outDir);
+  if (typeof expansions === "string") return fail(expansions);
 
   /** Reads and checks one .tmj; a string is the error lines. */
   const read = (dir: string, name: string, kind: FileKind) => {
@@ -100,36 +157,46 @@ export function planLevels(root: string): LevelPlan {
     let map: TmjMap;
     let built: string;
     let label: string;
-    if (manualMap !== undefined) {
-      const manualLabel = `level ${n} (${MANUAL_DIR}/${levelFile(n).replace(".json", ".tmj")})`;
-      if (manualMap.spawns.filter((s) => s.type === "secret").length > 1) {
-        return fail(`${manualLabel}: a level has at most one "secret" spawn`);
+    const expansion = expansions.get(themeOf(tierOf(n)));
+    try {
+      if (manualMap !== undefined) {
+        const manualLabel = `level ${n} (${MANUAL_DIR}/${levelFile(n).replace(".json", ".tmj")})`;
+        if (manualMap.spawns.filter((s) => s.type === "secret").length > 1) {
+          return fail(`${manualLabel}: a level has at most one "secret" spawn`);
+        }
+        // The same swap as a generated level of the same tier (plan 1g2, decision 3).
+        map = {
+          ...manualMap,
+          ...applyTheme(manualMap.terrain, manualMap.decor, themeOf(tierOf(n))),
+        };
+        label = manualLabel;
+        built = buildManualLevel({
+          levelNumber: n,
+          source: `manual/${levelFile(n).replace(".json", ".tmj")}`,
+          map,
+          tileset,
+          imagePath,
+          sha256,
+          expansion,
+        }).json;
+      } else {
+        const generated = generateLevel(n, library);
+        if (!generated.ok) return fail(generated.error);
+        map = generated.map;
+        label = `level ${n} (chunks ${generated.chunks.join(", ")})`;
+        built = buildGeneratedLevel({
+          levelNumber: n,
+          seed: generated.seed,
+          chunks: generated.chunks,
+          map,
+          tileset,
+          imagePath,
+          sha256,
+          expansion,
+        }).json;
       }
-      // The same swap as a generated level of the same tier (plan 1g2, decision 3).
-      map = { ...manualMap, ...applyTheme(manualMap.terrain, manualMap.decor, themeOf(tierOf(n))) };
-      label = manualLabel;
-      built = buildManualLevel({
-        levelNumber: n,
-        source: `manual/${levelFile(n).replace(".json", ".tmj")}`,
-        map,
-        tileset,
-        imagePath,
-        sha256,
-      }).json;
-    } else {
-      const generated = generateLevel(n, library);
-      if (!generated.ok) return fail(generated.error);
-      map = generated.map;
-      label = `level ${n} (chunks ${generated.chunks.join(", ")})`;
-      built = buildGeneratedLevel({
-        levelNumber: n,
-        seed: generated.seed,
-        chunks: generated.chunks,
-        map,
-        tileset,
-        imagePath,
-        sha256,
-      }).json;
+    } catch (error) {
+      return fail(`level ${n}: ${error instanceof Error ? error.message : String(error)}`);
     }
     const start = map.spawns.find((s) => s.type === "start");
     const flag = map.spawns.find((s) => s.type === "flag");

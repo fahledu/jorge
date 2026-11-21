@@ -51,7 +51,7 @@ import {
 import { isBelowMap, PLAYER_BODY, STEP_MS } from "../../domain/physics.ts";
 import { GAME_HEIGHT, GAME_WIDTH } from "../../domain/scale.ts";
 import { runningPoints, type ScoreSummary, scoreSummary } from "../../domain/score.ts";
-import { lookOf, type Theme } from "../../domain/theme.ts";
+import type { Theme } from "../../domain/theme.ts";
 import {
   COIN_TILE,
   FLAG_TILES,
@@ -68,7 +68,7 @@ import { CHARACTERS, Player } from "../entities/player.ts";
 import type { EventBus } from "../events.ts";
 import { Hud } from "../hud.ts";
 import type { LevelData } from "../levels.ts";
-import { type ThemeLook, themeLook } from "../themes.ts";
+import { EXPANSION_TEXTURES, type ThemeLook, themeLook } from "../themes.ts";
 
 const TILES = "tiles";
 const BACKGROUNDS = "backgrounds";
@@ -324,6 +324,13 @@ export class LevelScene extends Phaser.Scene {
     if (!this.textures.exists(CHARACTERS)) {
       this.load.spritesheet(CHARACTERS, charactersUrl, { frameWidth: 24, frameHeight: 24 });
     }
+    // Only the sheet of this level's expansion, once; it stays cached (plan 1g3, decision 6).
+    for (const { name } of this.#data.level.info.tilesets.slice(1)) {
+      const url = EXPANSION_TEXTURES[name];
+      if (url === undefined) throw new Error(`no texture for the tileset "${name}"`);
+      const textureKey = `${TILES}-${name}`;
+      if (!this.textures.exists(textureKey)) this.load.image(textureKey, url);
+    }
   }
 
   create(): void {
@@ -333,12 +340,15 @@ export class LevelScene extends Phaser.Scene {
       this.cache.tilemap.add(key, { format: Phaser.Tilemaps.Formats.TILED_JSON, data: tiled });
     }
     const map = this.make.tilemap({ key });
-    const tileset = map.addTilesetImage(info.tilesetName, TILES);
-    if (!tileset) throw new Error(`tileset ${info.tilesetName} not found in level ${key}`);
+    const tilesets = info.tilesets.map(({ name }, i) => {
+      const tileset = map.addTilesetImage(name, i === 0 ? TILES : `${TILES}-${name}`);
+      if (!tileset) throw new Error(`tileset ${name} not found in level ${key}`);
+      return tileset;
+    });
 
     this.#createBackground(info.groundRow, info.theme);
-    map.createLayer("decor", tileset);
-    const terrain = map.createLayer("terrain", tileset);
+    map.createLayer("decor", tilesets);
+    const terrain = map.createLayer("terrain", tilesets);
     if (!terrain) throw new Error(`level ${key} has no terrain layer`);
     // Every terrain tile is solid on all four sides (plan 1c, decision 10), except the
     // spikes (plan 1d, decision 1). Phaser's tile index is the GID, not the local id.
@@ -729,7 +739,7 @@ export class LevelScene extends Phaser.Scene {
     this.#enemies = enemies.map((info) => {
       const vertical = patrolAxis(info.type) === "y";
       const patrol = initialPatrol(info.range, vertical ? info.y : info.x);
-      // The frames of the level's own theme (ADR 0015), not of the borrowed look.
+      // The frames of the level's theme (ADR 0015).
       const sprite = new Enemy(this, this.#data.level.info.theme, info.type, patrol.pos, info.row);
       sprite.place(patrol.pos, patrol.direction, info.x);
       return {
@@ -777,7 +787,7 @@ export class LevelScene extends Phaser.Scene {
       // A texture of its own per look and strip: a tile sprite of a frame inside the sheet
       // samples the neighbouring rows at its edges and shows seams; the key carries the
       // look, or a level opened after another would keep the previous theme's strip.
-      const textureKey = `${BACKGROUNDS}-${lookOf(theme)}-${strip.frame}`;
+      const textureKey = `${BACKGROUNDS}-${theme}-${strip.frame}`;
       if (!this.textures.exists(textureKey)) {
         const texture = this.textures.createCanvas(textureKey, look.strip.width, BAND_HEIGHT);
         if (!texture) throw new Error(`could not create texture ${textureKey}`);

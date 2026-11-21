@@ -55,11 +55,12 @@ Para cada fase **1, 10, 50 e 100**, no notebook (teclado) e no celular (toque):
   início; nas junções dos trechos, grama e terra têm a borda certa (sem degrau cortado no
   meio do tile); a bandeira é alcançável só pulando. Anote a fase e a coluna de qualquer
   junção estranha (`pnpm levels:preview levels/generated/NNN.json` mostra a fase em PNG).
-- Temas (ADR 0015), com `?fase=N` no `pnpm dev`: `1` campo, `11` floresta, `31` deserto,
-  `41` caverna e `71` neve, cada um com o seu céu, faixa de morros, terreno e decoração,
-  sem emenda entre o céu e a faixa nem borda errada nas junções; jogador, espinho, moeda
-  e inimigo legíveis (caverna em especial). `?fase=21` mostra a cara do campo (fazenda
-  provisória até o 1g3).
+- Temas (ADR 0015), com `?fase=N` no `pnpm dev`: `1` campo, `11` floresta, `21` fazenda,
+  `31` deserto, `41` caverna, `51` fábrica, `61` templo, `71` neve, `81` doces e `91`
+  castelo, cada um com o seu céu, faixa de morros, terreno e decoração, sem emenda entre o
+  céu e a faixa nem borda errada nas junções; decoração que não parece plataforma;
+  jogador, espinho, moeda, inimigo e bandeira legíveis (caverna, fábrica e castelo em
+  especial). Jogue uma fase de cada tema até a bandeira.
 - Inimigos novos (a partir da fase 31 e 41, ex.: `?fase=42`): o espinhoso (robô com broca)
   fere ao ser pisado e não é derrotado; o voador vertical (bloco de cara brava) sobe e
   desce e é derrotado pisando, somando 200. `?fase=42&segredo=1` mostra a gema do item

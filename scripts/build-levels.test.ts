@@ -2,18 +2,28 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } f
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { EXPANSION_SHEETS } from "../src/domain/tiles.ts";
 import { buildLevels } from "./build-levels.ts";
 
 const repo = path.resolve(import.meta.dirname, "..");
 const TSX = "assets/kenney/Tiled/tileset-tiles.tsx";
 const roots: string[] = [];
 
-/** A throwaway repository root with the tileset, the real chunks and the given manual levels. */
+const sheetFiles = Object.values(EXPANSION_SHEETS).map((sheet) => `assets/kenney/${sheet.image}`);
+
+/**
+ * A throwaway repository root with the tileset, the expansion sheets, the real chunks and
+ * the given manual levels.
+ */
 function makeRoot(manual: Record<string, string> = {}): string {
   const root = mkdtempSync(path.join(tmpdir(), "jorge-levels-"));
   roots.push(root);
   mkdirSync(path.join(root, path.dirname(TSX)), { recursive: true });
   cpSync(path.join(repo, TSX), path.join(root, TSX));
+  for (const file of sheetFiles) {
+    mkdirSync(path.join(root, path.dirname(file)), { recursive: true });
+    cpSync(path.join(repo, file), path.join(root, file));
+  }
   cpSync(path.join(repo, "levels/chunks"), path.join(root, "levels/chunks"), { recursive: true });
   mkdirSync(path.join(root, "levels/manual"), { recursive: true });
   for (const [name, text] of Object.entries(manual)) {
@@ -31,7 +41,8 @@ afterEach(() => {
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
 });
 
-describe("buildLevels", () => {
+// Each case builds the 100 levels at least once: past the 5 s default under coverage.
+describe("buildLevels", { timeout: 30_000 }, () => {
   it("builds the 100 levels byte for byte the same twice", () => {
     const root = makeRoot({ "001.tmj": realSource() });
     const first = buildLevels({ root });
@@ -228,6 +239,83 @@ describe("buildLevels", () => {
       const terrain = JSON.parse(output(manual, "031.json")).layers[0].data as number[];
       expect(terrain.some((g) => g >= 61 && g <= 64)).toBe(true);
       expect(terrain.some((g) => g >= 21 && g <= 24)).toBe(false);
+    });
+  });
+
+  describe("expansion themes (plan 1g3)", () => {
+    const level = (n: number) =>
+      JSON.parse(
+        readFileSync(
+          path.join(repo, `levels/generated/${String(n).padStart(3, "0")}.json`),
+          "utf8",
+        ),
+      );
+    const gids = (n: number, layer: string): number[] =>
+      level(n).layers.find((l: { name: string }) => l.name === layer).data;
+    const hash = (n: number): string =>
+      level(n).properties.find((p: { name: string }) => p.name === "contentHash").value;
+
+    it("keeps the levels of the base-pack themes as they were before 1g3", () => {
+      expect([1, 20, 31, 50, 71, 80].map(hash)).toEqual([
+        "75fcce77239d9109",
+        "372d466f04f6615e",
+        "379872a931eb7fea",
+        "846464b118f5d4ea",
+        "6d3a464c7dee00ad",
+        "a79f00fcba84fb19",
+      ]);
+      expect(level(31).tilesets).toHaveLength(1);
+    });
+
+    it("draws the expansion levels from their sheet, with no grass", () => {
+      for (const [n, name] of [
+        [21, "farm"],
+        [51, "industrial"],
+        [61, "marble"],
+        [81, "food"],
+        [91, "rock"],
+      ] as const) {
+        const terrain = gids(n, "terrain");
+        expect(
+          terrain.some((g) => g >= 181),
+          `level ${n}`,
+        ).toBe(true);
+        expect(
+          terrain.some((g) => g >= 21 && g <= 24),
+          `level ${n}`,
+        ).toBe(false);
+        expect(level(n).tilesets.map((t: { name: string }) => t.name)).toEqual([
+          "tileset-tiles",
+          name,
+        ]);
+      }
+    });
+
+    it("fails on a sheet with the wrong size or missing, naming the file", () => {
+      const wrong = makeRoot({ "001.tmj": realSource() });
+      const farm = path.join(
+        wrong,
+        "assets/kenney/pixel-platformer-farm/Tilemap/tilemap_packed.png",
+      );
+      const bytes = readFileSync(farm);
+      bytes.writeUInt32BE(289, 16); // IHDR width
+      writeFileSync(farm, bytes);
+      expect(buildLevels({ root: wrong }).errors).toEqual([
+        "assets/kenney/pixel-platformer-farm/Tilemap/tilemap_packed.png: 289×126 px, expected 288×126 (16 columns, 112 tiles of 18 px)",
+      ]);
+      const missing = makeRoot({ "001.tmj": realSource() });
+      rmSync(path.join(missing, "assets/kenney/pixel-platformer-blocks/Tilemap/rock_packed.png"));
+      expect(buildLevels({ root: missing }).errors[0]).toMatch(
+        /^assets\/kenney\/pixel-platformer-blocks\/Tilemap\/rock_packed.png: sheet of the castle theme not found/,
+      );
+    });
+
+    it("gives a manual level of an expansion tier the second tileset", () => {
+      const manual = makeRoot({ "001.tmj": realSource(), "021.tmj": realSource() });
+      expect(buildLevels({ root: manual }).errors).toEqual([]);
+      const file = JSON.parse(output(manual, "021.json"));
+      expect(file.tilesets.map((t: { firstgid: number }) => t.firstgid)).toEqual([1, 181]);
+      expect((file.layers[0].data as number[]).some((g) => g >= 181)).toBe(true);
     });
   });
 });

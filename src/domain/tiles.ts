@@ -106,14 +106,115 @@ function decorRows(
   ];
 }
 
-/** Only the five themes of the base pack; the expansion blocks borrow one (`theme.ts`). */
-export const THEME_TILES: Partial<Record<Theme, ReadonlyMap<number, number>>> = {
+/** Tiles in `tilemap_packed.png`; an expansion sheet starts right after (ADR 0012). */
+export const BASE_TILECOUNT = 180;
+
+/**
+ * Sheet of an expansion theme (ADR 0012, "Fase com tileset de expansão"): the packs bring no
+ * .tsx, so the attributes live here (from each pack's `Tilesheet.txt`: 18 × 18, no margin
+ * or spacing in the `_packed` sheet) and the build checks them against the PNG.
+ */
+export interface ExpansionSheet {
+  /** Name of the tileset embedded in the level; the scene binds it to the texture. */
+  name: string;
+  /** Relative to `assets/kenney/`. */
+  image: string;
+  columns: number;
+  tilecount: number;
+}
+
+export const EXPANSION_SHEETS: Partial<Record<Theme, ExpansionSheet>> = {
+  farm: {
+    name: "farm",
+    image: "pixel-platformer-farm/Tilemap/tilemap_packed.png",
+    columns: 16,
+    tilecount: 112,
+  },
+  factory: {
+    name: "industrial",
+    image: "pixel-platformer-industrial/Tilemap/tilemap_packed.png",
+    columns: 16,
+    tilecount: 112,
+  },
+  temple: {
+    name: "marble",
+    image: "pixel-platformer-blocks/Tilemap/marble_packed.png",
+    columns: 9,
+    tilecount: 81,
+  },
+  candy: {
+    name: "food",
+    image: "pixel-platformer-food/Tilemap/tilemap_packed.png",
+    columns: 16,
+    tilecount: 112,
+  },
+  castle: {
+    name: "rock",
+    image: "pixel-platformer-blocks/Tilemap/rock_packed.png",
+    columns: 9,
+    tilecount: 81,
+  },
+};
+
+/** GID, in a level, of a local id of the expansion sheet (`firstgid` 181). */
+export function expansionGid(localId: number): number {
+  return BASE_TILECOUNT + 1 + localId;
+}
+
+type Variants = readonly [alone: number, left: number, middle: number, right: number];
+
+/** Terrain of an expansion: local ids of the 4 variants of each family (plan 1g3, task 1). */
+function expansionTerrainRows(
+  platform: Variants,
+  top: Variants,
+  dirt: Variants,
+): [number, number][] {
+  return [0, 1, 2, 3].flatMap((i): [number, number][] => [
+    [1 + i, expansionGid(platform[i] ?? 0)],
+    [21 + i, expansionGid(top[i] ?? 0)],
+    [121 + i, expansionGid(dirt[i] ?? 0)],
+  ]);
+}
+
+/** Local id of an expansion decoration, or 0 when the theme has none in that place. */
+const decor = (localId: number | null): number => (localId === null ? 0 : expansionGid(localId));
+
+/** The block of the blocks pack: no edge variants, so alone repeats the middle (plan 1g3). */
+const blockRow = (left: number): Variants => [left + 1, left, left + 1, left + 2];
+
+/** All ten themes (ADR 0015); local ids of the expansions approved on the numbered sheets. */
+export const THEME_TILES: Record<Theme, ReadonlyMap<number, number>> = {
   meadow: themeTable([...terrainRows(1, 21), ...decorRows(125, 126, 127, 129), ...SHARED_ROWS]),
   forest: themeTable([...terrainRows(1, 21), ...decorRows(129, 127, 127, 129), ...SHARED_ROWS]),
+  farm: themeTable([
+    ...expansionTerrainRows([0, 1, 2, 3], [16, 17, 18, 19], [32, 33, 34, 35]),
+    ...decorRows(decor(56), decor(20), decor(73), decor(4)), // sprout, sunflower, crop, pumpkin
+    ...SHARED_ROWS,
+  ]),
   desert: themeTable([...terrainRows(41, 61), ...decorRows(128, 128, 0, 0), ...SHARED_ROWS]),
   cave: themeTable([...terrainRows(141, 121), ...decorRows(0, 0, 0, 129), ...SHARED_ROWS]),
+  factory: themeTable([
+    ...expansionTerrainRows([0, 1, 2, 3], [16, 17, 18, 19], [32, 33, 34, 35]),
+    ...decorRows(decor(null), decor(42), decor(74), decor(64)), // warning sign, lamp, beacon
+    ...SHARED_ROWS,
+  ]),
+  temple: themeTable([
+    ...expansionTerrainRows([3, 3, 3, 3], blockRow(27), blockRow(36)), // plain marble
+    ...decorRows(0, 0, 0, 0),
+    ...SHARED_ROWS,
+  ]),
   snow: themeTable([...terrainRows(81, 101), ...decorRows(0, 127, 127, 146), ...SHARED_ROWS]),
+  candy: themeTable([
+    ...expansionTerrainRows([4, 5, 6, 7], [20, 21, 22, 23], [36, 37, 38, 39]), // pink cake
+    ...decorRows(decor(80), decor(81), decor(null), decor(null)), // candles
+    ...SHARED_ROWS,
+  ]),
+  castle: themeTable([
+    ...expansionTerrainRows([3, 3, 3, 3], blockRow(57), blockRow(66)), // textured rock
+    ...decorRows(0, 0, 0, 0),
+    ...SHARED_ROWS,
+  ]),
 };
 
 /** GIDs a chunk or a manual level may draw: the meadow's (ADR 0012, plan 1g2). */
-export const BASE_PALETTE: ReadonlySet<number> = new Set(THEME_TILES.meadow?.keys());
+export const BASE_PALETTE: ReadonlySet<number> = new Set(THEME_TILES.meadow.keys());

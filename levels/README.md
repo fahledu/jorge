@@ -20,6 +20,8 @@ pnpm levels:preview levels/generated/050.json # prévia de uma fase gerada
 pnpm levels:preview --sheet               # folha de tiles numerada (id local/GID)
 pnpm levels:preview --sheet characters    # folha dos personagens (quadros de 24 px)
 pnpm levels:preview --sheet backgrounds   # folha das faixas de fundo
+pnpm levels:preview --sheet farm          # folha de uma expansão (farm, industrial, food,
+                                          # marble, rock), com o GID da fase (181 + id local)
 ```
 
 Na prévia, os spawns aparecem como letras: S início, F bandeira, W andador, V voador,
@@ -30,7 +32,9 @@ C moeda, H coração, M mola, K espinhoso, U voador vertical, G item secreto.
 Trechos e fases manuais usam só esta paleta, a do campo; qualquer outro GID (areia, neve...)
 falha o build com "outside the base palette". O build troca os tiles pelos do tema do bloco
 de fases (tabelas em `src/domain/tiles.ts`, `THEME_TILES`; ADR 0015), então a geometria é a
-mesma em todos os temas.
+mesma em todos os temas. Os temas fazenda, fábrica, templo, doces e castelo desenham com a
+folha da sua expansão, embutida na fase como segundo tileset (`firstgid` 181; folhas em
+`EXPANSION_SHEETS`, no mesmo arquivo; ADR 0012).
 
 | Uso | GID |
 |---|---|

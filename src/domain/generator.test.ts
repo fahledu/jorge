@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { isSolid } from "./enemies.ts";
 import { fullLibrary, makeChunk } from "./fixtures/chunks.ts";
 import { type GeneratedLevel, generateLevel, type LibraryChunk } from "./generator.ts";
+import { checkReachable } from "./reach.ts";
 import { THEME_TILES } from "./tiles.ts";
 import type { SpawnType } from "./tmj.ts";
 
@@ -291,28 +293,44 @@ describe("new enemies, secret item and theme (plan 1g2)", () => {
     expect(desert.terrain).not.toContain(23);
   });
 
-  it("changing only the desert table changes the desert (31-40) and the temple that borrows it (61-70)", () => {
+  it("changing only one theme's table changes only its 10 levels", () => {
     const library = fullLibrary();
-    const other = new Map(THEME_TILES.desert);
-    other.set(23, 64);
-    const changed: number[] = [];
-    for (let n = 1; n <= 100; n += 1) {
-      const normal = ok(generateLevel(n, library)).map.terrain.join();
-      const made = ok(generateLevel(n, library, { ...THEME_TILES, desert: other }));
-      if (made.map.terrain.join() !== normal) changed.push(n);
-    }
-    expect(changed).toEqual([
-      ...Array.from({ length: 10 }, (_, i) => 31 + i),
-      ...Array.from({ length: 10 }, (_, i) => 61 + i),
-    ]);
+    const normal = Array.from({ length: 100 }, (_, i) =>
+      ok(generateLevel(i + 1, library)).map.terrain.join(),
+    );
+    const changedWith = (theme: "desert" | "farm", from: number, to: number): number[] => {
+      const other = new Map(THEME_TILES[theme]);
+      other.set(from, to);
+      const changed: number[] = [];
+      for (let n = 1; n <= 100; n += 1) {
+        const made = ok(generateLevel(n, library, { ...THEME_TILES, [theme]: other }));
+        if (made.map.terrain.join() !== normal[n - 1]) changed.push(n);
+      }
+      return changed;
+    };
+    expect(changedWith("desert", 23, 64)).toEqual(Array.from({ length: 10 }, (_, i) => 31 + i));
+    expect(changedWith("farm", 23, 197)).toEqual(Array.from({ length: 10 }, (_, i) => 21 + i));
   });
 
-  it("a borrowed look gives the tiles of the other theme", () => {
-    const farm = ok(generateLevel(25, fullLibrary())).map;
-    const onlyMeadow = ok(
-      generateLevel(25, fullLibrary(), { meadow: new Map(THEME_TILES.meadow) }),
-    ).map;
-    expect(farm.terrain).toEqual(onlyMeadow.terrain);
+  it("the same chunks in the meadow, the farm and the factory: same solids, same reach", () => {
+    const solid = (gids: number[]) => gids.map((g) => (isSolid(g) ? 1 : g === 0 ? 0 : 2));
+    const library = fullLibrary();
+    const farm = ok(generateLevel(25, library)).map;
+    const meadowTables = { ...THEME_TILES, farm: THEME_TILES.meadow, factory: THEME_TILES.meadow };
+    const asMeadow = ok(generateLevel(25, library, meadowTables)).map;
+    expect(solid(farm.terrain)).toEqual(solid(asMeadow.terrain));
+    expect(farm.terrain.some((g) => g > 180)).toBe(true);
+    const factory = ok(generateLevel(55, library)).map;
+    const factoryAsMeadow = ok(generateLevel(55, library, meadowTables)).map;
+    expect(solid(factory.terrain)).toEqual(solid(factoryAsMeadow.terrain));
+    const reach = (map: typeof farm) => {
+      const start = map.spawns.find((s) => s.type === "start");
+      const flag = map.spawns.find((s) => s.type === "flag");
+      if (!start || !flag) throw new Error("no start or flag");
+      return checkReachable({ width: map.width, terrain: map.terrain, start, flag });
+    };
+    expect(reach(farm)).toEqual(reach(asMeadow));
+    expect(reach(factory)).toEqual(reach(factoryAsMeadow));
   });
 
   it("fails with a theme that has no table", () => {

@@ -1,6 +1,5 @@
 // Visual themes by block of 10 levels (ADR 0015): which tiles a level is drawn with. The
-// level files keep the real theme id; the look of the expansion blocks is borrowed from a
-// theme of the base pack until their own tiles arrive (plan 1g2, decision 8).
+// five expansion themes draw from their own sheet, embedded as a second tileset (ADR 0012).
 import { THEME_TILES } from "./tiles.ts";
 
 /** In the order of the tiers: the theme of tier `n` is `THEMES[n - 1]`. */
@@ -18,15 +17,6 @@ export const THEMES = [
 ] as const;
 export type Theme = (typeof THEMES)[number];
 
-/** Theme whose tiles and background an unfinished theme uses for now. */
-export const PROVISIONAL_THEME: Partial<Record<Theme, Theme>> = {
-  farm: "meadow",
-  factory: "cave",
-  temple: "desert",
-  candy: "snow",
-  castle: "cave",
-};
-
 export function themeOf(tier: number): Theme {
   const theme = THEMES[tier - 1];
   if (!Number.isInteger(tier) || theme === undefined) {
@@ -35,15 +25,10 @@ export function themeOf(tier: number): Theme {
   return theme;
 }
 
-/** The theme whose tiles and background are drawn: itself, or the provisional one. */
-export function lookOf(theme: Theme): Theme {
-  return PROVISIONAL_THEME[theme] ?? theme;
-}
-
 /**
  * Swaps the tiles of the base palette for the theme's, tile by tile (ADR 0015). Decoration
- * with no equivalent leaves the map; terrain never does. A theme with no table (and no
- * provisional one) is an error, never a silent default.
+ * with no equivalent leaves the map; terrain never does. The table is a parameter for the
+ * tests; a theme missing from it is an error, never a silent default.
  */
 export function applyTheme(
   terrain: readonly number[],
@@ -51,14 +36,13 @@ export function applyTheme(
   theme: Theme,
   table: Partial<Record<Theme, ReadonlyMap<number, number>>> = THEME_TILES,
 ): { terrain: number[]; decor: number[] } {
-  const look = lookOf(theme);
-  const tiles = table[look];
-  if (tiles === undefined) throw new Error(`theme "${theme}" has no tile table (look "${look}")`);
+  const tiles = table[theme];
+  if (tiles === undefined) throw new Error(`theme "${theme}" has no tile table`);
   const swap = (gid: number): number => (gid === 0 ? 0 : (tiles.get(gid) ?? gid));
   return {
     terrain: terrain.map((gid) => {
       const swapped = swap(gid);
-      if (swapped === 0 && gid !== 0) throw new Error(`terrain tile ${gid} has no ${look} tile`);
+      if (swapped === 0 && gid !== 0) throw new Error(`terrain tile ${gid} has no ${theme} tile`);
       return swapped;
     }),
     decor: decor.map(swap),

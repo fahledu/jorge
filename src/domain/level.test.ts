@@ -5,11 +5,14 @@ import { makeMap, TILESET } from "./fixtures/maps.ts";
 import {
   buildGeneratedLevel,
   buildManualLevel,
+  type ExpansionInput,
   type ManualLevelInput,
   readLevelInfo,
   targetTimeSeconds,
   tierOf,
 } from "./level.ts";
+import { themeOf } from "./theme.ts";
+import { EXPANSION_SHEETS } from "./tiles.ts";
 import { parseTmj, type TmjMap } from "./tmj.ts";
 
 const sha256 = (text: string): string => createHash("sha256").update(text).digest("hex");
@@ -27,6 +30,18 @@ function mapOf(json: unknown): TmjMap {
 
 function input(map: TmjMap, levelNumber = 1): ManualLevelInput {
   return { levelNumber, source: "manual/001.tmj", map, tileset: TILESET, imagePath: IMAGE, sha256 };
+}
+
+/** The expansion input of a level's theme, as the build passes it (sizes of the real sheets). */
+function expansionOf(levelNumber: number): ExpansionInput | undefined {
+  const sheet = EXPANSION_SHEETS[themeOf(tierOf(levelNumber))];
+  if (sheet === undefined) return undefined;
+  return {
+    sheet,
+    imagePath: `../../assets/kenney/${sheet.image}`,
+    imagewidth: sheet.columns * 18,
+    imageheight: Math.ceil(sheet.tilecount / sheet.columns) * 18,
+  };
 }
 
 /** Same keys in reverse order at every level, like a file saved by another tool. */
@@ -137,7 +152,7 @@ describe("buildManualLevel", () => {
       levelNumber: 1,
       widthInTiles: 100,
       targetTimeSeconds: 25,
-      tilesetName: "tileset-tiles",
+      tilesets: [{ name: "tileset-tiles", firstgid: 1 }],
       theme: "meadow",
       secret: null,
       start: { x: 27, y: 207 },
@@ -285,8 +300,11 @@ describe("buildGeneratedLevel", () => {
 
 describe("theme and secret item of readLevelInfo (plan 1g2)", () => {
   const withTier = (levelNumber: number) => {
-    const file = JSON.parse(buildManualLevel(input(mapOf(makeMap(100)), levelNumber)).json);
-    return file;
+    const level = {
+      ...input(mapOf(makeMap(100)), levelNumber),
+      expansion: expansionOf(levelNumber),
+    };
+    return JSON.parse(buildManualLevel(level).json);
   };
 
   it("reads the theme from the tier of the file", () => {
@@ -317,5 +335,66 @@ describe("theme and secret item of readLevelInfo (plan 1g2)", () => {
     const { enemies } = readLevelInfo(file);
     expect(enemies.map((e) => e.type)).toEqual(["spiky", "flyer-v"]);
     expect(enemies[1]?.range).toEqual({ min: 60, max: 174 });
+  });
+});
+
+describe("level with an expansion tileset (ADR 0012, plan 1g3)", () => {
+  const build = (levelNumber: number, edit?: (map: TmjMap) => void) => {
+    const map = mapOf(makeMap(100));
+    edit?.(map);
+    return buildManualLevel({ ...input(map, levelNumber), expansion: expansionOf(levelNumber) });
+  };
+
+  it("embeds the base and the farm sheet in a farm level, only the base in the desert", () => {
+    const farm = JSON.parse(build(21).json);
+    expect(
+      farm.tilesets.map((t: { name: string; firstgid: number }) => [t.name, t.firstgid]),
+    ).toEqual([
+      ["tileset-tiles", 1],
+      ["farm", 181],
+    ]);
+    expect(farm.tilesets[1]).toMatchObject({
+      image: "../../assets/kenney/pixel-platformer-farm/Tilemap/tilemap_packed.png",
+      columns: 16,
+      tilecount: 112,
+      imagewidth: 288,
+      imageheight: 126,
+      margin: 0,
+      spacing: 0,
+    });
+    expect(JSON.parse(build(31).json).tilesets).toHaveLength(1);
+    expect(readLevelInfo(farm).tilesets).toEqual([
+      { name: "tileset-tiles", firstgid: 1 },
+      { name: "farm", firstgid: 181 },
+    ]);
+  });
+
+  it("without an expansion the file is the same as before the addition", () => {
+    const map = mapOf(makeMap(100));
+    expect(buildManualLevel({ ...input(map, 31), expansion: undefined })).toEqual(
+      buildManualLevel(input(map, 31)),
+    );
+  });
+
+  it("fails on a GID past the expansion sheet, or an expansion tile with no expansion", () => {
+    expect(() => build(21, (map) => map.terrain.splice(12 * 100 + 5, 1, 293))).toThrow(
+      /GID 293 at layer terrain, column 5, row 12/,
+    );
+    expect(() => build(21, (map) => map.terrain.splice(12 * 100 + 5, 1, 292))).not.toThrow();
+    expect(() => build(31, (map) => map.decor.splice(3, 1, 181))).toThrow(
+      /GID 181 at layer decor, column 3, row 0/,
+    );
+  });
+
+  it("readLevelInfo rejects tilesets that do not match the theme", () => {
+    const farm = JSON.parse(build(21).json);
+    farm.tilesets[1].name = "food";
+    expect(() => readLevelInfo(farm)).toThrow(/unexpected tilesets: tileset-tiles, food/);
+    const three = JSON.parse(build(21).json);
+    three.tilesets.push({ ...three.tilesets[1], firstgid: 300 });
+    expect(() => readLevelInfo(three)).toThrow(/unexpected tilesets/);
+    const desert = JSON.parse(build(31).json);
+    desert.tilesets.push({ name: "farm", firstgid: 181 });
+    expect(() => readLevelInfo(desert)).toThrow(/unexpected tilesets/);
   });
 });

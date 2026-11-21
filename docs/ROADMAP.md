@@ -147,7 +147,7 @@ que terminou").
   por hook), com `License.txt` e SHA-256 no `SOURCE.md` (ADR 0008); as fases 21–30,
   51–70 e 81–100 regeneradas.
 - **ADRs:** 0015, 0008, 0012, 0013.
-- **Depende de:** 1g2; adição ao ADR 0012 aceita.
+- **Depende de:** 1g2; adição ao ADR 0012 e esclarecimento do ADR 0013 aceitos (plano 1g3).
 - **Pronto quando:** os casos-limite restantes do ADR 0015 passam; `?fase=21`, `51`,
   `61`, `81` e `91` mostram fazenda, fábrica, templo, doces e castelo, legíveis; as
   fases 1–20, 31–50 e 71–80 não mudam; o teste de hashes cobre os arquivos novos.
@@ -309,6 +309,7 @@ sai desta lista, e o descartado também.
 - Morros do fundo acompanhando a altura do chão ao longo da fase (fora de escopo do plano 1g)
 - Fases além das 100, geradas sem fim (fora de escopo do plano 1g)
 - Apresentar o espinhoso e o voador vertical ao jogador antes do primeiro encontro (fora de escopo do plano 1g2)
+- Cenário grande das expansões (estufa, canos, máquinas, mesa de doces) como fundo ou objeto das fases dos temas (fora de escopo do plano 1g3)
 - Ranking global top 100 do desafio no servidor, com pódio dos 3 melhores: exige
   pontuação conferível (nota do ADR 0014), moderação de apelido e LGPD, `connect-src` na
   CSP (ADR 0011) e integração com a plataforma fahledu; detalhe na Fase 2 (fora do MVP)

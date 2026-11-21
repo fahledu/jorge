@@ -3,6 +3,7 @@
 - Status: Aceito
 - Data: 2026-11-18
 - Revisão: 2026-11-20, tipos de spawn do ADR 0014 e inimigo fora do arco de salto.
+- Revisão: 2026-11-21, "Fase com tileset de expansão" (plano 1g3).
 
 ## Contexto
 O ADR 0005 define as camadas e as propriedades de trechos e fases manuais, mas supunha
@@ -84,6 +85,31 @@ não muda nenhuma decisão dele.
   do mapa por linha de texto em `data`, LF e quebra de linha no fim. O `contentHash` é
   calculado sobre essa serialização sem a propriedade `contentHash`.
 
+### Fase com tileset de expansão
+Os temas de expansão (ADR 0015) trocam tiles da paleta base por tiles de outra folha, e
+as expansões da Kenney (ADR 0008) não trazem `.tsx`.
+- Trechos e fases manuais continuam com um tileset só, o do pack base (acima); tile de
+  expansão nunca aparece num `.tmj` de origem.
+- A fase de saída (gerada, ou manual depois da troca do tema) embute o tileset do pack
+  base com `firstgid: 1` e, **se e só se** o tema da fase usa uma expansão, um segundo
+  tileset, o da folha `_packed` daquela expansão, com `firstgid` = `tilecount` do base + 1
+  (181). Nunca mais de dois; o base sempre primeiro.
+- Na fase de saída, GID de 1 a 180 é do base; de 181 a `180 + tilecount` da expansão, da
+  expansão; acima disso, ou tile de expansão numa fase de tema sem expansão, o build
+  falha com a fase, a camada, a coluna e a linha. Bits de espelhar e girar continuam
+  proibidos.
+- **Sem `.tsx` para expansão:** os atributos da folha (arquivo relativo a
+  `assets/kenney/`, `name`, `tilewidth` e `tileheight` 18, `margin` e `spacing` 0,
+  `columns`, `tilecount`) ficam numa tabela única em `src/domain/tiles.ts`, junto da
+  tabela de tiles dos temas. O build lê largura e altura do PNG copiado e falha se o
+  arquivo não existir em `assets/kenney/` ou se as medidas não forem `columns × 18` por
+  `ceil(tilecount / columns) × 18`.
+- O segundo tileset embutido tem os mesmos campos do primeiro ("Saída do build"), com
+  `image` relativo à pasta de saída
+  (`../../assets/kenney/<pasta do pack>/Tilemap/<arquivo>_packed.png`); a serialização
+  canônica e o `contentHash` seguem as regras acima.
+- Fase de tema sem expansão sai byte a byte igual a antes desta adição.
+
 ## Casos-limite
 - `.tmj` com GID 181 em `terrain` → build falha com arquivo, camada, coluna e linha.
 - GID com bit de espelhar ligado → build falha.
@@ -104,6 +130,12 @@ não muda nenhuma decisão dele.
 - Voador sobre um poço de espinhos sem chão → build falha (espinho não é chão).
 - Andador no chão, logo depois da borda de pouso → aceito (fora do arco; o pouso pode ser
   perigoso, o salto não).
+- Fase 21 (fazenda) → dois tilesets, o segundo com `firstgid`
+  181 e a folha da fazenda; fase 31 (deserto) → só o base, arquivo igual ao de antes.
+- Fase 21 com GID 293 (181 + 112) → build falha; trecho com GID 181 → falha
+  como hoje (fora do base).
+- Folha da expansão com 289 px de largura em vez de 288, ou ausente em
+  `assets/kenney/` → build falha nomeando o arquivo.
 
 ## Descartado
 - **Dono desenhando no Tiled:** decisão do usuário.
