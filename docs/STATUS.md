@@ -6,8 +6,7 @@ resolvida. Questão resolvida sai daqui e vai para um ADR ou plano. O histórico
 
 - **Última atualização:** 2026-11-24
 - **Fase:** Fase 1 (MVP).
-- **Próximo passo:** rodada à mão do dono do 1h3b (fase 63, `docs/ROTEIRO-TESTE.md`); depois o
-  item **1h4** (ajuste da curva): `/feature 1h4`.
+- **Próximo passo:** item **1h4** (ajuste da curva): `/feature 1h4`.
 
 ## Feito
 
@@ -176,7 +175,8 @@ resolvida. Questão resolvida sai daqui e vai para um ADR ou plano. O histórico
   do `library.test.ts` isenta o telhado da passagem com `spike-drop` (o "túnel curto da
   principal" do plano), até 8 colunas de cada lado do espinho e com 2 células livres embaixo;
   o estado do `spike-drop` é um objeto por espinho alterado no lugar (sem alocar por passo). Em uso: espinho periódico a partir da fase 33, do teto a partir da 47,
-  os quatro juntos a partir da 63.
+  os quatro juntos a partir da 63. Rodada à mão do dono na fase 63: plataforma que cai, nuvem,
+  espinho que sobe e desce e espinho do teto vistos, bandeira alcançada pela rota de baixo.
 
 ## Limites aceitos
 
@@ -200,9 +200,6 @@ resolvida. Questão resolvida sai daqui e vai para um ADR ou plano. O histórico
 
 ## Questões em aberto
 
-- Rodada à mão do 1h3b não feita: o dono joga a fase 63 (os quatro elementos) até a bandeira
-  pelo roteiro; é o último critério do "pronto quando".
-
 - Firefox não verificado no 1g, no 1g2 nem no 1g3.
 - Rodada à mão do 1g2 e do 1g3 pelo roteiro (jogar uma fase de cada um dos 10 temas até a
   bandeira, pisar no espinhoso e no voador vertical, fps da fase 100) não feita:
@@ -210,7 +207,9 @@ resolvida. Questão resolvida sai daqui e vai para um ADR ou plano. O histórico
 - O efeito de derrota com reduzir efeitos não tem E2E (só unidade e roteiro).
 - Para o 1h4: o dono achou as fases 2, 10 e 31 fáceis demais mesmo com a densidade nova
   (mais obstáculos e inimigos); a mola só existe na fase 1; conferir se o coração em lugar
-  difícil ficou bom; fps da fase 100 com 670 tiles e 39 inimigos não medido à mão.
+  difícil ficou bom; fps da fase 100 com 670 tiles e 39 inimigos não medido à mão. Na fase
+  63 as plataformas e os espinhos novos vêm um logo depois do outro: o dono pediu que, nas
+  outras fases, eles fiquem mais espalhados e apareçam mais vezes ao longo da fase.
 
 - Confirmar: sem analytics nem rastreio de qualquer tipo (suposição do ADR 0007); a
   hipótese do MVP é medida por teste com 5 pessoas (`docs/ROADMAP.md`).
