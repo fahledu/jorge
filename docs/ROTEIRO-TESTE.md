@@ -115,6 +115,25 @@ duas plataformas) até a bandeira; se sobrar tempo, fase **31** (plataforma móv
   descendo), com a fase e a coluna. `pnpm levels:preview levels/generated/NNN.json` mostra a
   plataforma no início do trilho, com o trilho tracejado.
 
+## Espinhos que se mexem (item 1h3b)
+
+No notebook com teclado, pelo `pnpm dev` com `?fase=N`: fase **63** (trecho `workshop`, com os
+quatro elementos: tábua, nuvem, espinho que sobe e desce e espinho no teto) até a bandeira; se
+sobrar tempo, fase **55** (espinho periódico, e espinho do teto também sob a faixa alta).
+
+- **Espinho que sobe e desce:** fique ao lado e olhe o ritmo: levantado 1,5 s, desce, fica
+  abaixado e, pouco antes de subir, aparece só a ponta tremendo. Encoste nele levantado: perde
+  um coração e é empurrado. Passe por cima dele abaixado: nada acontece. Parado em cima dele
+  enquanto só a ponta aparece, não fere. Com "reduzir efeitos" ligado, a ponta não treme.
+- **Espinho no teto:** chegue à coluna ao lado dele, embaixo do bloco: ele treme meio segundo
+  e cai; espere ele sumir no chão e passe sem dano. Uns 3 s depois ele está de novo no teto.
+  Pare embaixo dele: ele cai em cima e tira um coração. Ande por cima do bloco: ele não cai.
+  Com "reduzir efeitos", em vez de tremer ele desce um pouco e para.
+- Morra ou caia de propósito: no recomeço, os espinhos voltam ao começo do ciclo e ao teto.
+- Anote se o aviso da ponta ou do teto pareceu curto demais para reagir, com a fase e a
+  coluna. Na prévia (`pnpm levels:preview levels/generated/NNN.json`), o periódico aparece
+  levantado com um `T` e o do teto virado com um `D` e a coluna da queda tracejada.
+
 ## Registro
 
 | Data | Item | Aparelho e navegador | Fase | Concluiu? | Fps médio (30 s) | Observações |
@@ -123,3 +142,4 @@ duas plataformas) até a bandeira; se sobrar tempo, fase **31** (plataforma móv
 | 2026-11-19 | 1d | Notebook, Edge (Chromium), monitor de 120 Hz | 1 | sim | 120 | Morte em todos os buracos e por 0 corações no espinho; piscando, o espinho não fere; coração da plataforma recuperou 1; moedas coletadas; pausa com Esc e P. "Reduzir efeitos" sem efeito (lido só ao abrir; agora acompanha o sistema) e personagem olhando para o lado oposto ao andar: corrigidos depois e conferidos à mão no mesmo dia. |
 | 2026-11-19 | 1e | Notebook, Edge (Chromium), monitor de 120 Hz | 1 (180 tiles) | sim, cerca de 4 vezes | 118 | Pisão e morte testados em todos os inimigos (mortes forçadas de propósito). Tamanho da fase 1 melhor. |
 | 2026-11-20 | 1g | Notebook (navegador não anotado) | 2, 10, 50, 70 e 100 | 2, 10 e 50 sim; 70 não | 117 na fase 100 (119 em 30 s) | Todas as fases com a mesma cara (fundo, terreno, inimigos, espinhos): variedade pedida ao roadmap. Pedido também: limite de vidas com game over e vida extra persistente. |
+| 2026-11-24 | 1h3 | Notebook (navegador não anotado) | 21 | sim | — | A tábua levou e a nuvem tremeu e caiu; nada estranho na carona. Dúvida se os vãos do `crumble` (5 e 6 colunas) dariam para pular sem as plataformas: não dão (o pulo alcança 4,99 tiles). |

@@ -3,9 +3,9 @@ import path from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { watchProblems } from "./problems.ts";
 
-// Platforms that move (ADR 0017, plan 1h3): riding a mover across a gap of 6 and a faller
-// that falls and comes back. The levels are read from the versioned files, so the test does
-// not fix level numbers or columns.
+// What moves (ADR 0017, plan 1h3): riding a mover across a gap of 6, a faller that falls and
+// comes back, a spike that goes up and down and a spike that falls from a ceiling. The levels
+// are read from the versioned files, so the test does not fix level numbers or columns.
 interface LevelObject {
   id: number;
   type: string;
@@ -60,6 +60,32 @@ function firstWith(
         travel: prop("travel"),
       };
       if (fits(platform, solid)) return { n, platform };
+    }
+  }
+  throw new Error(`no level with a fitting ${type}`);
+}
+
+/** The first level with a spike of the type that `fits` (cell of the spike). */
+function firstSpike(
+  type: "spike-timed" | "spike-drop",
+  fits: (
+    spike: { id: number; col: number; row: number },
+    solid: (col: number, row: number) => boolean,
+    spawnAt: (col: number, row: number) => boolean,
+  ) => boolean,
+): { n: number; spike: { id: number; col: number; row: number } } {
+  for (let n = 2; n <= 100; n += 1) {
+    const level = read(n);
+    const terrain = level.layers.find((l) => l.name === "terrain")?.data ?? [];
+    const objects = level.layers.find((l) => l.name === "spawns")?.objects ?? [];
+    const solid = (col: number, row: number): boolean =>
+      row < 15 && (terrain[row * level.width + col] ?? 0) !== 0;
+    const spawnAt = (col: number, row: number): boolean =>
+      objects.some((o) => Math.floor(o.x / TILE) === col && Math.floor(o.y / TILE) === row);
+    for (const o of objects) {
+      if (o.type !== type) continue;
+      const spike = { id: o.id, col: Math.floor(o.x / TILE), row: Math.floor(o.y / TILE) };
+      if (fits(spike, solid, spawnAt)) return { n, spike };
     }
   }
   throw new Error(`no level with a fitting ${type}`);
@@ -205,4 +231,118 @@ test("a faller shakes, falls with the player on it and is back 3 s later", async
   // 180 steps from the start of the fall, each end seen within a few steps.
   expect(Math.abs(back - fell.steps - 180)).toBeLessThanOrEqual(12);
   expect(await page.evaluate(() => window.__jorgeTest?.state().status)).toBe("playing");
+});
+
+test("a spike-timed hurts when up and not when down", async ({ page }) => {
+  // Two free cells of flat ground left of it, with nothing spawned there.
+  const { n, spike } = firstSpike(
+    "spike-timed",
+    (t, solid, spawnAt) =>
+      [1, 2].every((d) => solid(t.col - d, t.row + 1) && !solid(t.col - d, t.row)) &&
+      !spawnAt(t.col - 1, t.row) &&
+      !spawnAt(t.col - 2, t.row),
+  );
+  await page.evaluate((levelNumber) => window.__jorgeTest?.openLevel(levelNumber), n);
+  await page.evaluate(() => window.__jorgeTest?.freezeEnemies(true));
+  const safe = { c: spike.col - 2, r: spike.row };
+  await page.evaluate(({ c, r }) => window.__jorgeTest?.placePlayer(c, r), safe);
+  // Down: stand on it for 20 steps, then step aside; all in the page, before it rises.
+  const hearts = await page.evaluate(
+    ({ id, col, row, safeCol }) =>
+      new Promise<number>((resolve) => {
+        let placedAt: number | null = null;
+        const check = (): void => {
+          const hooks = window.__jorgeTest;
+          const moving = hooks?.moving();
+          const timed = moving?.timedSpikes.find((t) => t.id === id);
+          if (!hooks || !moving || !timed) return void requestAnimationFrame(check);
+          if (placedAt === null && timed.state === "lowered") {
+            hooks.placePlayer(col, row);
+            placedAt = moving.steps;
+          } else if (placedAt !== null && moving.steps - placedAt >= 20) {
+            hooks.placePlayer(safeCol, row);
+            resolve(hooks.state().hearts);
+            return;
+          }
+          requestAnimationFrame(check);
+        };
+        check();
+      }),
+    { id: spike.id, col: spike.col, row: spike.row, safeCol: safe.c },
+  );
+  expect(hearts).toBe(3);
+  // Up: standing on it hurts. Placed in the page on the first frame it is up, with most of
+  // its 90 steps up still ahead (a frame may run several steps under load).
+  await page.evaluate(
+    ({ id, col, row }) =>
+      new Promise<void>((resolve) => {
+        const check = (): void => {
+          const hooks = window.__jorgeTest;
+          const timed = hooks?.moving()?.timedSpikes.find((t) => t.id === id);
+          if (hooks && timed?.state === "raised") {
+            hooks.placePlayer(col, row);
+            resolve();
+          } else requestAnimationFrame(check);
+        };
+        check();
+      }),
+    { id: spike.id, col: spike.col, row: spike.row },
+  );
+  await expect
+    .poll(async () => (await page.evaluate(() => window.__jorgeTest?.state()))?.hearts)
+    .toBe(2);
+});
+
+test("a spike-drop falls when the player comes near and is passed under once gone", async ({
+  page,
+}) => {
+  // Flat floor from 2 columns left to 2 columns right of it.
+  const { n, spike } = firstSpike("spike-drop", (d, solid, spawnAt) => {
+    let floor = d.row + 1;
+    while (floor < 15 && !solid(d.col, floor)) floor += 1;
+    return [-2, -1, 0, 1, 2].every(
+      (k) =>
+        solid(d.col + k, floor) &&
+        !solid(d.col + k, floor - 1) &&
+        !solid(d.col + k, floor - 2) &&
+        !spawnAt(d.col + k, floor - 1),
+    );
+  });
+  let floorRow = spike.row + 1;
+  const terrain = read(n).layers.find((l) => l.name === "terrain")?.data ?? [];
+  while ((terrain[floorRow * read(n).width + spike.col] ?? 0) === 0) floorRow += 1;
+  const row = floorRow - 1;
+  await page.evaluate((levelNumber) => window.__jorgeTest?.openLevel(levelNumber), n);
+  await page.evaluate(() => window.__jorgeTest?.freezeEnemies(true));
+  const state = (): Promise<string | undefined> =>
+    page.evaluate(
+      (id) => window.__jorgeTest?.moving()?.dropSpikes.find((d) => d.id === id)?.state,
+      spike.id,
+    );
+  // Two columns away it stays on the ceiling.
+  await page.evaluate(({ c, r }) => window.__jorgeTest?.placePlayer(c, r), {
+    c: spike.col - 2,
+    r: row,
+  });
+  await page.waitForTimeout(300);
+  expect(await state()).toBe("armed");
+  // In the next column it shakes, falls and vanishes; then the player walks under it.
+  await page.evaluate(({ c, r }) => window.__jorgeTest?.placePlayer(c, r), {
+    c: spike.col - 1,
+    r: row,
+  });
+  await expect.poll(state).toBe("shaking");
+  await expect.poll(state, { timeout: 8000 }).toBe("gone");
+  await page.keyboard.down("ArrowRight");
+  await expect.poll(async () => (await feet(page)).col).toBeGreaterThanOrEqual(spike.col + 2);
+  await page.keyboard.up("ArrowRight");
+  expect(await page.evaluate(() => window.__jorgeTest?.state().hearts)).toBe(3);
+  // Back on the ceiling 3 s later; standing under it, it falls on the player.
+  await expect.poll(state, { timeout: 10000 }).toBe("armed");
+  await page.evaluate(({ c, r }) => window.__jorgeTest?.placePlayer(c, r), {
+    c: spike.col,
+    r: row,
+  });
+  await expect.poll(state, { timeout: 8000 }).toBe("gone");
+  expect(await page.evaluate(() => window.__jorgeTest?.state().hearts)).toBe(2);
 });

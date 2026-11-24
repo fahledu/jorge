@@ -67,15 +67,38 @@ const reachableFrom = (map: TmjMap, target: { x: number; y: number }) =>
         spawns: map.spawns,
       }).ok,
   );
+/**
+ * Cells of the roof of a passage with a `spike-drop` (plan 1h3): the run of solid cells of the
+ * row above the spike, up to 8 columns each way, over 2 free cells or more. A short tunnel of
+ * the main route, like the band of a high route, is not an overhang; a longer slab is.
+ */
+const ROOF_REACH = 8;
+const dropRoofs = (map: TmjMap): Set<number> => {
+  const roofs = new Set<number>();
+  const solidAt = (col: number, row: number) => isSolid(map.terrain[row * map.width + col] ?? 0);
+  for (const s of map.spawns) {
+    if (s.type !== "spike-drop") continue;
+    const row = s.row - 1;
+    for (const dir of [-1, 1]) {
+      for (let k = 0; k <= ROOF_REACH; k += 1) {
+        const col = s.col + dir * k;
+        if (col < 0 || col >= map.width || !solidAt(col, row)) break;
+        if (solidAt(col, row + 1) || solidAt(col, row + 2)) break;
+        roofs.add(row * map.width + col);
+      }
+    }
+  }
+  return roofs;
+};
 const has = (map: TmjMap, type: string) => map.spawns.some((s) => s.type === type);
 const SPIKE_GID = 69;
 const DIFFICULTIES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
 describe("chunk library", () => {
   it("has the middle chunks of plans 1h and 1h3 by difficulty", () => {
-    // 6, 4 and then 3 of plan 1h, plus the platforms of plan 1h3: movers in 2, 5 and 8,
-    // fallers in 3, 6 and 9.
-    const counts = [6, 5, 4, 3, 4, 4, 3, 4, 4, 3];
+    // 6, 4 and then 3 of plan 1h, plus plan 1h3: movers in 2, 5 and 8, fallers in 3, 6 and 9,
+    // timed spikes in 4, 7 and 10, ceiling spikes in 5, 8 and 10, all four in 6 and 9.
+    const counts = [6, 5, 4, 4, 5, 5, 4, 5, 5, 5];
     for (const d of DIFFICULTIES)
       expect(byDifficulty(d), `difficulty ${d}`).toHaveLength(counts[d - 1] as number);
   });
@@ -132,8 +155,10 @@ describe("chunk library", () => {
     for (const { name, map } of chunks) {
       // The band over the main route and the roof over the tunnel are the routes (ADR 0016).
       const zone = zoneMask(map.width, map.routes);
+      const roofs = dropRoofs(map);
       for (let col = 0; col < map.width; col += 1) {
-        const inZone = (r: number) => zone[r * map.width + col] === 1;
+        const inZone = (r: number) =>
+          zone[r * map.width + col] === 1 || roofs.has(r * map.width + col);
         for (let row = 0; row < 14; row += 1) {
           const solid = (r: number) => isSolid(map.terrain[r * map.width + col] ?? 0);
           if (!solid(row) || solid(row + 1) || inZone(row)) continue;
@@ -231,13 +256,15 @@ describe("chunk library", () => {
     }
   });
 
-  it("has the route chunks of plan 1h2, by kind and difficulty, 24 to 48 columns wide", () => {
+  it("has the route chunks of plans 1h2 and 1h3, by kind and difficulty, 24 to 48 columns wide", () => {
     const difficulties = (kind: RouteKind, tag: string) =>
       ofRoute(kind, tag)
         .map(({ map }) => chunkOf(map).difficulty)
         .sort((a, b) => a - b);
     expect(difficulties("high", "route-entry")).toEqual([1, 4, 7, 10]);
-    expect(difficulties("high", "route")).toEqual([1, 1, 1, 2, 3, 4, 4, 5, 6, 7, 7, 8, 9, 10]);
+    expect(difficulties("high", "route")).toEqual([
+      1, 1, 1, 2, 3, 4, 4, 5, 6, 6, 7, 7, 8, 9, 10, 10,
+    ]);
     expect(difficulties("tunnel", "route-entry")).toEqual([2, 5, 8]);
     expect(difficulties("tunnel", "route")).toEqual([2, 2, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     for (const { name, map } of routeChunks) {
@@ -316,8 +343,13 @@ describe("chunk library", () => {
     }
   });
 
-  it("puts the platforms of ADR 0017 from their difficulty on, never in a tunnel", () => {
-    const fromDifficulty: Record<string, number> = { mover: 2, faller: 3 };
+  it("puts the platforms and spikes of ADR 0017 from their difficulty on, never in a tunnel", () => {
+    const fromDifficulty: Record<string, number> = {
+      mover: 2,
+      faller: 3,
+      "spike-timed": 4,
+      "spike-drop": 5,
+    };
     for (const { name, map } of chunks) {
       const zone = zoneMask(map.width, map.routes);
       for (const s of map.spawns) {
@@ -344,6 +376,18 @@ describe("chunk library", () => {
     );
     expect(overGap).toBe(true);
     expect(chunks.some(({ map }) => has(map, "mover") && has(map, "faller"))).toBe(true);
+    // Plan 1h3b: chunks with the four together, and a spike-drop under the high band.
+    const four = (map: TmjMap) =>
+      ["mover", "faller", "spike-timed", "spike-drop"].every((type) => has(map, type));
+    expect(middles.filter(({ map }) => four(map)).length).toBeGreaterThanOrEqual(2);
+    expect(
+      routeChunks.some(({ map }) => {
+        const zone = zoneMask(map.width, map.routes);
+        return map.spawns.some(
+          (s) => s.type === "spike-drop" && zone[(s.row - 1) * map.width + s.col] === 1,
+        );
+      }),
+    ).toBe(true);
   });
 
   it("gives the levels 2 to 10 different middle chunks from one level to the next", () => {

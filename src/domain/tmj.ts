@@ -27,6 +27,8 @@ export const SPAWN_TYPES = [
   "secret",
   "mover",
   "faller",
+  "spike-timed",
+  "spike-drop",
 ] as const;
 export type SpawnType = (typeof SPAWN_TYPES)[number];
 /** Spawns that may carry `minTier` (ADR 0012). */
@@ -74,14 +76,23 @@ export interface Spawn {
   length?: number;
   /** Cells a `mover` travels to the right (ADR 0017). */
   travel?: number;
+  /** Quarter of the period that shifts a `spike-timed` cycle; absent means 0 (ADR 0017). */
+  phase?: number;
 }
 
-/** Properties of the platforms of ADR 0017, by type, with their range; all required. */
-const PLATFORM_PROPERTIES: Partial<
-  Record<SpawnType, Partial<Record<"length" | "travel", { min: number; max: number }>>>
+type SpawnProperty = "length" | "travel" | "phase";
+const SPAWN_PROPERTY_NAMES: readonly string[] = ["length", "travel", "phase"];
+
+/** Properties of the spawns of ADR 0017, by type, with their range and whether required. */
+const SPAWN_PROPERTIES: Partial<
+  Record<SpawnType, Partial<Record<SpawnProperty, { min: number; max: number; required: boolean }>>>
 > = {
-  mover: { length: { min: 2, max: 3 }, travel: { min: 2, max: 6 } },
-  faller: { length: { min: 1, max: 3 } },
+  mover: {
+    length: { min: 2, max: 3, required: true },
+    travel: { min: 2, max: 6, required: true },
+  },
+  faller: { length: { min: 1, max: 3, required: true } },
+  "spike-timed": { phase: { min: 0, max: 3, required: false } },
 };
 
 /** Kinds of alternative route (ADR 0016). */
@@ -478,7 +489,9 @@ export function parseTmj(json: unknown, opts: ParseOptions): TmjResult {
   const [terrain, decor] = tileData;
   if (terrain && terrain.length === width * MAP_HEIGHT) {
     checkEnemySpawns(spawns, terrain, width, fail);
-    checkPlatformSpawns(spawns, terrain, width, fail);
+    const taken = new Map<number, number>();
+    checkPlatformSpawns(spawns, terrain, width, taken, fail);
+    checkSpikeSpawns(spawns, terrain, width, taken, fail);
   }
   if (errors.length > 0 || !terrain || !decor) return { ok: false, errors };
   return {
@@ -544,9 +557,10 @@ function readSpawns(
     }
     const type = object.type as SpawnType; // checked against SPAWN_TYPES just above
     const spawn: Spawn = { id, type, x, y, col, row };
-    const platform = PLATFORM_PROPERTIES[type];
+    const allowed = SPAWN_PROPERTIES[type];
     for (const prop of object.properties ?? []) {
-      const range = prop.name === "length" || prop.name === "travel" ? platform?.[prop.name] : null;
+      const isOwn = SPAWN_PROPERTY_NAMES.includes(prop.name);
+      const range = isOwn ? allowed?.[prop.name as SpawnProperty] : null;
       if (range) {
         if (
           prop.type !== "int" ||
@@ -560,9 +574,9 @@ function readSpawns(
             where,
           );
         } else {
-          spawn[prop.name as "length" | "travel"] = prop.value;
+          spawn[prop.name as SpawnProperty] = prop.value;
         }
-      } else if (prop.name === "length" || prop.name === "travel") {
+      } else if (isOwn) {
         fail(`"${prop.name}" is not allowed on a "${type}" spawn (object ${id})`, where);
       } else if (prop.name !== "minTier") {
         fail(`unknown property "${prop.name}" on object ${id}`, where);
@@ -580,9 +594,9 @@ function readSpawns(
         spawn.minTier = prop.value;
       }
     }
-    for (const name of ["length", "travel"] as const) {
+    for (const name of ["length", "travel", "phase"] as const) {
       if (
-        platform?.[name] &&
+        allowed?.[name]?.required &&
         spawn[name] === undefined &&
         !object.properties?.some((p) => p.name === name)
       ) {
@@ -645,9 +659,9 @@ function checkPlatformSpawns(
   spawns: readonly Spawn[],
   terrain: readonly number[],
   width: number,
+  taken: Map<number, number>,
   fail: (message: string, where?: Omit<TmjError, "file" | "message">) => void,
 ): void {
-  const taken = new Map<number, number>();
   for (const spawn of spawns) {
     const cells = platformCells(spawn);
     if (cells === null) continue;
@@ -672,6 +686,65 @@ function checkPlatformSpawns(
     }
     if (problem !== null) {
       fail(`"${spawn.type}" spawn ${spawn.id} ${problem}`, { layer: "spawns", ...at });
+    }
+  }
+}
+
+/** Free cells a `spike-drop` needs below it before the floor of the passage (ADR 0017). */
+export const DROP_FREE_ROWS = { min: 2, max: 8 } as const;
+
+/**
+ * Row of the floor under a `spike-drop`: the first non-free cell below it in its column, when
+ * it comes after 2 to 8 free cells and is solid ground (not a spike); null otherwise.
+ */
+export function dropFloorRow(
+  terrain: readonly number[],
+  width: number,
+  col: number,
+  row: number,
+): number | null {
+  for (let r = row + 1; r < MAP_HEIGHT; r += 1) {
+    const gid = terrain[r * width + col] ?? 0;
+    if (gid === 0) continue;
+    const free = r - row - 1;
+    if (free < DROP_FREE_ROWS.min || free > DROP_FREE_ROWS.max) return null;
+    return SPIKE_GIDS.includes(gid) ? null : r;
+  }
+  return null;
+}
+
+/**
+ * The spikes of ADR 0017: a `spike-timed` is in a free cell over solid ground; a `spike-drop`
+ * is in a free cell under a solid block, with 2 to 8 free cells below and then solid ground.
+ * No spike shares a cell with a platform or another spike.
+ */
+function checkSpikeSpawns(
+  spawns: readonly Spawn[],
+  terrain: readonly number[],
+  width: number,
+  taken: Map<number, number>,
+  fail: (message: string, where?: Omit<TmjError, "file" | "message">) => void,
+): void {
+  const gidAt = (col: number, row: number): number =>
+    row >= 0 && row < MAP_HEIGHT ? (terrain[row * width + col] ?? 0) : 0;
+  const isSolid = (gid: number): boolean => gid !== 0 && !SPIKE_GIDS.includes(gid);
+  for (const spawn of spawns) {
+    if (spawn.type !== "spike-timed" && spawn.type !== "spike-drop") continue;
+    const { col, row } = spawn;
+    let problem: string | null = null;
+    if (gidAt(col, row) !== 0) problem = "is inside the terrain";
+    else if (spawn.type === "spike-timed" && !isSolid(gidAt(col, row + 1))) {
+      problem = "has no solid ground below";
+    } else if (spawn.type === "spike-drop" && !isSolid(gidAt(col, row - 1))) {
+      problem = "has no solid block above";
+    } else if (spawn.type === "spike-drop" && dropFloorRow(terrain, width, col, row) === null) {
+      problem = `needs ${DROP_FREE_ROWS.min} to ${DROP_FREE_ROWS.max} free cells below and then solid ground`;
+    }
+    const other = taken.get(row * width + col);
+    if (problem === null && other !== undefined) problem = `overlaps object ${other}`;
+    taken.set(row * width + col, spawn.id);
+    if (problem !== null) {
+      fail(`"${spawn.type}" spawn ${spawn.id} ${problem}`, { layer: "spawns", col, row });
     }
   }
 }

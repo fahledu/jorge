@@ -7,7 +7,8 @@
 // Format of the text: a header (`name`, and for a chunk `difficulty`, `entryRow`, `exitRow`,
 // `tags`), then the sections `terrain`, `decor` and `spawns`, each a grid of 15 lines, then
 // `minTier` with one `col,row=N` per line, then `platforms` with one `col,row length=N` (and
-// ` travel=N` on a `mover`) per platform (ADR 0017). Terrain: `#` ground, `=` platform, `^` spike,
+// ` travel=N` on a `mover`) per platform (ADR 0017), then `phase` with one `col,row=N` per
+// `spike-timed` whose phase is set (ADR 0017). Terrain: `#` ground, `=` platform, `^` spike,
 // `.` empty. A route chunk adds `routeKind` to the header and a `routes` grid (`z` zone, `.`
 // outside; ADR 0016), turned into rectangles by a fixed rule (runs of `z` per row, merged
 // with the row below when equal). The edge variants of ground and platform are not drawn:
@@ -45,6 +46,8 @@ const SPAWN_LETTERS: Record<SpawnType, string> = {
   secret: "G",
   mover: "P",
   faller: "Q",
+  "spike-timed": "T",
+  "spike-drop": "D",
 };
 const LETTER_SPAWNS = new Map(
   (Object.entries(SPAWN_LETTERS) as [SpawnType, string][]).map(([type, letter]) => [letter, type]),
@@ -161,6 +164,13 @@ export function toAscii(map: TmjMap, name: string): string {
       lines.push(`${s.col},${s.row} length=${s.length}${travel}`);
     }
   }
+  const phased = [...cells.values()]
+    .filter((s) => s.phase !== undefined)
+    .sort((a, b) => a.row - b.row || a.col - b.col);
+  if (phased.length > 0) {
+    lines.push("", "phase");
+    for (const s of phased) lines.push(`${s.col},${s.row}=${s.phase}`);
+  }
   return `${lines.join("\n")}\n`;
 }
 
@@ -186,7 +196,9 @@ export function fromAscii(text: string): Drawing {
       current.lines.push(raw);
       return;
     }
-    if (["terrain", "decor", "spawns", "routes", "minTier", "platforms"].includes(raw.trim())) {
+    if (
+      ["terrain", "decor", "spawns", "routes", "minTier", "platforms", "phase"].includes(raw.trim())
+    ) {
       current = { first: line + 1, lines: [] };
       sections.set(raw.trim(), current);
       return;
@@ -340,6 +352,20 @@ export function fromAscii(text: string): Drawing {
     platformProps.set(`${col},${row}`, props);
   });
 
+  // phase: `col,row=N`, each on a cell with a spawn (ADR 0017).
+  const phases = new Map<string, number>();
+  const phaseSection = sections.get("phase");
+  phaseSection?.lines.forEach((raw, index) => {
+    const line = phaseSection.first + index;
+    const match = /^(\d+),(\d+)=(\d+)$/.exec(raw.trim());
+    if (match === null) throw new AsciiError(`expected "col,row=N", got "${raw}"`, line, 1);
+    const [col, row] = [Number(match[1]), Number(match[2])];
+    if (cellAt("spawns", col, row) === ".") {
+      throw new AsciiError(`phase on a cell with no spawn (col ${col}, row ${row})`, line, 1);
+    }
+    phases.set(`${col},${row}`, Number(match[3]));
+  });
+
   const objects: Record<string, unknown>[] = [];
   for (let row = 0; row < MAP_HEIGHT; row += 1) {
     for (let col = 0; col < width; col += 1) {
@@ -353,6 +379,9 @@ export function fromAscii(text: string): Drawing {
       const properties = [
         ...(tier === undefined ? [] : [{ name: "minTier", type: "int", value: tier }]),
         ...(platformProps.get(`${col},${row}`) ?? []),
+        ...(phases.has(`${col},${row}`)
+          ? [{ name: "phase", type: "int", value: phases.get(`${col},${row}`) }]
+          : []),
       ];
       objects.push({
         height: 0,

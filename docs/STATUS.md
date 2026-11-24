@@ -6,9 +6,8 @@ resolvida. Questão resolvida sai daqui e vai para um ADR ou plano. O histórico
 
 - **Última atualização:** 2026-11-24
 - **Fase:** Fase 1 (MVP).
-- **Próximo passo:** rodada à mão do dono do 1h3 (fase 21, `docs/ROTEIRO-TESTE.md`); depois o
-  item **1h3b** (espinho que sobe e desce e espinho que cai do teto, mesmo plano do 1h3):
-  `/feature 1h3b`.
+- **Próximo passo:** rodada à mão do dono do 1h3b (fase 63, `docs/ROTEIRO-TESTE.md`); depois o
+  item **1h4** (ajuste da curva): `/feature 1h4`.
 
 ## Feito
 
@@ -159,7 +158,25 @@ resolvida. Questão resolvida sai daqui e vai para um ADR ou plano. O histórico
   plano: `fallerStep(state)` sem `landed` e `fallerLanded` separado (o pouso começa o tremor
   no mesmo passo, sem avançá-lo duas vezes); `PLATFORM_TILES` e `platformFrames` em
   `tiles.ts`. Em uso só a partir da fase 21 (nenhuma fase de 11 a 20 sorteou `ferry`;
-  frequência no 1h4).
+  frequência no 1h4). Rodada à mão do dono na fase 21: a móvel levou e a que cai tremeu e
+  caiu; os vãos do `crumble` (5 e 6 colunas) não se pulam sem elas (o pulo alcança 4,99
+  tiles), como o trecho pede. A carona não tremeu junto à parede: o risco aceito no plano (a
+  móvel empurrar o corpo para dentro da parede por um passo) fica como está.
+- 1h3b: espinho que sobe e desce e espinho que cai do teto (plano
+  `1h3-plataformas-e-espinho-periodico.md`, parte B). `moving.ts` com o ciclo do `spike-timed`
+  (`spikeAt`, `timedSpikeBox`) e os estados, o gatilho e a caixa do `spike-drop` (`dropStep`,
+  `dropTriggered`, `dropBox`, `dropOffset`); spawns `spike-timed` (com `phase`) e `spike-drop`
+  com as conferências no build (`dropFloorRow`) e `timedSpikes`/`dropSpikes` no `LevelInfo`;
+  validador, perfil das bordas, arco e contagem de perigo com os dois como espinho; conversor
+  com `T`, `D` e a seção `phase`, prévia com o espinho virado e a coluna da queda; cena com o
+  espinho recortado (a ponta treme, sem tremer com reduzir efeitos) e o do teto virado, os dois
+  no contato de perigo dos fixos; `moving()` com os espinhos. 10 trechos (tabela em
+  `levels/README.md`), 48 fases regeneradas (da 31 em diante; as 1 a 30 iguais), E2E dos dois
+  espinhos em `e2e/moving.spec.ts`. Desvio do plano: a regra "sem bloco suspenso fora da rota"
+  do `library.test.ts` isenta o telhado da passagem com `spike-drop` (o "túnel curto da
+  principal" do plano), até 8 colunas de cada lado do espinho e com 2 células livres embaixo;
+  o estado do `spike-drop` é um objeto por espinho alterado no lugar (sem alocar por passo). Em uso: espinho periódico a partir da fase 33, do teto a partir da 47,
+  os quatro juntos a partir da 63.
 
 ## Limites aceitos
 
@@ -183,11 +200,8 @@ resolvida. Questão resolvida sai daqui e vai para um ADR ou plano. O histórico
 
 ## Questões em aberto
 
-- Rodada à mão do 1h3 não feita: o dono joga a fase 21 (as duas plataformas) até a bandeira
-  pelo roteiro e confere os sprites na tela; é o último critério do "pronto quando".
-- Na carona, a plataforma móvel pode empurrar o corpo do jogador para dentro de uma parede
-  além do fim do trilho por um passo (o Arcade o separa no seguinte; risco aceito no plano).
-  Se tremer na tela, a carona passa a ir pela velocidade do corpo.
+- Rodada à mão do 1h3b não feita: o dono joga a fase 63 (os quatro elementos) até a bandeira
+  pelo roteiro; é o último critério do "pronto quando".
 
 - Firefox não verificado no 1g, no 1g2 nem no 1g3.
 - Rodada à mão do 1g2 e do 1g3 pelo roteiro (jogar uma fase de cada um dos 10 temas até a

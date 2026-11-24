@@ -13,7 +13,7 @@ import {
   gidOf,
   SPIKE_TILES,
 } from "./tiles.ts";
-import { MAP_HEIGHT, TILE_SIZE, type TmjMap } from "./tmj.ts";
+import { dropFloorRow, MAP_HEIGHT, TILE_SIZE, type TmjMap } from "./tmj.ts";
 import type { TilesetInfo } from "./tsx.ts";
 
 export { LEVEL_COUNT, tierOf };
@@ -170,10 +170,11 @@ function buildLevelFile(
   const objects: Json[] = spawns.map((spawn) => {
     // Keys in Tiled's alphabetical order; `properties` only when there is one.
     const object: { [key: string]: Json } = { height: 0, id: spawn.id, name: "", point: true };
-    // Properties in name order (ADR 0012): length, minTier, travel.
+    // Properties in name order (ADR 0012): length, minTier, phase, travel.
     const props: Json[] = [];
     if (spawn.length !== undefined) props.push(property("length", spawn.length));
     if (spawn.minTier !== undefined) props.push(property("minTier", spawn.minTier));
+    if (spawn.phase !== undefined) props.push(property("phase", spawn.phase));
     if (spawn.travel !== undefined) props.push(property("travel", spawn.travel));
     if (props.length > 0) object.properties = props;
     Object.assign(object, { rotation: 0, type: spawn.type, visible: true, width: 0 });
@@ -334,6 +335,28 @@ export interface LevelInfo {
   movers: LevelPlatform[];
   /** Falling platforms (ADR 0017); `travel` is 0. */
   fallers: LevelPlatform[];
+  /** Spikes that go up and down (ADR 0017). */
+  timedSpikes: LevelTimedSpike[];
+  /** Spikes that fall from the ceiling of a passage (ADR 0017). */
+  dropSpikes: LevelDropSpike[];
+}
+
+/** A `spike-timed` of ADR 0017. */
+export interface LevelTimedSpike {
+  id: number;
+  col: number;
+  row: number;
+  /** Quarter of the period that shifts the cycle, 0 to 3. */
+  phase: number;
+}
+
+/** A `spike-drop` of ADR 0017, with the floor of its column. */
+export interface LevelDropSpike {
+  id: number;
+  col: number;
+  row: number;
+  /** Row of the solid cell it falls on. */
+  floorRow: number;
 }
 
 /** A platform of ADR 0017, at the left end of its track. */
@@ -482,5 +505,20 @@ export function readLevelInfo(json: unknown): LevelInfo {
     groundRow: groundBelow(terrain, width, start),
     movers: platformsOf(objects, "mover", levelNumber),
     fallers: platformsOf(objects, "faller", levelNumber),
+    timedSpikes: objects.flatMap((o) => {
+      if (o.type !== "spike-timed") return [];
+      const phase = o.properties?.find((p) => p.name === "phase")?.value ?? 0;
+      if (typeof phase !== "number" || !Number.isInteger(phase) || phase < 0 || phase > 3)
+        throw new Error(`level ${levelNumber}: bad "phase" on ${o.id}`);
+      return [{ id: o.id, ...cellOf(o), phase }];
+    }),
+    dropSpikes: objects.flatMap((o) => {
+      if (o.type !== "spike-drop") return [];
+      const { col, row } = cellOf(o);
+      const floorRow = dropFloorRow(terrain, width, col, row);
+      if (floorRow === null)
+        throw new Error(`level ${levelNumber}: "spike-drop" ${o.id} has no floor`);
+      return [{ id: o.id, col, row, floorRow }];
+    }),
   };
 }

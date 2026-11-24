@@ -624,3 +624,100 @@ describe("parseTmj: platforms of ADR 0017", () => {
     expect(messages(map)).toMatch(/"faller" spawn 4 overlaps the platform of object 3/);
   });
 });
+
+describe("parseTmj: spikes of ADR 0017", () => {
+  const int = (name: string, value: unknown) => ({ name, type: "int", value });
+  /** A 27-wide manual map (ground from row 12) with one spike spawned at (col 5, `row`). */
+  const withSpike = (
+    type: string,
+    row: number,
+    properties?: NonNullable<FixtureSpawn["properties"]>,
+    extra: FixtureSpawn[] = [],
+  ) =>
+    makeMap(27, {
+      spawns: [
+        { type: "start", x: 9, y: 207 },
+        { type: "flag", x: 400, y: 207 },
+        { type, x: 5 * 18 + 9, y: row * 18 + 9, ...(properties ? { properties } : {}) },
+        ...extra,
+      ],
+    });
+  /** A `spike-drop` at (5, `row`) under a block at row − 1, over the ground of row 12. */
+  const drop = (row: number) => {
+    const map = withSpike("spike-drop", row);
+    terrainOf(map)[(row - 1) * 27 + 5] = 23;
+    return map;
+  };
+
+  it("reads a spike-timed with and without phase, and a spike-drop", () => {
+    const timed = parse(withSpike("spike-timed", 11, [int("phase", 2)]));
+    expect(timed.ok && timed.map.spawns[2]).toMatchObject({ type: "spike-timed", phase: 2 });
+    const plain = parse(withSpike("spike-timed", 11));
+    expect(plain.ok && plain.map.spawns[2]?.phase).toBeUndefined();
+    const dropped = parse(drop(7));
+    expect(dropped.ok && dropped.map.spawns[2]).toMatchObject({ type: "spike-drop", row: 7 });
+  });
+
+  it("rejects phase 4 or −1, phase on another spawn and minTier on a spike", () => {
+    expect(messages(withSpike("spike-timed", 11, [int("phase", 4)]))).toMatch(
+      /"phase" of a "spike-timed" must be an int from 0 to 3/,
+    );
+    expect(messages(withSpike("spike-timed", 11, [int("phase", -1)]))).toMatch(/"phase"/);
+    expect(messages(withSpike("coin", 11, [int("phase", 1)]))).toMatch(
+      /"phase" is not allowed on a "coin"/,
+    );
+    expect(messages(withSpike("spike-drop", 7, [int("minTier", 2)]))).toMatch(
+      /"minTier" is not allowed on a "spike-drop"/,
+    );
+  });
+
+  it("rejects a spike-timed in the terrain, over a spike or over nothing", () => {
+    const buried = withSpike("spike-timed", 12);
+    expect(messages(buried)).toMatch(/"spike-timed" spawn 3 is inside the terrain/);
+    const onSpike = withSpike("spike-timed", 11);
+    terrainOf(onSpike)[12 * 27 + 5] = 69;
+    expect(messages(onSpike)).toMatch(/"spike-timed" spawn 3 has no solid ground below/);
+    expect(messages(withSpike("spike-timed", 9))).toMatch(/has no solid ground below/);
+  });
+
+  it("rejects a spike-drop with nothing or a spike above", () => {
+    expect(messages(withSpike("spike-drop", 7))).toMatch(/"spike-drop" spawn 3 has no solid block/);
+    const spiked = withSpike("spike-drop", 7);
+    terrainOf(spiked)[6 * 27 + 5] = 69;
+    expect(messages(spiked)).toMatch(/has no solid block above/);
+  });
+
+  it("needs 2 to 8 free cells below a spike-drop and then solid ground", () => {
+    expect(messages(drop(10))).toMatch(/needs 2 to 8 free cells below and then solid ground/);
+    expect(parse(drop(9)).ok).toBe(true);
+    expect(parse(drop(3)).ok).toBe(true);
+    expect(messages(drop(2))).toMatch(/needs 2 to 8 free cells/);
+    const pit = drop(7);
+    for (const row of [12, 13, 14]) terrainOf(pit)[row * 27 + 5] = 0;
+    expect(messages(pit)).toMatch(/needs 2 to 8 free cells/);
+    const spikedFloor = drop(7);
+    terrainOf(spikedFloor)[12 * 27 + 5] = 69;
+    expect(messages(spikedFloor)).toMatch(/needs 2 to 8 free cells/);
+  });
+
+  it("rejects a spike sharing a cell with a platform or another spike", () => {
+    const onTrack = makeMap(27, {
+      spawns: [
+        { type: "start", x: 9, y: 207 },
+        { type: "flag", x: 400, y: 207 },
+        {
+          type: "mover",
+          x: 3 * 18 + 9,
+          y: 11 * 18 + 9,
+          properties: [int("length", 2), int("travel", 3)],
+        },
+        { type: "spike-timed", x: 5 * 18 + 9, y: 11 * 18 + 9 },
+      ],
+    });
+    expect(messages(onTrack)).toMatch(/"spike-timed" spawn 4 overlaps object 3/);
+    const twice = withSpike("spike-timed", 11, undefined, [
+      { type: "spike-timed", x: 5 * 18 + 3, y: 11 * 18 + 3 },
+    ]);
+    expect(messages(twice)).toMatch(/"spike-timed" spawn 4 overlaps object 3/);
+  });
+});

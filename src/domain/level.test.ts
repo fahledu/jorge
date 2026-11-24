@@ -164,6 +164,8 @@ describe("buildManualLevel", () => {
       groundRow: 12,
       movers: [],
       fallers: [],
+      timedSpikes: [],
+      dropSpikes: [],
     });
   });
 
@@ -184,6 +186,47 @@ describe("buildManualLevel", () => {
     expect(info.fallers).toEqual([{ id: 4, col: 11, row: 8, length: 1, travel: 0 }]);
     built.layers[2].objects[2].properties = [int("length", 2)];
     expect(() => readLevelInfo(built)).toThrow(/"mover" 3 has no "travel"/);
+  });
+});
+
+describe("buildManualLevel and readLevelInfo: spikes of ADR 0017", () => {
+  const int = (name: string, value: number) => ({ name, type: "int", value });
+  const json = () => {
+    const map = makeMap(30, {
+      spawns: [
+        { type: "start", x: 9, y: 207 },
+        { type: "flag", x: 500, y: 207 },
+        { type: "spike-timed", x: 99, y: 207, properties: [int("phase", 3)] },
+        { type: "spike-timed", x: 135, y: 207 },
+        { type: "spike-drop", x: 207, y: 135 },
+      ],
+    });
+    const layers = map.layers as { data?: number[] }[];
+    (layers[0]?.data as number[])[6 * 30 + 11] = 23; // the block over the spike-drop
+    return map;
+  };
+
+  it("reads phase (0 when absent) and the floor row of a spike-drop", () => {
+    const built = JSON.parse(buildManualLevel(input(mapOf(json()))).json);
+    expect(built.layers[2].objects[2].properties).toEqual([int("phase", 3)]);
+    const info = readLevelInfo(built);
+    expect(info.timedSpikes).toEqual([
+      { id: 3, col: 5, row: 11, phase: 3 },
+      { id: 4, col: 7, row: 11, phase: 0 },
+    ]);
+    expect(info.dropSpikes).toEqual([{ id: 5, col: 11, row: 7, floorRow: 12 }]);
+  });
+
+  it("rejects a spike-drop with no floor and a phase that is not a number", () => {
+    const built = JSON.parse(buildManualLevel(input(mapOf(json()))).json);
+    built.layers[0].data[6 * 30 + 11] = 0;
+    for (const row of [12, 13, 14]) built.layers[0].data[row * 30 + 11] = 0;
+    expect(() => readLevelInfo(built)).toThrow(/"spike-drop" 5 has no floor/);
+    const phased = JSON.parse(buildManualLevel(input(mapOf(json()))).json);
+    phased.layers[2].objects[2].properties = [{ name: "phase", type: "string", value: "x" }];
+    expect(() => readLevelInfo(phased)).toThrow(/bad "phase" on 3/);
+    phased.layers[2].objects[2].properties = [int("phase", 4)];
+    expect(() => readLevelInfo(phased)).toThrow(/bad "phase" on 3/);
   });
 });
 

@@ -178,3 +178,28 @@ describe("enemiesInArcs with the platforms of ADR 0017", () => {
     expect(check(gap6, [mover, spawn("flyer", 11, 9)])).toEqual([{ id: 1, col: 9 }]);
   });
 });
+
+describe("enemiesInArcs with the spikes of ADR 0017", () => {
+  it("accepts a spike-timed on the ground next to a gap", () => {
+    expect(
+      check(terrain(), [spawn("spike-timed", 9, 11), spawn("spike-timed", 13, 11, 2)]),
+    ).toEqual([]);
+  });
+
+  it("accepts a spike-drop over the landing border of a gap: its column has a floor", () => {
+    const ceiling = terrain({ extra: [[13, 7]] });
+    expect(check(ceiling, [spawn("spike-drop", 13, 8)])).toEqual([]);
+  });
+
+  it("counts the cell of a spike-timed and the column of a spike-drop as their trail", () => {
+    // The ground and the ceiling of column 5 are in the zone: on the main route, it is a gap.
+    const data = terrain({ extra: [[5, 7]] });
+    const zone = new Uint8Array(WIDTH * MAP_HEIGHT);
+    for (const row of [7, 12, 13, 14]) zone[row * WIDTH + 5] = 1;
+    const spikes = [spawn("spike-timed", 5, 11), spawn("spike-drop", 5, 8, 2)];
+    expect(enemiesInArcs({ terrain: data, width: WIDTH, spawns: spikes, zone })).toEqual([
+      { id: 1, col: 5 },
+      { id: 2, col: 5 },
+    ]);
+  });
+});

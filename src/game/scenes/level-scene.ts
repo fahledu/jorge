@@ -37,7 +37,13 @@ import {
   springBox,
 } from "../../domain/geometry.ts";
 import { hudFields } from "../../domain/hud.ts";
-import type { LevelEnemy, LevelItem, LevelPlatform } from "../../domain/level.ts";
+import type {
+  LevelDropSpike,
+  LevelEnemy,
+  LevelItem,
+  LevelPlatform,
+  LevelTimedSpike,
+} from "../../domain/level.ts";
 import {
   initialMovement,
   knockback,
@@ -49,6 +55,12 @@ import {
   stompBounce,
 } from "../../domain/movement.ts";
 import {
+  type DropState,
+  dropArmed,
+  dropBox,
+  dropOffset,
+  dropStep,
+  dropTriggered,
   FALLER_IDLE,
   type FallerState,
   fallerDrop,
@@ -61,6 +73,11 @@ import {
   type PlatformBox,
   type Ride,
   ride,
+  SPIKE_HEIGHT,
+  spikeAt,
+  type TimedSpike,
+  type TimedSpikeState,
+  timedSpikeBox,
 } from "../../domain/moving.ts";
 import { isBelowMap, PLAYER_BODY, STEP_MS } from "../../domain/physics.ts";
 import { GAME_HEIGHT, GAME_WIDTH } from "../../domain/scale.ts";
@@ -223,10 +240,29 @@ interface PlatformEntry {
   faller: FallerState;
 }
 
-/** What the E2E test hooks read about the platforms (ADR 0010). */
+/** A `spike-timed` on the map (ADR 0017): its image, its cycle and its box. */
+interface TimedSpikeEntry {
+  info: LevelTimedSpike;
+  image: Phaser.GameObjects.Image;
+  spike: TimedSpike;
+  box: Rect;
+}
+
+/** A `spike-drop` on the map (ADR 0017); `box` is valid only when `hurts`. */
+interface DropSpikeEntry {
+  info: LevelDropSpike;
+  image: Phaser.GameObjects.Image;
+  state: DropState;
+  box: Rect;
+  hurts: boolean;
+}
+
+/** What the E2E test hooks read about the platforms and the moving spikes (ADR 0010). */
 export interface MovingSnapshot {
   movers: { id: number; left: number; col: number; row: number; length: number }[];
   fallers: { id: number; col: number; row: number; state: FallerState["kind"] }[];
+  timedSpikes: { id: number; col: number; row: number; state: TimedSpikeState; hurts: boolean }[];
+  dropSpikes: { id: number; col: number; row: number; state: DropState["kind"] }[];
   /** Id of the platform the player stands on, or null. */
   standingOn: number | null;
   /** Steps of the attempt the platforms have counted. */
@@ -295,6 +331,9 @@ export class LevelScene extends Phaser.Scene {
   #prevBottom = 0;
   #standingOn: number | null = null;
   readonly #ride: Ride = { landedOn: -1, feetY: 0, carryDx: 0 };
+  #timedSpikes: TimedSpikeEntry[] = [];
+  #dropSpikes: DropSpikeEntry[] = [];
+  readonly #dropShift = { x: 0, y: 0 };
   // Still things by column (plan 1g, decision 5): a step looks only where the player is.
   #spikeIndex = new ColumnIndex<Rect>([], (box) => box, 0);
   #pickupIndex = new ColumnIndex<Pickup>([], (pickup) => pickup.box, 0);
@@ -363,6 +402,9 @@ export class LevelScene extends Phaser.Scene {
     this.#platformBoxes = [];
     this.#platformSteps = 0;
     this.#standingOn = null;
+    this.#timedSpikes = [];
+    this.#dropSpikes = [];
+    this.#box.left = this.#box.top = this.#box.right = this.#box.bottom = 0;
     this.#dying = null;
   }
 
@@ -412,6 +454,7 @@ export class LevelScene extends Phaser.Scene {
     this.#springIndex = new ColumnIndex(this.#springs, (spring) => spring.box, info.widthInTiles);
     this.#createEnemies(info.enemies);
     this.#createPlatforms(info.movers, info.fallers);
+    this.#createSpikes(info.timedSpikes, info.dropSpikes);
     if (this.#data.showSecret && info.secret) {
       const { col, row } = cellOf(info.secret);
       this.add.image(col * TILE_SIZE, row * TILE_SIZE, TILES, SECRET_TILE).setOrigin(0, 0);
@@ -513,7 +556,27 @@ export class LevelScene extends Phaser.Scene {
         movers.push({ id, left: box.left, col: Math.round(box.left / TILE_SIZE), row, length });
       } else fallers.push({ id, col, row, state: faller.kind });
     }
-    return { movers, fallers, standingOn: this.#standingOn, steps: this.#platformSteps };
+    const timedSpikes = this.#timedSpikes.map(({ info, spike }) => ({
+      id: info.id,
+      col: info.col,
+      row: info.row,
+      state: spike.state,
+      hurts: spike.hurts,
+    }));
+    const dropSpikes = this.#dropSpikes.map(({ info, state }) => ({
+      id: info.id,
+      col: info.col,
+      row: info.row,
+      state: state.kind,
+    }));
+    return {
+      movers,
+      fallers,
+      timedSpikes,
+      dropSpikes,
+      standingOn: this.#standingOn,
+      steps: this.#platformSteps,
+    };
   }
 
   /** Test hook: the enemies of the level, alive or defeated. */
@@ -587,6 +650,13 @@ export class LevelScene extends Phaser.Scene {
     touchedSpikes.length = 0;
     for (const spike of this.#spikeIndex.query(box.left, box.right, this.#nearSpikes)) {
       if (overlaps(box, spike)) touchedSpikes.push(spike);
+    }
+    // The moving spikes hurt like the fixed ones (ADR 0017).
+    for (const timed of this.#timedSpikes) {
+      if (timed.spike.hurts && overlaps(box, timed.box)) touchedSpikes.push(timed.box);
+    }
+    for (const drop of this.#dropSpikes) {
+      if (drop.hurts && overlaps(box, drop.box)) touchedSpikes.push(drop.box);
     }
     const enemyContacts = this.#enemyContacts;
     enemyContacts.length = 0;
@@ -720,6 +790,37 @@ export class LevelScene extends Phaser.Scene {
           .setPosition(x + i * TILE_SIZE, y)
           .setVisible(visible);
       }
+    }
+    this.#stepSpikes(reduceEffects);
+  }
+
+  /**
+   * One step of the moving spikes (ADR 0017), after the platforms' count: the cycle of each
+   * `spike-timed`; each `spike-drop` set off by the player's box of the step before.
+   */
+  #stepSpikes(reduceEffects: boolean): void {
+    const steps = this.#platformSteps;
+    for (const timed of this.#timedSpikes) {
+      const { info, spike, image, box } = timed;
+      spikeAt(info.phase, steps, spike);
+      timedSpikeBox(info, spike.visiblePx, box);
+      // Cut to the cell: the drawing sinks into it by what is not shown.
+      const sunk = SPIKE_HEIGHT - spike.visiblePx;
+      const warning = spike.state === "lowered" && spike.visiblePx > 0;
+      const shake = warning && !reduceEffects ? (Math.floor(steps / 2) % 2 === 0 ? 1 : -1) : 0;
+      image
+        .setPosition(info.col * TILE_SIZE + shake, info.row * TILE_SIZE + sunk)
+        .setCrop(0, 0, TILE_SIZE, TILE_SIZE - sunk);
+    }
+    const body = this.#box;
+    for (const drop of this.#dropSpikes) {
+      const { info } = drop;
+      dropStep(info, drop.state, dropTriggered(info, body));
+      drop.hurts = dropBox(info, drop.state, drop.box);
+      const shift = dropOffset(drop.state, reduceEffects, this.#dropShift);
+      drop.image
+        .setPosition(info.col * TILE_SIZE + shift.x, info.row * TILE_SIZE + shift.y)
+        .setVisible(drop.state.kind !== "gone");
     }
   }
 
@@ -898,6 +999,34 @@ export class LevelScene extends Phaser.Scene {
     };
     for (const info of movers) create(info, PLATFORM_TILES.mover);
     for (const info of fallers) create(info, PLATFORM_TILES.faller);
+  }
+
+  #createSpikes(timed: readonly LevelTimedSpike[], drops: readonly LevelDropSpike[]): void {
+    const frame = SPIKE_TILES[0];
+    for (const info of timed) {
+      const image = this.add.image(info.col * TILE_SIZE, info.row * TILE_SIZE, TILES, frame);
+      const entry: TimedSpikeEntry = {
+        info,
+        image: image.setOrigin(0, 0),
+        spike: { state: "raised", visiblePx: SPIKE_HEIGHT, hurts: true },
+        box: { left: 0, top: 0, right: 0, bottom: 0 },
+      };
+      spikeAt(info.phase, 0, entry.spike);
+      timedSpikeBox(info, entry.spike.visiblePx, entry.box);
+      const sunk = SPIKE_HEIGHT - entry.spike.visiblePx;
+      image.setY(info.row * TILE_SIZE + sunk).setCrop(0, 0, TILE_SIZE, TILE_SIZE - sunk);
+      this.#timedSpikes.push(entry);
+    }
+    for (const info of drops) {
+      // The fixed spike upside down, hanging from the block above (ADR 0017).
+      const image = this.add
+        .image(info.col * TILE_SIZE, info.row * TILE_SIZE, TILES, frame)
+        .setOrigin(0, 0)
+        .setFlipY(true);
+      const box = { left: 0, top: 0, right: 0, bottom: 0 };
+      const state = dropArmed();
+      this.#dropSpikes.push({ info, image, state, box, hurts: dropBox(info, state, box) });
+    }
   }
 
   #showHud(): void {

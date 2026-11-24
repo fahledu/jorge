@@ -145,6 +145,21 @@ describe("chunk-ascii: errors", () => {
     );
   });
 
+  it("rejects a phase line on a cell with no spawn or written otherwise (ADR 0017)", () => {
+    expect(() =>
+      fromAscii(`${base}
+phase
+0,0=2
+`),
+    ).toThrow(/phase on a cell with no spawn \(col 0, row 0\)/);
+    expect(() =>
+      fromAscii(`${base}
+phase
+0,0 phase=2
+`),
+    ).toThrow(/expected "col,row=N"/);
+  });
+
   it("does not draw a tile outside the base palette", () => {
     const map = load("levels/chunks/finish-high.tmj", "chunk");
     map.terrain[0] = 41;

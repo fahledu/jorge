@@ -6,7 +6,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { chromium } from "@playwright/test";
 import { entryPointsOf, zoneMask } from "../src/domain/routes.ts";
-import { gidOf, PLATFORM_TILES, platformFrames } from "../src/domain/tiles.ts";
+import { gidOf, PLATFORM_TILES, platformFrames, SPIKE_TILES } from "../src/domain/tiles.ts";
 import {
   MAP_HEIGHT,
   parseTmj,
@@ -43,6 +43,8 @@ const MARKERS: Record<SpawnType, { letter: string; color: string }> = {
   secret: { letter: "G", color: "#0277bd" },
   mover: { letter: "P", color: "#5d4037" },
   faller: { letter: "Q", color: "#546e7a" },
+  "spike-timed": { letter: "T", color: "#e65100" },
+  "spike-drop": { letter: "D", color: "#bf360c" },
 };
 
 interface PreviewMap {
@@ -235,7 +237,18 @@ async function render(
   try {
     const page = await browser.newPage();
     const dataUrl = await page.evaluate(
-      async ({ task, sheetUrl, sky, columns, tile, height, markers, platformGids, zoom }) => {
+      async ({
+        task,
+        sheetUrl,
+        sky,
+        columns,
+        tile,
+        height,
+        markers,
+        platformGids,
+        spikeGid,
+        zoom,
+      }) => {
         const image = new Image();
         image.src = sheetUrl;
         await image.decode();
@@ -359,6 +372,34 @@ async function render(
               ctx.setLineDash([]);
             }
           }
+          // Spikes of ADR 0017: the spike tile, upside down for a `spike-drop`, with the column
+          // of its fall outlined down to the floor.
+          for (const spawn of map.spawns) {
+            if (spawn.type !== "spike-timed" && spawn.type !== "spike-drop") continue;
+            const col = Math.floor(spawn.x / tile);
+            const row = Math.floor(spawn.y / tile);
+            if (spawn.type === "spike-timed") {
+              drawTile(spikeGid, col * size, row * size, size);
+              continue;
+            }
+            ctx.save();
+            ctx.translate(0, (2 * row + 1) * size);
+            ctx.scale(1, -1);
+            drawTile(spikeGid, col * size, row * size, size);
+            ctx.restore();
+            let floor = row + 1;
+            while (floor < height && (map.terrain[floor * map.width + col] ?? 0) === 0) floor += 1;
+            ctx.strokeStyle = "rgba(191, 54, 12, 0.95)";
+            ctx.lineWidth = 2;
+            ctx.setLineDash([6, 4]);
+            ctx.strokeRect(
+              col * size + 1,
+              (row + 1) * size + 1,
+              size - 2,
+              (floor - row - 1) * size - 2,
+            );
+            ctx.setLineDash([]);
+          }
           ctx.font = "bold 12px monospace";
           for (const spawn of map.spawns) {
             const marker = markers[spawn.type];
@@ -383,6 +424,7 @@ async function render(
         height: MAP_HEIGHT,
         markers: MARKERS,
         platformGids: PLATFORM_GIDS,
+        spikeGid: gidOf(SPIKE_TILES[0]),
         zoom: { map: MAP_ZOOM, sheet: SHEET_ZOOM },
       },
     );

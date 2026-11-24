@@ -4,6 +4,7 @@
 import { isSolid, isSpike } from "./enemies.ts";
 import { cellOf } from "./geometry.ts";
 import { jumpReach, PLAYER_BODY } from "./physics.ts";
+import { gidOf, SPIKE_TILES } from "./tiles.ts";
 import { MAP_HEIGHT, platformCells, type Spawn, TILE_SIZE } from "./tmj.ts";
 
 export interface ValidatorReach {
@@ -50,7 +51,8 @@ export interface ValidatorTerrain {
 
 /**
  * The terrain the validator searches (ADR 0017): the track of a moving platform and the
- * cells of a falling one count as solid; the build already checked they are free cells.
+ * cells of a falling one count as solid, a `spike-timed` or a `spike-drop` as a spike; the
+ * build already checked they are free cells.
  */
 export function validatorTerrain(
   width: number,
@@ -71,7 +73,21 @@ export function validatorTerrain(
       platforms[at] = mover ? PLATFORM_CELL.mover : PLATFORM_CELL.faller;
     }
   }
+  for (const spawn of spawns) {
+    if (!isTimedOrDropSpike(spawn)) continue;
+    const at = spawn.row * width + spawn.col;
+    solid[at] = SPIKE_GID;
+    withoutFallers[at] = SPIKE_GID;
+  }
   return { terrain: solid, platforms, withoutFallers };
+}
+
+/** The spike tile, standing in for a `spike-timed` or a `spike-drop` (ADR 0017). */
+const SPIKE_GID = gidOf(SPIKE_TILES[0]);
+
+/** The spikes of ADR 0017 that the validator treats as a fixed spike, always up. */
+export function isTimedOrDropSpike(spawn: Spawn): boolean {
+  return spawn.type === "spike-timed" || spawn.type === "spike-drop";
 }
 
 export type ReachResult = { ok: true } | { ok: false; farthestCol: number };

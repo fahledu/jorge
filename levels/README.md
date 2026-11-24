@@ -60,6 +60,15 @@ desenho em texto, depois de `minTier`, a seção `platforms` tem uma linha por p
 `col,row length=N travel=N` (sem `travel` na que cai). Sem `minTier` nelas; a móvel desde a
 dificuldade 2, a que cai desde a 3, nunca no túnel.
 
+Espinhos que se mexem (ADR 0017): `spike-timed` (letra `T`) sobe e desce num ritmo fixo, numa
+célula livre sobre chão sólido, com `phase` opcional (0 a 3, quartos do ciclo de 3 s);
+`spike-drop` (letra `D`) fica preso na face de baixo de um bloco sólido e cai quando o jogador
+chega à coluna vizinha, com 2 a 8 células livres embaixo e então chão sólido. No desenho em
+texto, depois de `platforms`, a seção `phase` tem `col,row=N` para cada `spike-timed` com
+`phase`. Sem `minTier` neles; o periódico desde a dificuldade 4, o do teto desde a 5, nunca no
+túnel. Na prévia, o periódico aparece levantado e o do teto virado, com a coluna da queda
+tracejada. O validador trata os dois como espinho fixo.
+
 ## Fase gerada
 
 Do número da fase saem a semente e o tier; a fase é o trecho de início, os trechos do
@@ -128,6 +137,19 @@ Trechos com plataformas (1h3, ADR 0017):
 | `cable` | 8 | móvel alta entre dois pilares, sobre um poço | sim | andador, voador, espinhoso |
 | `cloudwalk` | 9 | duas que caem sobre um campo de 11 espinhos | não | andador, voador, espinhoso |
 
+Trechos com espinhos que se mexem (1h3b, ADR 0017):
+
+| Trecho | Dif. | Espinhos e plataformas | G | Inimigos |
+|---|---|---|---|---|
+| `pulse` | 4 | dois periódicos no chão e dois no degrau de cima, fora de fase | sim | andador, voador vertical |
+| `drip` | 5 | um no teto de uma passagem baixa, com moedas embaixo | não | andador, voador, espinhoso |
+| `workshop` | 6 | os quatro: móvel sobre um vão de 6, dois periódicos, uma que cai, um no teto | sim | andador |
+| `piston` | 7 | três grupos de periódicos (2, 3 e 3 seguidos), entre vãos | sim | andador, voador, voador vertical |
+| `stalactite` | 8 | duas passagens, com um e dois no teto | sim | andador, voador, espinhoso |
+| `foundry` | 9 | os quatro: móvel sobre um vão de 6, um no teto, uma que cai, três periódicos | sim | andador, espinhoso, voador, voador vertical |
+| `forge` | 10 | periódicos dos dois lados de um espinho fixo, mais dois depois de um vão | sim | andador, voador |
+| `grotto` | 10 | passagem com três no teto, depois um espinho fixo | sim | andador, voador, voador vertical, espinhoso |
+
 ## Trechos de rota (1h2)
 
 Toda fase gerada tem uma rota alternativa, alta (`high`) ou túnel (`tunnel`, a partir da
@@ -141,6 +163,7 @@ faixa alta na linha 6; `tunnel` com a rota de cima na linha 9 e o piso do túnel
 | `high-entry-1`, `-4`, `-7`, `-10` | 1, 4, 7, 10 | 12 → 12 | pilar de 3 blocos com a placa de seta em cima, de onde se pula para a faixa; 7 e 10 têm um segundo pilar sob um vão da faixa |
 | `high-1a`, `-1b`, `-1c`, `high-2` a `high-10` | 1 a 10 | 12 → 12 | faixa com vãos de até 3; embaixo, buraco ou espinho só sob um vão |
 | `high-mover`, `high-faller` | 4, 7 | 12 → 12 | a faixa tem um vão de 5 com uma plataforma móvel, ou de 6 com uma que cai no meio (1h3); embaixo do vão com plataforma, só chão |
+| `high-drip`, `high-pulse` | 6, 10 | 12 → 12 | dois espinhos no teto da principal, presos sob a faixa; ou dois pares de periódicos na faixa (1h3b) |
 | `finish-high` | chegada | 12 → 12 | a faixa acaba antes da bandeira; quem está nela cai na coluna da bandeira |
 | `tunnel-entry-2`, `-5`, `-8` | 2, 5, 8 | 12 → 9 | degrau, um buraco que mata e, depois da placa de seta, o buraco do túnel |
 | `tunnel-2a`, `-2b`, `-2c`, `tunnel-3` a `tunnel-10` | 2 a 10 | 9 → 9 | em cima, espinhos, blocos e inimigos; no túnel, só andar |

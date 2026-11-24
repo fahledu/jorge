@@ -4,7 +4,13 @@
 // backwards and filtered by zone.
 import { isSolid, isSpike } from "./enemies.ts";
 import { cellOf } from "./geometry.ts";
-import { PLATFORM_CELL, standingMoves, validatorReach, validatorTerrain } from "./reach.ts";
+import {
+  isTimedOrDropSpike,
+  PLATFORM_CELL,
+  standingMoves,
+  validatorReach,
+  validatorTerrain,
+} from "./reach.ts";
 import { MAP_HEIGHT, type RouteKind, type RouteRect, type Spawn, type TmjMap } from "./tmj.ts";
 
 /** Cells of the zone (1) of a map `width` wide, from the rectangles of its `routes` layer. */
@@ -342,7 +348,8 @@ export function routeTally(
     const target = sideOf(s.col, s.row);
     if (s.type === "coin") target.coins += 1;
     else if (s.type === "secret") target.secret = true;
-    else if (ENEMY_TYPES.has(s.type)) target.danger += 1;
+    // A `spike-timed` or a `spike-drop` counts as one spike tile (ADR 0017).
+    else if (ENEMY_TYPES.has(s.type) || isTimedOrDropSpike(s)) target.danger += 1;
   }
   for (let row = 0; row < MAP_HEIGHT; row += 1) {
     for (let col = fromCol; col <= toCol; col += 1) {

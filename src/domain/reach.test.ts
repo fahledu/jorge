@@ -7,7 +7,8 @@ import { parseTmj, type Spawn } from "./tmj.ts";
 /**
  * A 15-row map from a drawing of its bottom rows: `#` ground, `^` spike, `S` start, `F` flag
  * (both standing where they are drawn), `P` a cell of the track of a mover and `Q` of a
- * faller (one platform per run of letters), anything else empty.
+ * faller (one platform per run of letters), `T` a spike-timed and `D` a spike-drop, anything
+ * else empty.
  */
 function draw(lines: string[]) {
   const rows = [...Array<string>(15 - lines.length).fill(""), ...lines];
@@ -30,6 +31,17 @@ function draw(lines: string[]) {
         row,
         length: mover ? 2 : cells,
         ...(mover ? { travel: cells - 2 } : {}),
+      });
+    }
+    // `T` a spike-timed, `D` a spike-drop, each on one empty cell (ADR 0017).
+    for (const one of line.matchAll(/[TD]/g)) {
+      spawns.push({
+        id: spawns.length + 1,
+        type: one[0] === "T" ? "spike-timed" : "spike-drop",
+        x: one.index * 18 + 9,
+        y: row * 18 + 9,
+        col: one.index,
+        row,
       });
     }
     for (let col = 0; col < width; col += 1) {
@@ -206,5 +218,39 @@ describe("checkReachable with the platforms of ADR 0017", () => {
     expect(draw([".S.........F.", "####..QQ..###", "####......###", "####......###"])).toEqual({
       ok: true,
     });
+  });
+});
+
+describe("checkReachable with the spikes of ADR 0017", () => {
+  it("jumps over 3 spike-timed in a row and not over 4: never counts on them down", () => {
+    expect(draw([".S..TTT...F.", ...ground("############")])).toEqual({ ok: true });
+    expect(draw([".S..TTTT...F.", ...ground("#############")])).toMatchObject({ ok: false });
+  });
+
+  it("walks under a spike-drop on the ceiling of a passage", () => {
+    expect(
+      draw([
+        "....#####.....",
+        ".....D........",
+        "..............",
+        ".S..........F.",
+        ...ground("##############"),
+      ]),
+    ).toEqual({ ok: true });
+  });
+
+  it("rejects a jump that needs to cross the cell of a spike-drop", () => {
+    const wall = (spike: string) => [
+      ".....#........",
+      `.....${spike}........`,
+      "..............",
+      "..........F...",
+      "......########",
+      "......########",
+      ".S....########",
+      ...ground("##############"),
+    ];
+    expect(draw(wall("."))).toEqual({ ok: true });
+    expect(draw(wall("D"))).toMatchObject({ ok: false });
   });
 });

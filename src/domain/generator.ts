@@ -292,6 +292,7 @@ function activeSpawns(
         row: spawn.row,
         ...(spawn.length === undefined ? {} : { length: spawn.length }),
         ...(spawn.travel === undefined ? {} : { travel: spawn.travel }),
+        ...(spawn.phase === undefined ? {} : { phase: spawn.phase }),
       });
     }
     offset += map.width;

@@ -2,7 +2,7 @@
 // near-certain damage, so no cell of an enemy's trail may be inside the arc of a gap.
 import { type EnemyType, isSolid, patrolAxis, patrolSpan } from "./enemies.ts";
 import { validatorReach } from "./reach.ts";
-import { MAP_HEIGHT } from "./tmj.ts";
+import { dropFloorRow, MAP_HEIGHT } from "./tmj.ts";
 
 export interface JumpArc {
   /** First and last column of the gap. */
@@ -110,6 +110,21 @@ function enemiesOver(
     );
   const found: { id: number; col: number }[] = [];
   for (const spawn of spawns) {
+    // ADR 0017: a `spike-timed` is an enemy whose trail is its cell; a `spike-drop`, one whose
+    // trail is the column of its fall, down to the cell above the floor.
+    if (spawn.type === "spike-timed" || spawn.type === "spike-drop") {
+      const floor =
+        spawn.type === "spike-drop"
+          ? (dropFloorRow(terrain, width, spawn.col, spawn.row) ?? spawn.row + 1)
+          : spawn.row + 1;
+      for (let row = spawn.row; row < floor; row += 1) {
+        if (inside(spawn.col, row)) {
+          found.push({ id: spawn.id, col: spawn.col });
+          break;
+        }
+      }
+      continue;
+    }
     if (!ENEMIES.has(spawn.type)) continue;
     const type = spawn.type as EnemyType; // checked by the set above
     const { first, last } = patrolSpan(type, spawn, terrain, width);

@@ -37,6 +37,17 @@ function draw(rows: string[]) {
         ...(mover ? { travel: run[0].length - 2 } : {}),
       });
     }
+    // `T` a spike-timed, `D` a spike-drop, each on one empty cell (ADR 0017).
+    for (const one of line.matchAll(/[TD]/g)) {
+      spawns.push({
+        id: spawns.length + 1,
+        type: one[0] === "T" ? "spike-timed" : "spike-drop",
+        x: one.index * 18 + 9,
+        y: row * 18 + 9,
+        col: one.index,
+        row,
+      });
+    }
     for (let col = 0; col < width; col += 1) {
       const ch = line[col] as string;
       terrain.push(ch === "#" || ch === "=" ? 23 : ch === "^" ? 69 : 0);
@@ -327,6 +338,21 @@ describe("checkRouteChunk (ADR 0016)", () => {
     );
   });
 
+  it("fails a spike-drop on the edge column of a high route (ADR 0017)", () => {
+    const inside = highChunk();
+    set(inside, 7, 8, "D");
+    expect(checkRouteChunk(chunkMap(inside, ["route"]))).toEqual([]);
+    const edge = highChunk();
+    set(edge, 7, 15, "D");
+    expect(checkRouteChunk(chunkMap(edge, ["route"]))).toContainEqual(
+      expect.objectContaining({
+        col: 15,
+        row: 7,
+        message: "edge column of a high route must be free here",
+      }),
+    );
+  });
+
   it("has nothing to check on a chunk without routeKind", () => {
     const map = chunkMap(highChunk(), ["route"]);
     expect(
@@ -368,6 +394,13 @@ describe("routeTally and checkRouteBalance (ADR 0016)", () => {
     expect(tally.zone.danger).toBe(1);
     expect(tally.main.danger).toBe(2);
     expect(tally.lessDanger).toBe(true);
+  });
+
+  it("counts a spike-timed and a spike-drop as one spike each (ADR 0017)", () => {
+    const spawns = [spawn("spike-timed", 3, 2), spawn("spike-drop", 4, 11), spawn("coin", 5, 11)];
+    const tally = routeTally({ width, terrain, spawns, zone }, 0, 9);
+    expect(tally.zone.danger).toBe(1);
+    expect(tally.main.danger).toBe(1);
   });
 
   it("passes 40 levels paying more and fails 39 or 70; passes 25 with less danger, fails 24", () => {
