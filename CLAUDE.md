@@ -112,7 +112,7 @@ pnpm audit --prod --audit-level high         # auditoria de dependências
 10. `domain` com cobertura ≥ 95%; `levels:check` no CI; E2E com axe e sem violação de CSP. (ADR 0010)
 11. Caddy estático na VM da plataforma fahledu, sem cookie nem rastreio, CSP estrita, deploy manual por SHA. (ADR 0011)
 12. Trechos e fases manuais escritos por agente no subconjunto do Tiled conferido pelo build; nenhum inimigo no arco de um salto obrigatório. (ADR 0012)
-13. Plataforma móvel, plataforma que cai e espinho periódico no `domain`, em passo fixo e sem Arcade; no validador o espinho é sempre fixo. (ADR 0017)
+13. Plataforma móvel, plataforma que cai, espinho periódico e espinho que cai do teto no `domain`, em passo fixo e sem Arcade; no validador o espinho é sempre fixo. (ADR 0017)
 
 Antes de mexer numa área, leia o ADR dela.
 

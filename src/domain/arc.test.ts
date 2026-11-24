@@ -170,3 +170,11 @@ describe("enemiesInArcs by route (ADR 0012, revision 1h2)", () => {
     expect(enemiesInArcs({ ...band, spawns: [walker] })).toEqual([]);
   });
 });
+
+describe("enemiesInArcs with the platforms of ADR 0017", () => {
+  it("a mover does not cover the gap: a flyer 2 rows above a gap of 6 it crosses fails", () => {
+    const gap6 = terrain({ gap: [9, 14] });
+    const mover = { ...spawn("mover", 9, 12, 2), length: 3, travel: 3 };
+    expect(check(gap6, [mover, spawn("flyer", 11, 9)])).toEqual([{ id: 1, col: 9 }]);
+  });
+});

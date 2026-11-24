@@ -6,7 +6,9 @@ resolvida. Questão resolvida sai daqui e vai para um ADR ou plano. O histórico
 
 - **Última atualização:** 2026-11-24
 - **Fase:** Fase 1 (MVP).
-- **Próximo passo:** item **1h3** (plataformas e espinho periódico, ADR 0017): `/feature 1h3`.
+- **Próximo passo:** rodada à mão do dono do 1h3 (fase 21, `docs/ROTEIRO-TESTE.md`); depois o
+  item **1h3b** (espinho que sobe e desce e espinho que cai do teto, mesmo plano do 1h3):
+  `/feature 1h3b`.
 
 ## Feito
 
@@ -144,6 +146,20 @@ resolvida. Questão resolvida sai daqui e vai para um ADR ou plano. O histórico
   outra; trechos desenhados por um script fora do repositório e gravados pelo `levels:draw`.
   Rodada à mão do dono: fases 2 e 11 concluídas pelas duas rotas; a placa de seta da rota alta
   passou para cima do pilar de subida (antes flutuava ao lado).
+- 1h3: plataformas móveis e que caem (plano `1h3-plataformas-e-espinho-periodico.md`, parte A;
+  o espinho que cai do teto entrou no plano a pedido do dono e os espinhos viraram o item
+  1h3b). `moving.ts` no `domain` (posição da móvel por passo, estados da que cai, pouso e
+  carona em `ride`), spawns `mover` e `faller` com `length`/`travel` e conferências no build,
+  terreno do validador (trilho e plataforma que cai sólidos, sem embarcar da que cai na
+  móvel; testes 4 e 5 contam a queda pelo lugar da que cai), conversor com `P`, `Q` e a seção
+  `platforms`, prévia com a plataforma e o trilho tracejado; 8 trechos (6 do meio, 2 da rota
+  alta; tabela em `levels/README.md`), 64 fases regeneradas, as 1 a 10 iguais (hashes fixados
+  em teste); `moving()` no atalho de teste e `e2e/moving.spec.ts`. Sprites conferidos na folha
+  numerada: tábua (49–51) e nuvem (154–156), as duas a partir do topo da célula. Desvios do
+  plano: `fallerStep(state)` sem `landed` e `fallerLanded` separado (o pouso começa o tremor
+  no mesmo passo, sem avançá-lo duas vezes); `PLATFORM_TILES` e `platformFrames` em
+  `tiles.ts`. Em uso só a partir da fase 21 (nenhuma fase de 11 a 20 sorteou `ferry`;
+  frequência no 1h4).
 
 ## Limites aceitos
 
@@ -166,6 +182,12 @@ resolvida. Questão resolvida sai daqui e vai para um ADR ou plano. O histórico
   comando embrulhado (`bash -c`, script) escapa, e fazer isso é contornar hook (ADR 0002).
 
 ## Questões em aberto
+
+- Rodada à mão do 1h3 não feita: o dono joga a fase 21 (as duas plataformas) até a bandeira
+  pelo roteiro e confere os sprites na tela; é o último critério do "pronto quando".
+- Na carona, a plataforma móvel pode empurrar o corpo do jogador para dentro de uma parede
+  além do fim do trilho por um passo (o Arcade o separa no seguinte; risco aceito no plano).
+  Se tremer na tela, a carona passa a ir pela velocidade do corpo.
 
 - Firefox não verificado no 1g, no 1g2 nem no 1g3.
 - Rodada à mão do 1g2 e do 1g3 pelo roteiro (jogar uma fase de cada um dos 10 temas até a

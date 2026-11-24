@@ -233,7 +233,14 @@ export function planLevels(root: string): LevelPlan {
         if (start === undefined || flag === undefined) {
           return fail(`${label}: needs one "start" and one "flag" spawn`);
         }
-        const routes = checkRoutes({ width: map.width, terrain: map.terrain, start, flag, zone });
+        const routes = checkRoutes({
+          width: map.width,
+          terrain: map.terrain,
+          start,
+          flag,
+          zone,
+          spawns: map.spawns,
+        });
         if (!routes.ok) {
           const chunk = chunkAt(generated.chunks, routes.col);
           return fail(
@@ -259,7 +266,13 @@ export function planLevels(root: string): LevelPlan {
     if (start === undefined || flag === undefined) {
       return fail(`${label}: needs one "start" and one "flag" spawn`);
     }
-    const reach = checkReachable({ width: map.width, terrain: map.terrain, start, flag });
+    const reach = checkReachable({
+      width: map.width,
+      terrain: map.terrain,
+      start,
+      flag,
+      spawns: map.spawns,
+    });
     if (!reach.ok) {
       return fail(`${label}: the flag is not reachable; farthest column ${reach.farthestCol}`);
     }

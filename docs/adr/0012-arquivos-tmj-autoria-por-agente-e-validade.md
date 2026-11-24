@@ -10,6 +10,8 @@
 - Revisão: 2026-11-23 (plano 1h2), arco conferido por rota onde há zona, e a camada `routes`
   na fase gerada. Antes, o arco olhava só a célula sólida mais alta da coluna: não via o vão
   da principal sob a faixa alta nem o buraco sobre o túnel.
+- Revisão: 2026-11-24 (plano 1h3), spawn `spike-drop` (ADR 0017) e as propriedades de
+  objeto dos spawns do ADR 0017.
 
 ## Contexto
 O ADR 0005 define as camadas e as propriedades de trechos e fases manuais, mas supunha
@@ -53,9 +55,12 @@ não muda nenhuma decisão dele.
   `tilecount` do `.tsx` (180). Bits de espelhar e girar não são aceitos.
 - **Spawns:** objetos ponto (`point: true`) com `type` numa lista fechada: `start`,
   `flag`, `walker`, `flyer`, `spiky`, `flyer-v`, `coin`, `heart`, `spring`, `secret`
-  (espinhoso, voador vertical e item secreto: ADR 0014), e `mover`, `faller` e
-  `spike-timed` (plataformas e espinho periódico, com as propriedades e a conferência do
-  ADR 0017). O ponto fica dentro do mapa; a
+  (espinhoso, voador vertical e item secreto: ADR 0014), e `mover`, `faller`,
+  `spike-timed` e `spike-drop` (plataformas, espinho periódico e espinho que cai do teto,
+  com as propriedades e a conferência do ADR 0017). Propriedades de objeto além de
+  `minTier`: `length` (int) no `mover` e no `faller`, `travel` (int) no `mover`, `phase`
+  (int, opcional) no `spike-timed`; na fase gerada saem como no trecho, em ordem de nome.
+  O ponto fica dentro do mapa; a
   célula do spawn é `floor(x / 18)`, `floor(y / 18)`. Propriedade opcional `minTier`
   (int, 1 a 10) só em `walker`, `flyer`, `spiky`, `flyer-v`, `coin`, `heart`, `spring` e
   `secret`.

@@ -20,8 +20,23 @@ function draw(rows: string[]) {
   const zone = new Uint8Array(width * 15);
   let start = { x: 0, y: 0 };
   let flag = { x: 0, y: 0 };
+  const spawns: Spawn[] = [];
   rows.forEach((line, row) => {
     if (line.length !== width) throw new Error(`row ${row} is ${line.length} wide`);
+    // `P` a cell of the track of a mover, `Q` of a faller: one platform per run (ADR 0017).
+    for (const run of line.matchAll(/P+|Q+/g)) {
+      const mover = run[0][0] === "P";
+      spawns.push({
+        id: spawns.length + 1,
+        type: mover ? "mover" : "faller",
+        x: run.index * 18 + 9,
+        y: row * 18 + 9,
+        col: run.index,
+        row,
+        length: mover ? 2 : run[0].length,
+        ...(mover ? { travel: run[0].length - 2 } : {}),
+      });
+    }
     for (let col = 0; col < width; col += 1) {
       const ch = line[col] as string;
       terrain.push(ch === "#" || ch === "=" ? 23 : ch === "^" ? 69 : 0);
@@ -31,7 +46,7 @@ function draw(rows: string[]) {
       if (ch === "F") flag = point;
     }
   });
-  return { width, terrain, zone, start, flag };
+  return { width, terrain, zone, start, flag, spawns };
 }
 
 const band = "zzzzzzzzzzzzz";
@@ -161,6 +176,40 @@ describe("checkRoutes (ADR 0016)", () => {
   });
 });
 
+describe("checkRoutes with the platforms of ADR 0017", () => {
+  it("fails test 5 on a well with walls of 4 rows under a faller, left of the entry", () => {
+    const rows = high((r) => {
+      for (let row = 9; row <= 13; row += 1) set(r, row, 0, "##..#");
+      set(r, 8, 0, "##QQ#");
+      set(r, 7, 0, ".S...");
+    });
+    expect(checkRoutes(draw(rows))).toEqual({ ok: false, test: 5, col: 2 });
+  });
+
+  it("accepts a faller needed over a gap that kills; without it, test 1 fails", () => {
+    // 10 columns of ground before the high route (no band above: room to jump), with a pit
+    // of 7 open to the bottom on columns 2 to 8.
+    const pit = (middle: string) =>
+      high((r) => set(r, 11, 1, ".")).map((line, row) => {
+        if (row === 11) return `S.........${line}`;
+        if (row === 12) return `##..${middle}..#${line}`;
+        if (row > 12) return `##.......#${line}`;
+        return `..........${line}`;
+      });
+    expect(checkRoutes(draw(pit("QQQ")))).toMatchObject({ ok: true });
+    expect(checkRoutes(draw(pit("...")))).toMatchObject({ ok: false, test: 1 });
+  });
+
+  it("a mover is walked like ground on the main route", () => {
+    const rows = high((r) => {
+      set(r, 12, 10, "PPPPPP");
+      set(r, 13, 10, "......");
+      set(r, 14, 10, "......");
+    });
+    expect(checkRoutes(draw(rows)).ok).toBe(true);
+  });
+});
+
 describe("entryPointsOf", () => {
   it("finds the stair of the high route on its own", () => {
     const { width, terrain, zone } = draw(high());
@@ -186,7 +235,7 @@ const chunkMap = (
     height: 15,
     terrain,
     decor: terrain.map(() => 0),
-    spawns: [],
+    spawns: draw(rows).spawns,
     chunk: { difficulty: 1, entryRow: 12, exitRow: 12, tags, routeKind },
     routes,
   };
@@ -260,6 +309,22 @@ describe("checkRouteChunk (ADR 0016)", () => {
     expect(checkRouteChunk(chunkMap(rows, ["route"], "tunnel"))).toEqual([
       { col: 5, row: 14, message: "the zone of a tunnel goes down to row 14" },
     ]);
+  });
+
+  it("fails a track on the edge column of a high route (ADR 0017)", () => {
+    const rows = highChunk();
+    set(rows, 9, 10, "PPPP");
+    expect(checkRouteChunk(chunkMap(rows, ["route"]))).toEqual([]);
+    const edge = highChunk();
+    set(edge, 9, 10, "PPPPPP");
+    const errors = checkRouteChunk(chunkMap(edge, ["route"]));
+    expect(errors).toContainEqual(
+      expect.objectContaining({
+        col: 15,
+        row: 9,
+        message: "edge column of a high route must be free here",
+      }),
+    );
   });
 
   it("has nothing to check on a chunk without routeKind", () => {

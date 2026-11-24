@@ -4,7 +4,7 @@
 // backwards and filtered by zone.
 import { isSolid, isSpike } from "./enemies.ts";
 import { cellOf } from "./geometry.ts";
-import { standingMoves, validatorReach } from "./reach.ts";
+import { PLATFORM_CELL, standingMoves, validatorReach, validatorTerrain } from "./reach.ts";
 import { MAP_HEIGHT, type RouteKind, type RouteRect, type Spawn, type TmjMap } from "./tmj.ts";
 
 /** Cells of the zone (1) of a map `width` wide, from the rectangles of its `routes` layer. */
@@ -38,7 +38,10 @@ export interface RouteChunkError {
 export function checkRouteChunk(map: TmjMap): RouteChunkError[] {
   const kind = map.chunk?.routeKind ?? null;
   if (kind === null || map.chunk === null) return [];
-  const { width, terrain, chunk } = map;
+  const { width, chunk } = map;
+  // The validator's terrain: a platform at an edge column breaks the profile (ADR 0017).
+  const ground = validatorTerrain(width, map.terrain, map.spawns);
+  const { terrain } = ground;
   const zone = zoneMask(width, map.routes);
   const errors: RouteChunkError[] = [];
   const at = (col: number, row: number): number => row * width + col;
@@ -80,7 +83,7 @@ export function checkRouteChunk(map: TmjMap): RouteChunkError[] {
     }
   }
 
-  const moves = standingMoves(width, terrain);
+  const moves = standingMoves(width, terrain, validatorReach(), ground.platforms);
   for (let row = 0; row < MAP_HEIGHT - 1; row += 1) {
     for (let col = 0; col < width; col += 1) {
       if (zone[at(col, row)] === 1 && moves.standing(col, row) && zone[at(col, row + 1)] !== 1) {
@@ -116,6 +119,8 @@ export interface RoutesInput {
   start: { x: number; y: number };
   flag: { x: number; y: number };
   zone: Uint8Array;
+  /** Spawns of the map: its platforms enter the validator's terrain (ADR 0017). */
+  spawns?: readonly Spawn[];
 }
 
 /** Columns of one point of entry: neighbouring columns with an entry position. */
@@ -148,11 +153,13 @@ function groupColumns(cols: Iterable<number>): EntryPoint[] {
  */
 export function entryPointsOf(
   width: number,
-  terrain: readonly number[],
+  rawTerrain: readonly number[],
   zone: Uint8Array,
   flagCol = -1,
+  spawns: readonly Spawn[] = [],
 ): EntryPoint[] {
-  const moves = standingMoves(width, terrain);
+  const ground = validatorTerrain(width, rawTerrain, spawns);
+  const moves = standingMoves(width, ground.terrain, validatorReach(), ground.platforms);
   const cols: number[] = [];
   for (let key = 0; key < width * MAP_HEIGHT; key += 1) {
     const c = key % width;
@@ -169,7 +176,8 @@ export function entryPointsOf(
 /** The five tests of ADR 0016 in order; the first one that fails, at its leftmost column. */
 export function checkRoutes(input: RoutesInput, reach = validatorReach()): RoutesResult {
   const { width, zone } = input;
-  const moves = standingMoves(width, input.terrain, reach);
+  const ground = validatorTerrain(width, input.terrain, input.spawns);
+  const moves = standingMoves(width, ground.terrain, reach, ground.platforms);
   const startCell = cellOf(input.start);
   const flagCell = cellOf(input.flag);
   const startRow = moves.fall(startCell.col, startCell.row);
@@ -193,8 +201,11 @@ export function checkRoutes(input: RoutesInput, reach = validatorReach()): Route
   const startKey = startRow * width + startCell.col;
   reached[startKey] = 1;
   order.push(startKey);
-  for (let head = 0; head < order.length; head += 1) {
-    const key = order[head] as number; // head < order.length
+  let head = 0;
+  const expand = (): void => {
+    for (; head < order.length; head += 1) expandOne(order[head] as number); // head < length
+  };
+  const expandOne = (key: number): void => {
     const out: number[] = [];
     moves.forEachMove(key, (c, r) => {
       const to = r * width + c;
@@ -208,7 +219,25 @@ export function checkRoutes(input: RoutesInput, reach = validatorReach()): Route
       }
     });
     next.set(key, out);
-  }
+  };
+  expand();
+  const extendThroughFallers = (): void => {
+    if (!ground.platforms.includes(PLATFORM_CELL.faller)) return;
+    const without = standingMoves(width, ground.withoutFallers, reach, ground.platforms);
+    for (let i = 0; i < order.length; i += 1) {
+      const key = order[i] as number; // i < length
+      const c = colOf(key);
+      const r = (key - c) / width;
+      if (ground.platforms[(r + 1) * width + c] !== PLATFORM_CELL.faller) continue;
+      const landing = without.fall(c, r);
+      if (landing === null) continue;
+      const to = landing * width + c;
+      if (reached[to] === 1) continue;
+      reached[to] = 1;
+      order.push(to);
+      expand();
+    }
+  };
 
   /** Search over the edges of R, from `from`, through the places `allowed` keeps. */
   const search = (
@@ -257,6 +286,10 @@ export function checkRoutes(input: RoutesInput, reach = validatorReach()): Route
   if (entries.length < 1 || entries.length > 2) {
     return { ok: false, test: 3, col: entries[2]?.first ?? startCell.col };
   }
+
+  // Tests 4 and 5 also count the places reached by falling through a falling platform; the
+  // searches below still use it in place, since it comes back (ADR 0017).
+  extendThroughFallers();
 
   // 4. Whoever falls walks back: from every place of the main route right of the first
   // column of the first point of entry, an entry position by the main route.

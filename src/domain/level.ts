@@ -170,7 +170,12 @@ function buildLevelFile(
   const objects: Json[] = spawns.map((spawn) => {
     // Keys in Tiled's alphabetical order; `properties` only when there is one.
     const object: { [key: string]: Json } = { height: 0, id: spawn.id, name: "", point: true };
-    if (spawn.minTier !== undefined) object.properties = [property("minTier", spawn.minTier)];
+    // Properties in name order (ADR 0012): length, minTier, travel.
+    const props: Json[] = [];
+    if (spawn.length !== undefined) props.push(property("length", spawn.length));
+    if (spawn.minTier !== undefined) props.push(property("minTier", spawn.minTier));
+    if (spawn.travel !== undefined) props.push(property("travel", spawn.travel));
+    if (props.length > 0) object.properties = props;
     Object.assign(object, { rotation: 0, type: spawn.type, visible: true, width: 0 });
     Object.assign(object, { x: spawn.x, y: spawn.y });
     return object;
@@ -279,7 +284,13 @@ function buildLevelFile(
   return { json: `${serialize(levelFile(contentHash), map.width)}\n`, contentHash };
 }
 
-const pointSchema = z.object({ id: z.int(), type: z.string(), x: z.number(), y: z.number() });
+const pointSchema = z.object({
+  id: z.int(),
+  type: z.string(),
+  x: z.number(),
+  y: z.number(),
+  properties: z.optional(z.array(z.object({ name: z.string(), value: z.unknown() }))),
+});
 const levelFileSchema = z.object({
   width: z.int(),
   properties: z.array(z.object({ name: z.string(), value: z.unknown() })),
@@ -319,6 +330,21 @@ export interface LevelInfo {
   pits: number[];
   /** First solid row below the start, where the background hills sit (plan 1g, decision 4). */
   groundRow: number;
+  /** Moving platforms (ADR 0017). */
+  movers: LevelPlatform[];
+  /** Falling platforms (ADR 0017); `travel` is 0. */
+  fallers: LevelPlatform[];
+}
+
+/** A platform of ADR 0017, at the left end of its track. */
+export interface LevelPlatform {
+  id: number;
+  col: number;
+  row: number;
+  /** Width in tiles. */
+  length: number;
+  /** Cells it travels to the right (0 on a falling platform). */
+  travel: number;
 }
 
 export interface LevelEnemy {
@@ -363,6 +389,28 @@ function groundBelow(
     if (isSolid(terrain[r * width + col] ?? 0)) return r;
   }
   return MAP_HEIGHT - 1;
+}
+
+/** The platforms of one type, with their properties checked (ADR 0017). */
+function platformsOf(
+  objects: readonly z.infer<typeof pointSchema>[],
+  type: "mover" | "faller",
+  levelNumber: number,
+): LevelPlatform[] {
+  return objects.flatMap((o) => {
+    if (o.type !== type) return [];
+    const prop = (name: string): number => {
+      const value = o.properties?.find((p) => p.name === name)?.value;
+      if (typeof value !== "number") {
+        throw new Error(`level ${levelNumber}: "${type}" ${o.id} has no "${name}"`);
+      }
+      return value;
+    };
+    const { col, row } = cellOf(o);
+    return [
+      { id: o.id, col, row, length: prop("length"), travel: type === "mover" ? prop("travel") : 0 },
+    ];
+  });
 }
 
 /** The base, then the theme's expansion if it has one (ADR 0012); anything else is stale. */
@@ -432,5 +480,7 @@ export function readLevelInfo(json: unknown): LevelInfo {
     }),
     pits: pitColumns(terrain, width),
     groundRow: groundBelow(terrain, width, start),
+    movers: platformsOf(objects, "mover", levelNumber),
+    fallers: platformsOf(objects, "faller", levelNumber),
   };
 }

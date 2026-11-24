@@ -9,6 +9,7 @@ import type {
   EnemySnapshot,
   LevelScene,
   LevelStatus,
+  MovingSnapshot,
   PlayerSnapshot,
 } from "./scenes/level-scene.ts";
 
@@ -48,6 +49,8 @@ export interface JorgeTestHooks {
   player(): PlayerSnapshot | null;
   enemies(): EnemySnapshot[];
   freezeEnemies(frozen: boolean): void;
+  /** Platforms of ADR 0017 and what the player stands on. */
+  moving(): MovingSnapshot | null;
   level(): LevelCells | null;
   placePlayer(col: number, row: number): void;
   goToFlag(): void;
@@ -120,6 +123,7 @@ export function installTestHooks(
     player: () => playing()?.playerSnapshot() ?? null,
     enemies: () => playing()?.enemySnapshots() ?? [],
     freezeEnemies: (frozen) => levelScene()?.freezeEnemies(frozen),
+    moving: () => playing()?.movingSnapshot() ?? null,
     level() {
       const info = playing()?.levelInfo;
       if (!info) return null;

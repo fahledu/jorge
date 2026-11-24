@@ -6,7 +6,8 @@
 //
 // Format of the text: a header (`name`, and for a chunk `difficulty`, `entryRow`, `exitRow`,
 // `tags`), then the sections `terrain`, `decor` and `spawns`, each a grid of 15 lines, then
-// `minTier` with one `col,row=N` per line. Terrain: `#` ground, `=` platform, `^` spike,
+// `minTier` with one `col,row=N` per line, then `platforms` with one `col,row length=N` (and
+// ` travel=N` on a `mover`) per platform (ADR 0017). Terrain: `#` ground, `=` platform, `^` spike,
 // `.` empty. A route chunk adds `routeKind` to the header and a `routes` grid (`z` zone, `.`
 // outside; ADR 0016), turned into rectangles by a fixed rule (runs of `z` per row, merged
 // with the row below when equal). The edge variants of ground and platform are not drawn:
@@ -42,6 +43,8 @@ const SPAWN_LETTERS: Record<SpawnType, string> = {
   heart: "H",
   spring: "M",
   secret: "G",
+  mover: "P",
+  faller: "Q",
 };
 const LETTER_SPAWNS = new Map(
   (Object.entries(SPAWN_LETTERS) as [SpawnType, string][]).map(([type, letter]) => [letter, type]),
@@ -148,6 +151,16 @@ export function toAscii(map: TmjMap, name: string): string {
     .filter((s) => s.minTier !== undefined)
     .sort((a, b) => a.row - b.row || a.col - b.col);
   for (const s of tiers) lines.push(`${s.col},${s.row}=${s.minTier}`);
+  const platforms = [...cells.values()]
+    .filter((s) => s.length !== undefined)
+    .sort((a, b) => a.row - b.row || a.col - b.col);
+  if (platforms.length > 0) {
+    lines.push("", "platforms");
+    for (const s of platforms) {
+      const travel = s.travel === undefined ? "" : ` travel=${s.travel}`;
+      lines.push(`${s.col},${s.row} length=${s.length}${travel}`);
+    }
+  }
   return `${lines.join("\n")}\n`;
 }
 
@@ -173,7 +186,7 @@ export function fromAscii(text: string): Drawing {
       current.lines.push(raw);
       return;
     }
-    if (["terrain", "decor", "spawns", "routes", "minTier"].includes(raw.trim())) {
+    if (["terrain", "decor", "spawns", "routes", "minTier", "platforms"].includes(raw.trim())) {
       current = { first: line + 1, lines: [] };
       sections.set(raw.trim(), current);
       return;
@@ -308,6 +321,25 @@ export function fromAscii(text: string): Drawing {
     tiers.set(`${col},${row}`, Number(match[3]));
   });
 
+  // platforms: `col,row length=N` and, on a mover, ` travel=N` (ADR 0017).
+  const platformProps = new Map<string, { name: string; type: string; value: number }[]>();
+  const platformSection = sections.get("platforms");
+  platformSection?.lines.forEach((raw, index) => {
+    const line = platformSection.first + index;
+    const match = /^(\d+),(\d+) length=(\d+)(?: travel=(\d+))?$/.exec(raw.trim());
+    if (match === null) {
+      throw new AsciiError(`expected "col,row length=N [travel=N]", got "${raw}"`, line, 1);
+    }
+    const [col, row] = [Number(match[1]), Number(match[2])];
+    if (cellAt("spawns", col, row) === ".") {
+      throw new AsciiError(`platform on a cell with no spawn (col ${col}, row ${row})`, line, 1);
+    }
+    const props = [{ name: "length", type: "int", value: Number(match[3]) }];
+    if (match[4] !== undefined)
+      props.push({ name: "travel", type: "int", value: Number(match[4]) });
+    platformProps.set(`${col},${row}`, props);
+  });
+
   const objects: Record<string, unknown>[] = [];
   for (let row = 0; row < MAP_HEIGHT; row += 1) {
     for (let col = 0; col < width; col += 1) {
@@ -318,14 +350,16 @@ export function fromAscii(text: string): Drawing {
         throw new AsciiError(`unknown spawn letter "${char}"`, lineOf("spawns", row), col + 1);
       }
       const tier = tiers.get(`${col},${row}`);
+      const properties = [
+        ...(tier === undefined ? [] : [{ name: "minTier", type: "int", value: tier }]),
+        ...(platformProps.get(`${col},${row}`) ?? []),
+      ];
       objects.push({
         height: 0,
         id: objects.length + 1,
         name: "",
         point: true,
-        ...(tier === undefined
-          ? {}
-          : { properties: [{ name: "minTier", type: "int", value: tier }] }),
+        ...(properties.length === 0 ? {} : { properties }),
         rotation: 0,
         type,
         visible: true,

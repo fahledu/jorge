@@ -522,3 +522,105 @@ describe("parseTmj: route chunks (ADR 0016, ADR 0012)", () => {
     expect(errors.find((e) => /object id 1/.test(e.message))?.layer).toBe("routes");
   });
 });
+
+describe("parseTmj: platforms of ADR 0017", () => {
+  const int = (name: string, value: unknown) => ({ name, type: "int", value });
+  /** A 27-wide manual map with one platform spawned at (col 5, row 8). */
+  const withPlatform = (
+    type: string,
+    properties: NonNullable<FixtureSpawn["properties"]>,
+    extra: FixtureSpawn[] = [],
+  ) =>
+    makeMap(27, {
+      spawns: [
+        { type: "start", x: 9, y: 207 },
+        { type: "flag", x: 400, y: 207 },
+        { type, x: 5 * 18 + 1, y: 8 * 18 + 1, properties },
+        ...extra,
+      ],
+    });
+  const mover = (length: unknown, travel: unknown) =>
+    withPlatform("mover", [int("length", length), int("travel", travel)]);
+
+  it("reads a mover and a faller with their properties", () => {
+    const result = parse(mover(3, 4));
+    if (!result.ok) throw new Error(formatTmjError(result.errors[0] as TmjError));
+    expect(result.map.spawns[2]).toMatchObject({ type: "mover", length: 3, travel: 4, col: 5 });
+    const faller = parse(withPlatform("faller", [int("length", 1)]));
+    expect(faller.ok && faller.map.spawns[2]).toMatchObject({ type: "faller", length: 1 });
+  });
+
+  it("rejects a mover of length 1 or 4, travel 1 or 7", () => {
+    expect(messages(mover(1, 3))).toMatch(/"length" of a "mover" must be an int from 2 to 3/);
+    expect(messages(mover(4, 3))).toMatch(/"length" of a "mover"/);
+    expect(messages(mover(2, 1))).toMatch(/"travel" of a "mover" must be an int from 2 to 6/);
+    expect(messages(mover(2, 7))).toMatch(/"travel" of a "mover"/);
+    expect(messages(mover(2.5, 3))).toMatch(/"length" of a "mover"/);
+  });
+
+  it("rejects a faller of length 0 or 4, or with travel", () => {
+    expect(messages(withPlatform("faller", [int("length", 0)]))).toMatch(
+      /"length" of a "faller" must be an int from 1 to 3/,
+    );
+    expect(messages(withPlatform("faller", [int("length", 4)]))).toMatch(/"length" of a "faller"/);
+    expect(messages(withPlatform("faller", [int("length", 2), int("travel", 2)]))).toMatch(
+      /"travel" is not allowed on a "faller"/,
+    );
+  });
+
+  it("rejects a missing property, minTier on a platform and length on a coin", () => {
+    expect(messages(withPlatform("mover", [int("length", 2)]))).toMatch(
+      /a "mover" spawn needs the property "travel"/,
+    );
+    expect(messages(withPlatform("faller", []))).toMatch(/needs the property "length"/);
+    expect(
+      messages(withPlatform("mover", [int("length", 2), int("travel", 2), int("minTier", 2)])),
+    ).toMatch(/"minTier" is not allowed on a "mover"/);
+    expect(messages(withPlatform("coin", [int("length", 2)]))).toMatch(
+      /"length" is not allowed on a "coin"/,
+    );
+  });
+
+  it("rejects a track through the terrain at the end, with the cell", () => {
+    const map = mover(2, 3);
+    terrainOf(map)[8 * 27 + 9] = 23; // track: columns 5 to 9
+    const [error] = errorsOf(map);
+    expect(error).toMatchObject({ layer: "spawns", col: 9, row: 8 });
+    expect(error?.message).toMatch(/"mover" spawn 3 crosses the terrain/);
+    const spiked = mover(2, 3);
+    terrainOf(spiked)[8 * 27 + 9] = 69;
+    expect(messages(spiked)).toMatch(/crosses the terrain/);
+  });
+
+  it("needs 2 free rows above the track: solid 2 rows above fails, 3 rows above passes", () => {
+    const close = mover(2, 3);
+    terrainOf(close)[6 * 27 + 7] = 23;
+    expect(messages(close)).toMatch(/has terrain less than 3 rows above/);
+    const far = mover(2, 3);
+    terrainOf(far)[5 * 27 + 7] = 23;
+    expect(parse(far).ok).toBe(true);
+  });
+
+  it("rejects a track out of the map and a faller in the terrain", () => {
+    const wide = makeMap(27, {
+      spawns: [
+        { type: "start", x: 9, y: 207 },
+        { type: "flag", x: 400, y: 207 },
+        { type: "mover", x: 23 * 18, y: 144, properties: [int("length", 2), int("travel", 3)] },
+      ],
+    });
+    expect(messages(wide)).toMatch(/"mover" spawn 3 goes outside the map/);
+    const buried = withPlatform("faller", [int("length", 2)]);
+    terrainOf(buried)[8 * 27 + 6] = 23;
+    expect(messages(buried)).toMatch(/"faller" spawn 3 crosses the terrain/);
+  });
+
+  it("rejects two platforms sharing a cell", () => {
+    const map = withPlatform(
+      "mover",
+      [int("length", 2), int("travel", 3)],
+      [{ type: "faller", x: 9 * 18, y: 8 * 18, properties: [int("length", 1)] }],
+    );
+    expect(messages(map)).toMatch(/"faller" spawn 4 overlaps the platform of object 3/);
+  });
+});

@@ -136,6 +136,15 @@ describe("chunk-ascii: errors", () => {
     expect(() => fromAscii(base.replace("tags:", "colour:"))).toThrow(/unknown header "colour"/);
   });
 
+  it("rejects a platform line on a cell with no spawn or written otherwise (ADR 0017)", () => {
+    expect(() => fromAscii(`${base}\nplatforms\n0,0 length=2 travel=3\n`)).toThrow(
+      /platform on a cell with no spawn \(col 0, row 0\)/,
+    );
+    expect(() => fromAscii(`${base}\nplatforms\n0,0 travel=3 length=2\n`)).toThrow(
+      /expected "col,row length=N \[travel=N\]"/,
+    );
+  });
+
   it("does not draw a tile outside the base palette", () => {
     const map = load("levels/chunks/finish-high.tmj", "chunk");
     map.terrain[0] = 41;

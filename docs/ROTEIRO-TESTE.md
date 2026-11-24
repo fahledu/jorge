@@ -99,6 +99,22 @@ No notebook com teclado, pelo `pnpm dev` com `?fase=N`: fase **2** (rota alta) e
 - `pnpm levels:preview levels/generated/NNN.json` mostra a zona da rota em rosa e os
   pontos de entrada com um `E`.
 
+## Plataformas (item 1h3)
+
+No notebook com teclado, pelo `pnpm dev` com `?fase=N`: fase **21** (trecho `crumble`, com as
+duas plataformas) até a bandeira; se sobrar tempo, fase **31** (plataforma móvel na rota alta).
+
+- **Plataforma móvel (tábua):** espere na beira até ela chegar, suba e fique parado: ela leva
+  até o outro lado, também na volta, sem escorregar. Pule de cima dela: o pulo é igual ao do
+  chão. Passe por baixo e pule através dela: não bate a cabeça e pousa em cima na descida.
+- **Plataforma que cai (nuvem):** pise nela; ela treme meio segundo e cai, e quem fica cai
+  junto. Volte e confira que ela está de novo no lugar uns 3 s depois. Com "reduzir efeitos"
+  do sistema ligado, ela cai sem tremer.
+- Morra ou caia de propósito: no recomeço, as plataformas voltam ao começo do ciclo.
+- Anote se alguma espera pareceu longa demais ou se o pouso falhou (atravessou a plataforma
+  descendo), com a fase e a coluna. `pnpm levels:preview levels/generated/NNN.json` mostra a
+  plataforma no início do trilho, com o trilho tracejado.
+
 ## Registro
 
 | Data | Item | Aparelho e navegador | Fase | Concluiu? | Fps médio (30 s) | Observações |

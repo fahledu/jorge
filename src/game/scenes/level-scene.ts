@@ -37,7 +37,7 @@ import {
   springBox,
 } from "../../domain/geometry.ts";
 import { hudFields } from "../../domain/hud.ts";
-import type { LevelEnemy, LevelItem } from "../../domain/level.ts";
+import type { LevelEnemy, LevelItem, LevelPlatform } from "../../domain/level.ts";
 import {
   initialMovement,
   knockback,
@@ -48,6 +48,20 @@ import {
   stepMovement,
   stompBounce,
 } from "../../domain/movement.ts";
+import {
+  FALLER_IDLE,
+  type FallerState,
+  fallerDrop,
+  fallerLanded,
+  fallerShake,
+  fallerSolid,
+  fallerStep,
+  type MoverSpec,
+  moverX,
+  type PlatformBox,
+  type Ride,
+  ride,
+} from "../../domain/moving.ts";
 import { isBelowMap, PLAYER_BODY, STEP_MS } from "../../domain/physics.ts";
 import { GAME_HEIGHT, GAME_WIDTH } from "../../domain/scale.ts";
 import { runningPoints, type ScoreSummary, scoreSummary } from "../../domain/score.ts";
@@ -57,6 +71,8 @@ import {
   FLAG_TILES,
   gidOf,
   HEART_TILES,
+  PLATFORM_TILES,
+  platformFrames,
   SECRET_TILE,
   SPIKE_TILES,
   SPRING_TILES,
@@ -196,6 +212,27 @@ interface EnemyEntry {
   defeatedMs: number | null;
 }
 
+/** A platform of ADR 0017 on the map: its cells' images and the box it lands with. */
+interface PlatformEntry {
+  info: LevelPlatform;
+  /** Left end and travel of a mover, made once (no allocation per step). */
+  spec: MoverSpec;
+  images: Phaser.GameObjects.Image[];
+  box: PlatformBox;
+  /** Only on a falling platform. */
+  faller: FallerState;
+}
+
+/** What the E2E test hooks read about the platforms (ADR 0010). */
+export interface MovingSnapshot {
+  movers: { id: number; left: number; col: number; row: number; length: number }[];
+  fallers: { id: number; col: number; row: number; state: FallerState["kind"] }[];
+  /** Id of the platform the player stands on, or null. */
+  standingOn: number | null;
+  /** Steps of the attempt the platforms have counted. */
+  steps: number;
+}
+
 /** What the E2E test hooks read about an enemy (ADR 0010). */
 export interface EnemySnapshot {
   id: number;
@@ -249,6 +286,15 @@ export class LevelScene extends Phaser.Scene {
   #pickups: Pickup[] = [];
   #springs: Spring[] = [];
   #enemies: EnemyEntry[] = [];
+  /** Movers first, then fallers; `#platformBoxes` keeps their boxes in the same order. */
+  #platforms: PlatformEntry[] = [];
+  #platformBoxes: PlatformBox[] = [];
+  /** Steps of the attempt for the platforms: they stop with the pause and the death effect. */
+  #platformSteps = 0;
+  /** Bottom of the body at the end of the step before (landing, ADR 0017). */
+  #prevBottom = 0;
+  #standingOn: number | null = null;
+  readonly #ride: Ride = { landedOn: -1, feetY: 0, carryDx: 0 };
   // Still things by column (plan 1g, decision 5): a step looks only where the player is.
   #spikeIndex = new ColumnIndex<Rect>([], (box) => box, 0);
   #pickupIndex = new ColumnIndex<Pickup>([], (pickup) => pickup.box, 0);
@@ -313,6 +359,10 @@ export class LevelScene extends Phaser.Scene {
     this.#pickups = [];
     this.#springs = [];
     this.#enemies = [];
+    this.#platforms = [];
+    this.#platformBoxes = [];
+    this.#platformSteps = 0;
+    this.#standingOn = null;
     this.#dying = null;
   }
 
@@ -361,6 +411,7 @@ export class LevelScene extends Phaser.Scene {
     this.#pickupIndex = new ColumnIndex(this.#pickups, (pickup) => pickup.box, info.widthInTiles);
     this.#springIndex = new ColumnIndex(this.#springs, (spring) => spring.box, info.widthInTiles);
     this.#createEnemies(info.enemies);
+    this.#createPlatforms(info.movers, info.fallers);
     if (this.#data.showSecret && info.secret) {
       const { col, row } = cellOf(info.secret);
       this.add.image(col * TILE_SIZE, row * TILE_SIZE, TILES, SECRET_TILE).setOrigin(0, 0);
@@ -376,6 +427,7 @@ export class LevelScene extends Phaser.Scene {
       .setOrigin(0.5, WINGS_ORIGIN_Y)
       .setVisible(false);
     this.#player = new Player(this, feetIn(cellOf(info.start)));
+    this.#prevBottom = this.#player.body.bottom;
     this.physics.add.collider(this.#player, terrain);
     // Default depth on purpose: the angel passes under the HUD band on its way out.
     this.#halo = this.add.graphics().setVisible(false);
@@ -446,8 +498,22 @@ export class LevelScene extends Phaser.Scene {
   /** Test hook: stands the player in a cell, still. */
   placePlayer(col: number, row: number): void {
     this.#player.placeFeet(feetIn({ col, row }));
+    this.#prevBottom = this.#player.body.bottom;
     this.#movement = initialMovement();
     this.#onGround = false;
+  }
+
+  /** Test hook: where the platforms are and what the player stands on. */
+  movingSnapshot(): MovingSnapshot {
+    const movers: MovingSnapshot["movers"] = [];
+    const fallers: MovingSnapshot["fallers"] = [];
+    for (const { info, box, faller } of this.#platforms) {
+      const { id, col, row, length } = info;
+      if (info.travel > 0) {
+        movers.push({ id, left: box.left, col: Math.round(box.left / TILE_SIZE), row, length });
+      } else fallers.push({ id, col, row, state: faller.kind });
+    }
+    return { movers, fallers, standingOn: this.#standingOn, steps: this.#platformSteps };
   }
 
   /** Test hook: the enemies of the level, alive or defeated. */
@@ -489,12 +555,14 @@ export class LevelScene extends Phaser.Scene {
     const body = this.#player.body;
     // The speed that moved the body in this step, before the control changes it (stomp).
     const movedVy = body.velocity.y;
-    // Enemies move at the start of the step (ADR 0006).
+    // Enemies move at the start of the step (ADR 0006), then the platforms (ADR 0017).
     this.#stepEnemies();
+    this.#stepPlatforms();
     this.#onGround = body.blocked.down;
     // Only the first step of a frame resets the flags in Phaser; extra steps would keep
     // `blocked.down` from the step before and let the player jump twice.
     body.resetFlags();
+    this.#land();
 
     const input = this.#status === "playing" ? this.#data.controls.commands.frame() : NO_INPUT;
     const control = stepMovement(
@@ -591,6 +659,68 @@ export class LevelScene extends Phaser.Scene {
       }
     }
     if (input.pausePressed) this.pauseLevel();
+  }
+
+  /** Landing and riding (ADR 0017): the domain decides, the body is moved here. */
+  #land(): void {
+    const body = this.#player.body;
+    this.#standingOn = null;
+    if (this.#status !== "playing") return;
+    const landed = ride(
+      {
+        prevBottom: this.#prevBottom,
+        left: body.left,
+        right: body.right,
+        bottom: body.bottom,
+        vy: body.velocity.y,
+        onTerrain: this.#onGround,
+      },
+      this.#platformBoxes,
+      this.#ride,
+    );
+    if (landed) {
+      const platform = this.#platforms[this.#ride.landedOn] as PlatformEntry; // index of a box
+      if (platform.info.travel === 0) platform.faller = fallerLanded(platform.faller);
+      if (!this.#onGround) {
+        body.position.x += this.#ride.carryDx;
+        body.position.y += this.#ride.feetY - body.bottom;
+        body.updateCenter();
+        body.velocity.y = 0;
+        this.#onGround = true;
+      }
+      this.#standingOn = platform.info.id;
+    }
+    this.#prevBottom = body.bottom;
+  }
+
+  /** One step of the platforms while playing; their images follow. */
+  #stepPlatforms(): void {
+    if (this.#status !== "playing") return;
+    this.#platformSteps += 1;
+    const reduceEffects = this.#data.reduceEffects();
+    for (const platform of this.#platforms) {
+      const { info, box, images } = platform;
+      if (info.travel > 0) {
+        const left = moverX(platform.spec, this.#platformSteps);
+        box.dx = left - box.left;
+        box.left = left;
+        box.right = left + info.length * TILE_SIZE;
+        for (let i = 0; i < images.length; i += 1) {
+          (images[i] as Phaser.GameObjects.Image).setX(left + i * TILE_SIZE); // i < length
+        }
+        continue;
+      }
+      platform.faller = fallerStep(platform.faller);
+      box.solid = fallerSolid(platform.faller);
+      const x = info.col * TILE_SIZE + fallerShake(platform.faller, reduceEffects);
+      const y = info.row * TILE_SIZE + fallerDrop(platform.faller);
+      const visible = y < MAP_HEIGHT * TILE_SIZE;
+      for (let i = 0; i < images.length; i += 1) {
+        (images[i] as Phaser.GameObjects.Image) // i < length
+          .setPosition(x + i * TILE_SIZE, y)
+          .setVisible(visible);
+      }
+    }
   }
 
   #apply(step: MovementStep): void {
@@ -752,6 +882,22 @@ export class LevelScene extends Phaser.Scene {
         defeatedMs: null,
       };
     });
+  }
+
+  #createPlatforms(movers: readonly LevelPlatform[], fallers: readonly LevelPlatform[]): void {
+    const create = (info: LevelPlatform, tiles: readonly [number, number, number]): void => {
+      const left = info.col * TILE_SIZE;
+      const top = info.row * TILE_SIZE;
+      const images = platformFrames(tiles, info.length).map((frame, i) =>
+        this.add.image(left + i * TILE_SIZE, top, TILES, frame).setOrigin(0, 0),
+      );
+      const box = { left, right: left + info.length * TILE_SIZE, top, dx: 0, solid: true };
+      const spec = { left, travel: info.travel };
+      this.#platforms.push({ info, spec, images, box, faller: FALLER_IDLE });
+      this.#platformBoxes.push(box);
+    };
+    for (const info of movers) create(info, PLATFORM_TILES.mover);
+    for (const info of fallers) create(info, PLATFORM_TILES.faller);
   }
 
   #showHud(): void {

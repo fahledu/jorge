@@ -4,7 +4,7 @@
 import { isSolid, isSpike } from "./enemies.ts";
 import { cellOf } from "./geometry.ts";
 import { jumpReach, PLAYER_BODY } from "./physics.ts";
-import { MAP_HEIGHT, TILE_SIZE } from "./tmj.ts";
+import { MAP_HEIGHT, platformCells, type Spawn, TILE_SIZE } from "./tmj.ts";
 
 export interface ValidatorReach {
   /** Rows a jump may climb. */
@@ -30,6 +30,48 @@ export interface ReachInput {
   terrain: readonly number[];
   start: { x: number; y: number };
   flag: { x: number; y: number };
+  /** Spawns of the map: its platforms enter the validator's terrain (ADR 0017). */
+  spawns?: readonly Spawn[];
+}
+
+/** What a cell of the validator's terrain holds besides the map's terrain (ADR 0017). */
+export const PLATFORM_CELL = { none: 0, mover: 1, faller: 2 } as const;
+/** A solid tile of the base palette, standing in for a platform's cell. */
+const PLATFORM_GID = 2;
+
+export interface ValidatorTerrain {
+  /** The terrain with the track of every `mover` and the cells of every `faller` solid. */
+  terrain: number[];
+  /** `PLATFORM_CELL` of every cell. */
+  platforms: Uint8Array;
+  /** The same terrain with no `faller`: where falling through one leads (ADR 0017). */
+  withoutFallers: number[];
+}
+
+/**
+ * The terrain the validator searches (ADR 0017): the track of a moving platform and the
+ * cells of a falling one count as solid; the build already checked they are free cells.
+ */
+export function validatorTerrain(
+  width: number,
+  terrain: readonly number[],
+  spawns: readonly Spawn[] = [],
+): ValidatorTerrain {
+  const solid = [...terrain];
+  const withoutFallers = [...terrain];
+  const platforms = new Uint8Array(terrain.length);
+  for (const spawn of spawns) {
+    const cells = platformCells(spawn);
+    if (cells === null) continue;
+    const mover = spawn.type === "mover";
+    for (let col = cells.first; col <= cells.last; col += 1) {
+      const at = cells.row * width + col;
+      solid[at] = PLATFORM_GID;
+      if (mover) withoutFallers[at] = PLATFORM_GID;
+      platforms[at] = mover ? PLATFORM_CELL.mover : PLATFORM_CELL.faller;
+    }
+  }
+  return { terrain: solid, platforms, withoutFallers };
 }
 
 export type ReachResult = { ok: true } | { ok: false; farthestCol: number };
@@ -52,6 +94,7 @@ export function standingMoves(
   width: number,
   terrain: readonly number[],
   reach = validatorReach(),
+  platforms?: Uint8Array,
 ): StandingMoves {
   const gid = (c: number, r: number): number => terrain[r * width + c] ?? 0;
   // Left, right and top of the map are walls; below the map is a fall.
@@ -90,9 +133,20 @@ export function standingMoves(
     return true;
   };
 
-  const forEachMove = (key: number, visit: (c: number, r: number) => void): void => {
+  /** What the feet stand on at (c, r): a platform of ADR 0017 or the terrain. */
+  const under = (c: number, r: number): number =>
+    platforms === undefined || r + 1 >= MAP_HEIGHT ? 0 : (platforms[(r + 1) * width + c] ?? 0);
+
+  const forEachMove = (key: number, see: (c: number, r: number) => void): void => {
     const c = key % width;
     const r = (key - c) / width;
+    // A falling platform is no place to wait: from it, no boarding a mover (ADR 0017).
+    const fromFaller = under(c, r) === PLATFORM_CELL.faller;
+    const visit = fromFaller
+      ? (tc: number, tr: number): void => {
+          if (under(tc, tr) !== PLATFORM_CELL.mover) see(tc, tr);
+        }
+      : see;
     for (const dir of [-1, 1]) {
       const next = c + dir;
       if (standing(next, r)) visit(next, r);
@@ -115,7 +169,8 @@ export function standingMoves(
 /** Whether the flag can be reached from the start, walking, falling and jumping. */
 export function checkReachable(input: ReachInput, reach = validatorReach()): ReachResult {
   const { width } = input;
-  const moves = standingMoves(width, input.terrain, reach);
+  const ground = validatorTerrain(width, input.terrain, input.spawns);
+  const moves = standingMoves(width, ground.terrain, reach, ground.platforms);
   const startCell = cellOf(input.start);
   const flagCell = cellOf(input.flag);
   const startRow = moves.fall(startCell.col, startCell.row);

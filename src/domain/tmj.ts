@@ -25,6 +25,8 @@ export const SPAWN_TYPES = [
   "heart",
   "spring",
   "secret",
+  "mover",
+  "faller",
 ] as const;
 export type SpawnType = (typeof SPAWN_TYPES)[number];
 /** Spawns that may carry `minTier` (ADR 0012). */
@@ -68,7 +70,19 @@ export interface Spawn {
   col: number;
   row: number;
   minTier?: number;
+  /** Width in tiles of a `mover` or a `faller` (ADR 0017). */
+  length?: number;
+  /** Cells a `mover` travels to the right (ADR 0017). */
+  travel?: number;
 }
+
+/** Properties of the platforms of ADR 0017, by type, with their range; all required. */
+const PLATFORM_PROPERTIES: Partial<
+  Record<SpawnType, Partial<Record<"length" | "travel", { min: number; max: number }>>>
+> = {
+  mover: { length: { min: 2, max: 3 }, travel: { min: 2, max: 6 } },
+  faller: { length: { min: 1, max: 3 } },
+};
 
 /** Kinds of alternative route (ADR 0016). */
 export const ROUTE_KINDS = ["high", "tunnel"] as const;
@@ -464,6 +478,7 @@ export function parseTmj(json: unknown, opts: ParseOptions): TmjResult {
   const [terrain, decor] = tileData;
   if (terrain && terrain.length === width * MAP_HEIGHT) {
     checkEnemySpawns(spawns, terrain, width, fail);
+    checkPlatformSpawns(spawns, terrain, width, fail);
   }
   if (errors.length > 0 || !terrain || !decor) return { ok: false, errors };
   return {
@@ -529,8 +544,27 @@ function readSpawns(
     }
     const type = object.type as SpawnType; // checked against SPAWN_TYPES just above
     const spawn: Spawn = { id, type, x, y, col, row };
+    const platform = PLATFORM_PROPERTIES[type];
     for (const prop of object.properties ?? []) {
-      if (prop.name !== "minTier") {
+      const range = prop.name === "length" || prop.name === "travel" ? platform?.[prop.name] : null;
+      if (range) {
+        if (
+          prop.type !== "int" ||
+          typeof prop.value !== "number" ||
+          !Number.isInteger(prop.value) ||
+          prop.value < range.min ||
+          prop.value > range.max
+        ) {
+          fail(
+            `"${prop.name}" of a "${type}" must be an int from ${range.min} to ${range.max} (object ${id})`,
+            where,
+          );
+        } else {
+          spawn[prop.name as "length" | "travel"] = prop.value;
+        }
+      } else if (prop.name === "length" || prop.name === "travel") {
+        fail(`"${prop.name}" is not allowed on a "${type}" spawn (object ${id})`, where);
+      } else if (prop.name !== "minTier") {
         fail(`unknown property "${prop.name}" on object ${id}`, where);
       } else if (!TIERED_SPAWNS.has(type)) {
         fail(`"minTier" is not allowed on a "${type}" spawn (object ${id})`, where);
@@ -544,6 +578,15 @@ function readSpawns(
         fail(`"minTier" must be an int from 1 to ${MAX_TIER} (object ${id})`, where);
       } else {
         spawn.minTier = prop.value;
+      }
+    }
+    for (const name of ["length", "travel"] as const) {
+      if (
+        platform?.[name] &&
+        spawn[name] === undefined &&
+        !object.properties?.some((p) => p.name === name)
+      ) {
+        fail(`a "${type}" spawn needs the property "${name}" (object ${id})`, where);
       }
     }
     spawns.push(spawn);
@@ -576,6 +619,59 @@ function checkEnemySpawns(
       !isSolid(gidAt(spawn.col, spawn.row + 1))
     ) {
       fail(`"${spawn.type}" spawn ${spawn.id} has no solid ground below`, where);
+    }
+  }
+}
+
+/**
+ * The cells a platform of ADR 0017 takes, on the row of its spawn: the whole track of a
+ * `mover` (spawn to `spawn + length + travel − 1`), the `length` cells of a `faller`; null
+ * for any other spawn.
+ */
+export function platformCells(spawn: Spawn): { row: number; first: number; last: number } | null {
+  if (spawn.type !== "mover" && spawn.type !== "faller") return null;
+  const span = (spawn.length ?? 1) + (spawn.type === "mover" ? (spawn.travel ?? 0) : 0);
+  return { row: spawn.row, first: spawn.col, last: spawn.col + span - 1 };
+}
+
+/** Free rows a `mover` needs above its track (ADR 0017). */
+const MOVER_HEADROOM_ROWS = 2;
+
+/**
+ * The cells of a platform are free (neither solid nor a spike) and inside the map; a `mover`
+ * also has 2 free rows above its track; no two platforms share a cell (ADR 0017).
+ */
+function checkPlatformSpawns(
+  spawns: readonly Spawn[],
+  terrain: readonly number[],
+  width: number,
+  fail: (message: string, where?: Omit<TmjError, "file" | "message">) => void,
+): void {
+  const taken = new Map<number, number>();
+  for (const spawn of spawns) {
+    const cells = platformCells(spawn);
+    if (cells === null) continue;
+    const { row, first, last } = cells;
+    const top = spawn.type === "mover" ? row - MOVER_HEADROOM_ROWS : row;
+    let problem: string | null = null;
+    let at = { col: first, row };
+    for (let col = first; col <= last && problem === null; col += 1) {
+      for (let r = top; r <= row && problem === null; r += 1) {
+        at = { col, row: r };
+        if (col >= width || r < 0) problem = "goes outside the map";
+        else if ((terrain[r * width + col] ?? 0) !== 0) {
+          problem = r === row ? "crosses the terrain" : "has terrain less than 3 rows above";
+        }
+      }
+      const other = taken.get(row * width + col);
+      if (problem === null && other !== undefined) {
+        at = { col, row };
+        problem = `overlaps the platform of object ${other}`;
+      }
+      taken.set(row * width + col, spawn.id);
+    }
+    if (problem !== null) {
+      fail(`"${spawn.type}" spawn ${spawn.id} ${problem}`, { layer: "spawns", ...at });
     }
   }
 }

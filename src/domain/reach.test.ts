@@ -2,11 +2,12 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { TILESET } from "./fixtures/maps.ts";
 import { checkReachable, validatorReach } from "./reach.ts";
-import { parseTmj } from "./tmj.ts";
+import { parseTmj, type Spawn } from "./tmj.ts";
 
 /**
  * A 15-row map from a drawing of its bottom rows: `#` ground, `^` spike, `S` start, `F` flag
- * (both standing where they are drawn), anything else empty.
+ * (both standing where they are drawn), `P` a cell of the track of a mover and `Q` of a
+ * faller (one platform per run of letters), anything else empty.
  */
 function draw(lines: string[]) {
   const rows = [...Array<string>(15 - lines.length).fill(""), ...lines];
@@ -14,7 +15,23 @@ function draw(lines: string[]) {
   const terrain: number[] = [];
   let start = { x: 0, y: 0 };
   let flag = { x: 0, y: 0 };
+  const spawns: Spawn[] = [];
   rows.forEach((line, row) => {
+    for (const run of line.matchAll(/P+|Q+/g)) {
+      const col = run.index;
+      const cells = run[0].length;
+      const mover = run[0][0] === "P";
+      spawns.push({
+        id: spawns.length + 1,
+        type: mover ? "mover" : "faller",
+        x: col * 18 + 9,
+        y: row * 18 + 9,
+        col,
+        row,
+        length: mover ? 2 : cells,
+        ...(mover ? { travel: cells - 2 } : {}),
+      });
+    }
     for (let col = 0; col < width; col += 1) {
       const ch = line[col] ?? ".";
       terrain.push(ch === "#" ? 23 : ch === "^" ? 69 : 0);
@@ -23,7 +40,7 @@ function draw(lines: string[]) {
       if (ch === "F") flag = point;
     }
   });
-  return checkReachable({ width, terrain, start, flag });
+  return checkReachable({ width, terrain, start, flag, spawns });
 }
 
 const ground = (pattern: string): string[] => [pattern, pattern, pattern];
@@ -152,5 +169,42 @@ describe("checkReachable", () => {
         flag: point("flag"),
       }),
     ).toEqual({ ok: true });
+  });
+});
+
+describe("checkReachable with the platforms of ADR 0017", () => {
+  it("crosses a gap of 6 on a mover covering it, and not without it", () => {
+    expect(draw([".S.........F.", "####PPPPPP###", "####......###", "####......###"])).toEqual({
+      ok: true,
+    });
+    expect(draw([".S.........F.", ...ground("####......###")])).toMatchObject({ ok: false });
+  });
+
+  it("a track leaving 4 columns to the other border fails, 3 passes", () => {
+    const gap = (track: string, rest: string) => [
+      `.S${".".repeat(track.length + rest.length + 2)}F.`,
+      `####${track}${rest}###`,
+      `####${".".repeat(track.length + rest.length)}###`,
+      `####${".".repeat(track.length + rest.length)}###`,
+    ];
+    expect(draw(gap("PPPPPP", "...")).ok).toBe(true);
+    expect(draw(gap("PPPPPP", "....")).ok).toBe(false);
+  });
+
+  it("does not board a mover from a faller; from the ground it does", () => {
+    const route = (pillar: string) => [
+      ".S................F.",
+      `####.${pillar}...PPPPPP#####`,
+      `####.${pillar === "Q" ? "." : "#"}.........#####`,
+      `####.${pillar === "Q" ? "." : "#"}.........#####`,
+    ];
+    expect(draw(route("Q"))).toMatchObject({ ok: false });
+    expect(draw(route("#"))).toEqual({ ok: true });
+  });
+
+  it("crosses a gap on a faller like on solid ground", () => {
+    expect(draw([".S.........F.", "####..QQ..###", "####......###", "####......###"])).toEqual({
+      ok: true,
+    });
   });
 });

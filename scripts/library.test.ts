@@ -58,16 +58,26 @@ const entriesOf = (map: TmjMap) => {
 };
 const reachableFrom = (map: TmjMap, target: { x: number; y: number }) =>
   entriesOf(map).some(
-    (start) => checkReachable({ width: map.width, terrain: map.terrain, start, flag: target }).ok,
+    (start) =>
+      checkReachable({
+        width: map.width,
+        terrain: map.terrain,
+        start,
+        flag: target,
+        spawns: map.spawns,
+      }).ok,
   );
 const has = (map: TmjMap, type: string) => map.spawns.some((s) => s.type === type);
 const SPIKE_GID = 69;
 const DIFFICULTIES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
 describe("chunk library", () => {
-  it("has 6 middle chunks in difficulty 1, 4 in difficulty 2 and 3 in the others", () => {
+  it("has the middle chunks of plans 1h and 1h3 by difficulty", () => {
+    // 6, 4 and then 3 of plan 1h, plus the platforms of plan 1h3: movers in 2, 5 and 8,
+    // fallers in 3, 6 and 9.
+    const counts = [6, 5, 4, 3, 4, 4, 3, 4, 4, 3];
     for (const d of DIFFICULTIES)
-      expect(byDifficulty(d)).toHaveLength(d === 1 ? 6 : d === 2 ? 4 : 3);
+      expect(byDifficulty(d), `difficulty ${d}`).toHaveLength(counts[d - 1] as number);
   });
 
   it("has 3 start chunks, a finish chunk of each route kind, 16 to 48 columns wide", () => {
@@ -112,6 +122,7 @@ describe("chunk library", () => {
         terrain: map.terrain,
         start: { x: 9, y: (entryRow - 1) * 18 + 9 },
         flag: { x: (map.width - 1) * 18 + 9, y: (exitRow - 1) * 18 + 9 },
+        spawns: map.spawns,
       });
       expect(result.ok, name).toBe(true);
     }
@@ -226,7 +237,7 @@ describe("chunk library", () => {
         .map(({ map }) => chunkOf(map).difficulty)
         .sort((a, b) => a - b);
     expect(difficulties("high", "route-entry")).toEqual([1, 4, 7, 10]);
-    expect(difficulties("high", "route")).toEqual([1, 1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(difficulties("high", "route")).toEqual([1, 1, 1, 2, 3, 4, 4, 5, 6, 7, 7, 8, 9, 10]);
     expect(difficulties("tunnel", "route-entry")).toEqual([2, 5, 8]);
     expect(difficulties("tunnel", "route")).toEqual([2, 2, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     for (const { name, map } of routeChunks) {
@@ -257,7 +268,7 @@ describe("chunk library", () => {
     for (const { name, map } of routeChunks) {
       const zone = zoneMask(map.width, map.routes);
       const flag = map.spawns.find((s) => s.type === "flag")?.col;
-      const points = entryPointsOf(map.width, map.terrain, zone, flag).length;
+      const points = entryPointsOf(map.width, map.terrain, zone, flag, map.spawns).length;
       if (chunkOf(map).tags.includes("route-entry")) {
         expect(points, name).toBeGreaterThanOrEqual(1);
         expect(points, name).toBeLessThanOrEqual(2);
@@ -303,6 +314,36 @@ describe("chunk library", () => {
         ).toBe(true);
       }
     }
+  });
+
+  it("puts the platforms of ADR 0017 from their difficulty on, never in a tunnel", () => {
+    const fromDifficulty: Record<string, number> = { mover: 2, faller: 3 };
+    for (const { name, map } of chunks) {
+      const zone = zoneMask(map.width, map.routes);
+      for (const s of map.spawns) {
+        const min = fromDifficulty[s.type];
+        if (min === undefined) continue;
+        expect(chunkOf(map).difficulty, `${name}: ${s.type}`).toBeGreaterThanOrEqual(min);
+        expect(chunkOf(map).routeKind, `${name}: ${s.type} in a tunnel chunk`).not.toBe("tunnel");
+        // On the high route, only in a route chunk (not the entry nor the finish).
+        if (zone[s.row * map.width + s.col] === 1) {
+          expect(chunkOf(map).tags, `${name}: ${s.type} in the zone`).toEqual(["route"]);
+        }
+      }
+    }
+    // Plan 1h3: a mover over a gap of 6 or more (the E2E one); a chunk with both platforms.
+    const overGap = chunks.some(({ map }) =>
+      map.spawns.some(
+        (s) =>
+          s.type === "mover" &&
+          (s.length ?? 0) + (s.travel ?? 0) >= 6 &&
+          jumpArcs(map.terrain, map.width, validatorReach().headroomRows).some(
+            (a) => a.cols[0] === s.col && a.cols[1] - a.cols[0] + 1 >= 6,
+          ),
+      ),
+    );
+    expect(overGap).toBe(true);
+    expect(chunks.some(({ map }) => has(map, "mover") && has(map, "faller"))).toBe(true);
   });
 
   it("gives the levels 2 to 10 different middle chunks from one level to the next", () => {

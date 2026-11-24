@@ -24,7 +24,9 @@ pnpm levels:preview --sheet farm          # folha de uma expansão (farm, indust
 ```
 
 Na prévia, os spawns aparecem como letras: S início, F bandeira, W andador, V voador,
-C moeda, H coração, M mola, K espinhoso, U voador vertical, G item secreto.
+C moeda, H coração, M mola, K espinhoso, U voador vertical, G item secreto, P plataforma
+móvel e Q plataforma que cai (ADR 0017), desenhadas no início do trilho; o trilho da móvel
+aparece tracejado.
 
 ## Paleta de tiles (GID = id local + 1)
 
@@ -50,6 +52,14 @@ aberto até a última linha (queda, ADR 0006). Espinhoso (`spiky`) fica no chão
 célula livre; `secret` é o item secreto (no máximo um por fase; o gerador sorteia um entre os
 dos trechos). `minTier` vale também nesses três.
 
+Plataformas (ADR 0017): `mover` (letra `P`, a tábua) vai e volta na horizontal, com `length`
+(2 ou 3 tiles) e `travel` (2 a 6 células para a direita); `faller` (letra `Q`, a nuvem) cai
+meio segundo depois de pisada e volta 3 s depois, com `length` (1 a 3). O ponto fica na
+célula da esquerda, na linha da plataforma; o trilho e as 2 linhas acima ficam livres. No
+desenho em texto, depois de `minTier`, a seção `platforms` tem uma linha por plataforma:
+`col,row length=N travel=N` (sem `travel` na que cai). Sem `minTier` nelas; a móvel desde a
+dificuldade 2, a que cai desde a 3, nunca no túnel.
+
 ## Fase gerada
 
 Do número da fase saem a semente e o tier; a fase é o trecho de início, os trechos do
@@ -65,8 +75,8 @@ na última coluna.
 
 ## Biblioteca de trechos (1h)
 
-34 trechos do meio sem rota (6 na dificuldade 1, 4 na 2 e 3 nas outras) e 3 de início; os
-trechos de rota e de chegada estão na seção seguinte.
+40 trechos do meio sem rota (34 do 1h: 6 na dificuldade 1, 4 na 2 e 3 nas outras; 6 com
+plataformas, do 1h3) e 3 de início; os trechos de rota e de chegada estão na seção seguinte.
 Cada trecho tem uma rota só, pelo chão: vãos, blocos, degraus e espinhos, sem plataforma
 suspensa sobre o chão (a cabeça não pode bater; `scripts/library.test.ts` confere). G é o item
 secreto, sempre depois de um vão ou atrás de espinhos (ADR 0014). O desenho em texto de cada
@@ -107,6 +117,17 @@ espinho; início e chegada não têm (o build confere, ADR 0013, "Corações"). 
 | `crown` | 10 | 12 → 12 | sim | andador, espinhoso, voador |
 | `abyss` | 10 | 12 → 12 | não | espinhoso, voador vertical |
 
+Trechos com plataformas (1h3, ADR 0017):
+
+| Trecho | Dif. | Plataformas | G | Inimigos |
+|---|---|---|---|---|
+| `ferry` | 2 | móvel de 3 sobre um vão de 6, no chão (a do E2E) | não | andador |
+| `crumble` | 3 | móvel sobre um vão de 5, depois uma que cai no meio de um vão de 6 | não | andador, espinhoso |
+| `raft` | 5 | duas móveis no chão, com uma ilha entre elas | sim | andador, voador vertical, espinhoso |
+| `stepping` | 6 | três que caem, de 1 tile, sobre um poço de 11 | sim | andador, voador, espinhoso |
+| `cable` | 8 | móvel alta entre dois pilares, sobre um poço | sim | andador, voador, espinhoso |
+| `cloudwalk` | 9 | duas que caem sobre um campo de 11 espinhos | não | andador, voador, espinhoso |
+
 ## Trechos de rota (1h2)
 
 Toda fase gerada tem uma rota alternativa, alta (`high`) ou túnel (`tunnel`, a partir da
@@ -119,6 +140,7 @@ faixa alta na linha 6; `tunnel` com a rota de cima na linha 9 e o piso do túnel
 |---|---|---|---|
 | `high-entry-1`, `-4`, `-7`, `-10` | 1, 4, 7, 10 | 12 → 12 | pilar de 3 blocos com a placa de seta em cima, de onde se pula para a faixa; 7 e 10 têm um segundo pilar sob um vão da faixa |
 | `high-1a`, `-1b`, `-1c`, `high-2` a `high-10` | 1 a 10 | 12 → 12 | faixa com vãos de até 3; embaixo, buraco ou espinho só sob um vão |
+| `high-mover`, `high-faller` | 4, 7 | 12 → 12 | a faixa tem um vão de 5 com uma plataforma móvel, ou de 6 com uma que cai no meio (1h3); embaixo do vão com plataforma, só chão |
 | `finish-high` | chegada | 12 → 12 | a faixa acaba antes da bandeira; quem está nela cai na coluna da bandeira |
 | `tunnel-entry-2`, `-5`, `-8` | 2, 5, 8 | 12 → 9 | degrau, um buraco que mata e, depois da placa de seta, o buraco do túnel |
 | `tunnel-2a`, `-2b`, `-2c`, `tunnel-3` a `tunnel-10` | 2 a 10 | 9 → 9 | em cima, espinhos, blocos e inimigos; no túnel, só andar |

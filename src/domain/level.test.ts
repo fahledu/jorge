@@ -162,7 +162,28 @@ describe("buildManualLevel", () => {
       enemies: [],
       pits: [],
       groundRow: 12,
+      movers: [],
+      fallers: [],
     });
+  });
+
+  it("writes the platform properties in name order and reads them back (ADR 0017)", () => {
+    const int = (name: string, value: number) => ({ name, type: "int", value });
+    const json = makeMap(30, {
+      spawns: [
+        { type: "start", x: 9, y: 207 },
+        { type: "flag", x: 500, y: 207 },
+        { type: "mover", x: 99, y: 153, properties: [int("travel", 3), int("length", 2)] },
+        { type: "faller", x: 207, y: 153, properties: [int("length", 1)] },
+      ],
+    });
+    const built = JSON.parse(buildManualLevel(input(mapOf(json))).json);
+    expect(built.layers[2].objects[2].properties).toEqual([int("length", 2), int("travel", 3)]);
+    const info = readLevelInfo(built);
+    expect(info.movers).toEqual([{ id: 3, col: 5, row: 8, length: 2, travel: 3 }]);
+    expect(info.fallers).toEqual([{ id: 4, col: 11, row: 8, length: 1, travel: 0 }]);
+    built.layers[2].objects[2].properties = [int("length", 2)];
+    expect(() => readLevelInfo(built)).toThrow(/"mover" 3 has no "travel"/);
   });
 });
 

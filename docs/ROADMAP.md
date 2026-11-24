@@ -179,24 +179,36 @@ que terminou").
   `levels:check` e no E2E, e a 001 fica igual; o dono joga uma fase com rota alta e uma com
   túnel pelas duas rotas até a bandeira.
 
-### 1h3. Plataformas móveis e que caem, espinho que sobe e desce
-- **Escopo:** pedido na rodada à mão do 1h. Plataforma móvel, plataforma que cai e espinho
-  periódico no `domain`, em passo fixo e sem Arcade; spawns `mover`, `faller` e
-  `spike-timed` (ADR 0012); validador com plataformas e espinho periódico; sprites do pack
-  base aprovados na folha numerada; trechos que os usam, na rota principal e nas
-  alternativas; números e sprites gravados no ADR 0017.
+### 1h3. Plataformas móveis e que caem
+- **Escopo:** pedido na rodada à mão do 1h. Plataforma móvel e plataforma que cai no
+  `domain`, em passo fixo e sem Arcade (pouso e carona); spawns `mover` e `faller` (ADR
+  0012); validador com plataformas; sprites do pack base aprovados na folha numerada;
+  trechos que os usam, na rota principal e na alta. Plano (parte A):
+  `docs/plans/1h3-plataformas-e-espinho-periodico.md`.
 - **ADRs:** 0017, 0016, 0013, 0012, 0014, 0015, 0008, 0009.
 - **Depende de:** 1h2.
-- **Pronto quando:** os casos-limite do ADR 0017 passam (unidade); E2E sobe numa
-  plataforma móvel e atravessa um vão maior que o pulo; o dono joga uma fase com os três
-  elementos até a bandeira.
+- **Pronto quando:** os casos-limite de plataformas do ADR 0017 passam (unidade); E2E sobe
+  numa plataforma móvel e atravessa um vão maior que o pulo; o dono joga uma fase com as
+  duas plataformas até a bandeira.
+
+### 1h3b. Espinho que sobe e desce, espinho que cai do teto
+- **Escopo:** espinho periódico e espinho do teto (pedido durante o plano do 1h3, só sob
+  teto de passagem) no `domain`, em passo fixo e sem Arcade; spawns `spike-timed` e
+  `spike-drop` (ADR 0012); validador, arco e contagem de perigo com os dois; trechos que os
+  usam e os que juntam os quatro elementos. Plano (parte B):
+  `docs/plans/1h3-plataformas-e-espinho-periodico.md`.
+- **ADRs:** 0017, 0016, 0013, 0012, 0014, 0015, 0008, 0009.
+- **Depende de:** 1h3.
+- **Pronto quando:** os casos-limite de espinhos do ADR 0017 passam (unidade); E2E fere no
+  espinho periódico levantado e não abaixado, e passa sob um espinho do teto depois de ele
+  cair; o dono joga uma fase com os quatro elementos até a bandeira.
 
 ### 1h4. Ajuste da curva
 - **Escopo:** as rodadas à mão sobre o conteúdo final (rodada de diagnóstico com ficha, e
   rodada final), números da curva e faixas de recompensa e perigo ajustados (mudança vai
   para os ADRs 0013, 0014 ou 0016), hashes das fases 1, 10, 50 e 100 fixados em teste.
 - **ADRs:** 0013, 0014, 0016.
-- **Depende de:** 1h3.
+- **Depende de:** 1h3b.
 - **Pronto quando:** fases 1, 10, 50 e 100 jogadas à mão até a bandeira pelo roteiro,
   pelas duas rotas onde houver; as 100 fases regeneradas passam no `levels:check`.
 
@@ -348,6 +360,8 @@ sai desta lista, e o descartado também.
 - Rota alta e túnel apresentados no tutorial (fase 1 manual com rota alternativa) (fora de escopo do plano 1h2)
 - Pista visual própria na entrada da rota alternativa (brilho, ícone), além da decoração do trecho (fora de escopo do plano 1h2)
 - Recorde e resumo da fase dizendo por qual rota o jogador foi (fora de escopo do plano 1h2)
+- Plataformas e espinho periódico apresentados no tutorial (fase 1 manual) (fora de escopo do plano 1h3)
+- Inimigo andando sobre plataforma móvel ou que cai (fora de escopo do plano 1h3)
 - Ranking global top 100 do desafio no servidor, com pódio dos 3 melhores: exige
   pontuação conferível (nota do ADR 0014), moderação de apelido e LGPD, `connect-src` na
   CSP (ADR 0011) e integração com a plataforma fahledu; detalhe na Fase 2 (fora do MVP)

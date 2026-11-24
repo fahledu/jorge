@@ -35,7 +35,14 @@ const levels = Array.from({ length: 99 }, (_, i) => {
   const start = map.spawns.find((s) => s.type === "start");
   const flag = map.spawns.find((s) => s.type === "flag");
   if (start === undefined || flag === undefined) throw new Error(`level ${n}: no start or flag`);
-  const routes = checkRoutes({ width: map.width, terrain: map.terrain, start, flag, zone });
+  const routes = checkRoutes({
+    width: map.width,
+    terrain: map.terrain,
+    start,
+    flag,
+    zone,
+    spawns: map.spawns,
+  });
   if (!routes.ok) throw new Error(`level ${n}: route test ${routes.test} at ${routes.col}`);
   const first = (routes.entries[0] as { first: number }).first; // 1 or 2 entries
   const tally = routeTally({ ...map, zone }, first, flag.col);

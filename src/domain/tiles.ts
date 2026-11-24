@@ -52,6 +52,22 @@ export const DIGIT_TILES = 160;
 export const SPRING_TILES = { extended: 108, compressed: 107 } as const;
 /** White wings behind the player when it dies (plan 1d, decision 14). */
 export const WINGS_TILE = 144;
+/**
+ * Platforms of ADR 0017, the same in every theme: left end, middle, right end (with 2 tiles,
+ * only the ends; with 1, the middle). Moving platform = the plank (GIDs 49–51), falling
+ * platform = the cloud (GIDs 154–156); both drawings start at the top of the cell.
+ */
+export const PLATFORM_TILES = {
+  mover: [48, 49, 50],
+  faller: [153, 154, 155],
+} as const;
+
+/** Tile of each cell of a platform `length` tiles wide, left to right. */
+export function platformFrames(tiles: readonly [number, number, number], length: number): number[] {
+  return Array.from({ length }, (_, i) =>
+    length === 1 ? tiles[1] : i === 0 ? tiles[0] : i === length - 1 ? tiles[2] : tiles[1],
+  );
+}
 
 /** GID of a local id in the level files and in Phaser's tile index. */
 export function gidOf(localId: number): number {

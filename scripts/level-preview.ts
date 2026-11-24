@@ -6,10 +6,12 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { chromium } from "@playwright/test";
 import { entryPointsOf, zoneMask } from "../src/domain/routes.ts";
+import { gidOf, PLATFORM_TILES, platformFrames } from "../src/domain/tiles.ts";
 import {
   MAP_HEIGHT,
   parseTmj,
   type RouteRect,
+  type Spawn,
   type SpawnType,
   TILE_SIZE,
   TILESET_PATH,
@@ -22,6 +24,12 @@ const MAP_ZOOM = 2;
 const SHEET_ZOOM = 3;
 
 /** Marker letter and color of each spawn type in the preview. */
+/** GIDs of the platforms by length (1 to 3), to draw them in the browser (ADR 0017). */
+const PLATFORM_GIDS = {
+  mover: [0, 1, 2, 3].map((n) => platformFrames(PLATFORM_TILES.mover, n).map(gidOf)),
+  faller: [0, 1, 2, 3].map((n) => platformFrames(PLATFORM_TILES.faller, n).map(gidOf)),
+};
+
 const MARKERS: Record<SpawnType, { letter: string; color: string }> = {
   start: { letter: "S", color: "#2e7d32" },
   flag: { letter: "F", color: "#c62828" },
@@ -33,13 +41,16 @@ const MARKERS: Record<SpawnType, { letter: string; color: string }> = {
   heart: { letter: "H", color: "#d81b60" },
   spring: { letter: "M", color: "#00838f" },
   secret: { letter: "G", color: "#0277bd" },
+  mover: { letter: "P", color: "#5d4037" },
+  faller: { letter: "Q", color: "#546e7a" },
 };
 
 interface PreviewMap {
   width: number;
   terrain: number[];
   decor: number[];
-  spawns: { type: SpawnType; x: number; y: number }[];
+  /** `length` and `travel` only on the platforms of ADR 0017. */
+  spawns: { type: SpawnType; x: number; y: number; length?: number; travel?: number }[];
   /** Second tileset of an expansion theme (ADR 0012): GIDs from `firstgid` on. */
   expansion?: { url: string; columns: number; firstgid: number };
   /** Cells of the zone of the alternative route (1), drawn tinted (ADR 0016). */
@@ -53,11 +64,19 @@ function routeMarks(
   width: number,
   terrain: number[],
   routes: readonly RouteRect[],
-  flag: { x: number } | undefined,
+  spawns: PreviewMap["spawns"],
 ) {
   const zone = zoneMask(width, routes);
+  const flag = spawns.find((s) => s.type === "flag");
   const flagCol = flag === undefined ? -1 : Math.floor(flag.x / TILE_SIZE);
-  const entries = routes.length === 0 ? [] : entryPointsOf(width, terrain, zone, flagCol);
+  // The platforms enter the validator's terrain (ADR 0017).
+  const asSpawns: Spawn[] = spawns.map((s, i) => ({
+    ...s,
+    id: i + 1,
+    col: Math.floor(s.x / TILE_SIZE),
+    row: Math.floor(s.y / TILE_SIZE),
+  }));
+  const entries = routes.length === 0 ? [] : entryPointsOf(width, terrain, zone, flagCol, asSpawns);
   return {
     zone: [...zone],
     entries: entries.flatMap((e) =>
@@ -153,7 +172,12 @@ function readMap(file: string): PreviewMap {
       layers: {
         name: string;
         data?: number[];
-        objects?: (PreviewMap["spawns"][number] & { id: number; width: number; height: number })[];
+        objects?: (PreviewMap["spawns"][number] & {
+          id: number;
+          width: number;
+          height: number;
+          properties?: { name: string; value: number }[];
+        })[];
       }[];
       tilesets: { image: string; columns: number; firstgid: number }[];
     };
@@ -167,17 +191,24 @@ function readMap(file: string): PreviewMap {
       width: o.width / TILE_SIZE,
       height: o.height / TILE_SIZE,
     }));
+    const spawns: PreviewMap["spawns"] = (layer("spawns")?.objects ?? []).map((o) => {
+      const prop = (name: string) => o.properties?.find((p) => p.name === name)?.value;
+      const length = prop("length");
+      const travel = prop("travel");
+      return {
+        type: o.type,
+        x: o.x,
+        y: o.y,
+        ...(length === undefined ? {} : { length }),
+        ...(travel === undefined ? {} : { travel }),
+      };
+    });
     return {
       width: level.width,
-      ...routeMarks(
-        level.width,
-        terrain,
-        routes,
-        layer("spawns")?.objects?.find((o) => o.type === "flag"),
-      ),
+      ...routeMarks(level.width, terrain, routes, spawns),
       terrain,
       decor: layer("decor")?.data ?? [],
-      spawns: layer("spawns")?.objects ?? [],
+      spawns,
       ...(second && {
         expansion: {
           url: pngUrl(path.resolve(path.dirname(full), second.image)),
@@ -194,8 +225,7 @@ function readMap(file: string): PreviewMap {
     fail(parsed.errors.map((e) => `${e.file} [${e.layer ?? "-"}] ${e.message}`).join("\n"));
   }
   const { map } = parsed;
-  const flag = map.spawns.find((s) => s.type === "flag");
-  return { ...map, ...routeMarks(map.width, map.terrain, map.routes, flag) };
+  return { ...map, ...routeMarks(map.width, map.terrain, map.routes, map.spawns) };
 }
 
 async function render(
@@ -205,7 +235,7 @@ async function render(
   try {
     const page = await browser.newPage();
     const dataUrl = await page.evaluate(
-      async ({ task, sheetUrl, sky, columns, tile, height, markers, zoom }) => {
+      async ({ task, sheetUrl, sky, columns, tile, height, markers, platformGids, zoom }) => {
         const image = new Image();
         image.src = sheetUrl;
         await image.decode();
@@ -311,6 +341,24 @@ async function render(
             ctx.fillStyle = "#fff";
             ctx.fillText(String(col), col * size + 2, height * size + 11);
           }
+          // Platforms of ADR 0017: the drawing at the left end; the track of a mover outlined.
+          for (const spawn of map.spawns) {
+            if (spawn.length === undefined) continue;
+            const col = Math.floor(spawn.x / tile);
+            const row = Math.floor(spawn.y / tile);
+            const gids = spawn.type === "mover" ? platformGids.mover : platformGids.faller;
+            gids[spawn.length]?.forEach((gid, i) => {
+              drawTile(gid, (col + i) * size, row * size, size);
+            });
+            if (spawn.travel !== undefined) {
+              ctx.strokeStyle = "rgba(93, 64, 55, 0.95)";
+              ctx.lineWidth = 2;
+              ctx.setLineDash([6, 4]);
+              const span = spawn.length + spawn.travel;
+              ctx.strokeRect(col * size + 1, row * size + 1, span * size - 2, size - 2);
+              ctx.setLineDash([]);
+            }
+          }
           ctx.font = "bold 12px monospace";
           for (const spawn of map.spawns) {
             const marker = markers[spawn.type];
@@ -334,6 +382,7 @@ async function render(
         tile: TILE_SIZE,
         height: MAP_HEIGHT,
         markers: MARKERS,
+        platformGids: PLATFORM_GIDS,
         zoom: { map: MAP_ZOOM, sheet: SHEET_ZOOM },
       },
     );

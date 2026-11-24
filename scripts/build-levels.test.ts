@@ -270,6 +270,21 @@ describe("buildLevels", { timeout: 30_000 }, () => {
       expect(level(31).tilesets).toHaveLength(1);
     });
 
+    it("keeps levels 2 to 10 as they were before 1h3: no new chunk has difficulty 1", () => {
+      const before = [
+        "6a9dc70fb8828eb6",
+        "b911a820988acfb9",
+        "6c359ad373135743",
+        "03709a03e95bf210",
+        "9ef28c802371dba2",
+        "8a528b4790efaa9d",
+        "38b90d6f38486c6c",
+        "a94fcc984786ac25",
+        "794930735453b998",
+      ];
+      expect(before.map((_, i) => hash(i + 2))).toEqual(before);
+    });
+
     it("draws the expansion levels from their sheet, with no grass", () => {
       for (const [n, name] of [
         [21, "farm"],

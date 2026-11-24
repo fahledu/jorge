@@ -290,6 +290,8 @@ function activeSpawns(
         y: spawn.y,
         col: spawn.col + offset,
         row: spawn.row,
+        ...(spawn.length === undefined ? {} : { length: spawn.length }),
+        ...(spawn.travel === undefined ? {} : { travel: spawn.travel }),
       });
     }
     offset += map.width;
