@@ -4,6 +4,9 @@
 - Data: 2026-11-18
 - Revisão: 2026-11-20, tipos de spawn do ADR 0014 e inimigo fora do arco de salto.
 - Revisão: 2026-11-21, "Fase com tileset de expansão" (plano 1g3).
+- Revisão: 2026-11-23, conversor ASCII versionado em "Autoria" (plano 1h).
+- Revisão: 2026-11-23 (plano 1h), camada `routes` (ADR 0016) e os spawns `mover`, `faller` e
+  `spike-timed` (ADR 0017).
 
 ## Contexto
 O ADR 0005 define as camadas e as propriedades de trechos e fases manuais, mas supunha
@@ -18,8 +21,11 @@ não muda nenhuma decisão dele.
 
 ### Autoria
 - Trechos (`levels/chunks/`) e fases manuais (`levels/manual/`) são escritos por um
-  agente, em JSON do Tiled. O `.tmj` é a única fonte: script que o agente usar para
-  produzir o arquivo é descartável e não vai para o git.
+  agente, em JSON do Tiled. O `.tmj` é a única fonte.
+- Um conversor versionado (`scripts/chunk-ascii.ts`) gera o `.tmj` a partir de um desenho
+  em texto e o desenho a partir do `.tmj`; o desenho fica fora do git (`.preview/`), é
+  regerado do `.tmj` antes de cada edição e a ida e volta é conferida por teste. Outro
+  script que o agente usar continua descartável.
 - O dono pode abrir e salvar no Tiled; o arquivo salvo pelo Tiled passa pelas mesmas
   regras (formatação e ordem das chaves não importam).
 - Antes do commit, o agente confere o desenho pela prévia em PNG (`pnpm levels:preview`)
@@ -34,12 +40,19 @@ não muda nenhuma decisão dele.
 - Camadas, nesta ordem e só estas: `terrain` e `decor` (`tilelayer`, `data` como lista
   de inteiros com `width × height` itens, sem `encoding` nem compressão) e `spawns`
   (`objectgroup`, `draworder: "topdown"`). Ids de camada e de objeto únicos.
+- **Camada `routes`** (opcional, depois de `spawns`): `objectgroup` só com retângulos de
+  `type: "route"` (sem `point`; `x`, `y`, `width` e `height` múltiplos de 18, dentro do
+  mapa); a união é a zona da rota alternativa (ADR 0016). Só em trecho com `routeKind`; em
+  fase manual ou em trecho sem `routeKind` falha o build. Na fase gerada, a camada só sai
+  se houver zona.
 - **Tileset:** um só, externo, `firstgid: 1`, `source` relativo ao arquivo apontando
   para `assets/kenney/Tiled/tileset-tiles.tsx`. GID 0 é vazio; os demais vão de 1 a
   `tilecount` do `.tsx` (180). Bits de espelhar e girar não são aceitos.
 - **Spawns:** objetos ponto (`point: true`) com `type` numa lista fechada: `start`,
   `flag`, `walker`, `flyer`, `spiky`, `flyer-v`, `coin`, `heart`, `spring`, `secret`
-  (espinhoso, voador vertical e item secreto: ADR 0014). O ponto fica dentro do mapa; a
+  (espinhoso, voador vertical e item secreto: ADR 0014), e `mover`, `faller` e
+  `spike-timed` (plataformas e espinho periódico, com as propriedades e a conferência do
+  ADR 0017). O ponto fica dentro do mapa; a
   célula do spawn é `floor(x / 18)`, `floor(y / 18)`. Propriedade opcional `minTier`
   (int, 1 a 10) só em `walker`, `flyer`, `spiky`, `flyer-v`, `coin`, `heart`, `spring` e
   `secret`.

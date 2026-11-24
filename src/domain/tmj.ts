@@ -329,6 +329,10 @@ export function parseTmj(json: unknown, opts: ParseOptions): TmjResult {
           .filter((tag) => tag !== "");
       }
     }
+    const knownTags = new Set(["start", "finish"]);
+    for (const tag of tags) {
+      if (!knownTags.has(tag)) fail(`unknown tag "${tag}" (expected start or finish)`);
+    }
     chunk = {
       difficulty: intProperty(props, "difficulty", { min: 1, max: MAX_TIER }, fail),
       entryRow: intProperty(props, "entryRow", rows, fail),

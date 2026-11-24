@@ -8,6 +8,8 @@ export interface ChunkSpec {
   exitRow?: number;
   tags?: string[];
   width?: number;
+  /** Middle chunks get one heart on their own; `false` leaves it out. */
+  hearts?: boolean;
   /** Spawns by type and column, standing on the ground of that half. */
   spawns?: { type: SpawnType; col: number; minTier?: number }[];
 }
@@ -24,6 +26,11 @@ export function makeChunk(name: string, spec: ChunkSpec = {}): LibraryChunk {
     }
   }
   const types = [...(spec.spawns ?? [])];
+  // A middle chunk has exactly one heart (ADR 0013); `hearts: false` leaves it out.
+  const isMiddle = !tags.includes("start") && !tags.includes("finish");
+  if (isMiddle && spec.hearts !== false && !types.some((s) => s.type === "heart")) {
+    types.push({ type: "heart", col: 7 });
+  }
   if (tags.includes("start")) types.unshift({ type: "start", col: 1 });
   if (tags.includes("finish")) types.push({ type: "flag", col: width - 2 });
   const spawns: Spawn[] = types.map((s, index) => {

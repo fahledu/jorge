@@ -4,6 +4,7 @@
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { enemiesInArcs } from "../src/domain/arc.ts";
 import { generateLevel, type LibraryChunk } from "../src/domain/generator.ts";
 import {
   buildGeneratedLevel,
@@ -98,6 +99,9 @@ function readExpansions(root: string, outDir: string): Map<Theme, ExpansionInput
   return expansions;
 }
 
+const arcMessage = (where: string, found: { id: number; col: number }, chunk = ""): string =>
+  `${where}: spawn ${found.id} has its trail over the arc of a gap (column ${found.col}${chunk === "" ? "" : `, ${chunk}`}); move the enemy (ADR 0012)`;
+
 /** Plans every level in memory; stops at the first error (ADR 0012). */
 export function planLevels(root: string): LevelPlan {
   const outDir = path.join(root, GENERATED_DIR);
@@ -152,6 +156,13 @@ export function planLevels(root: string): LevelPlan {
     library.push({ name: name.slice(0, -".tmj".length), map });
   }
 
+  // Every chunk, even the ones of a high minTier (a chunk cannot depend on the tier to be
+  // fair): ADR 0012.
+  const libraryErrors = library.flatMap(({ name, map }) =>
+    enemiesInArcs(map).map((f) => arcMessage(`${CHUNKS_DIR}/${name}.tmj`, f)),
+  );
+  if (libraryErrors.length > 0) return fail(...libraryErrors);
+
   for (let n = 1; n <= LEVEL_COUNT; n += 1) {
     const manualMap = manual.get(n);
     let map: TmjMap;
@@ -170,6 +181,8 @@ export function planLevels(root: string): LevelPlan {
           ...applyTheme(manualMap.terrain, manualMap.decor, themeOf(tierOf(n))),
         };
         label = manualLabel;
+        const found = enemiesInArcs(map);
+        if (found.length > 0) return fail(...found.map((f) => arcMessage(manualLabel, f)));
         built = buildManualLevel({
           levelNumber: n,
           source: `manual/${levelFile(n).replace(".json", ".tmj")}`,
@@ -184,6 +197,20 @@ export function planLevels(root: string): LevelPlan {
         if (!generated.ok) return fail(generated.error);
         map = generated.map;
         label = `level ${n} (chunks ${generated.chunks.join(", ")})`;
+        const found = enemiesInArcs(map);
+        if (found.length > 0) {
+          const widths = new Map(library.map((c) => [c.name, c.map.width]));
+          return fail(
+            ...found.map((f) => {
+              let start = 0;
+              const chunk = generated.chunks.find((name) => {
+                start += widths.get(name) ?? 0;
+                return f.col < start;
+              });
+              return arcMessage(label, f, chunk === undefined ? undefined : `chunk ${chunk}`);
+            }),
+          );
+        }
         built = buildGeneratedLevel({
           levelNumber: n,
           seed: generated.seed,

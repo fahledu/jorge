@@ -3,12 +3,14 @@ import {
   defeatFinished,
   defeatPose,
   ENEMY_BOX,
+  type EnemyType,
   enemyBox,
   initialPatrol,
   isStomp,
   isStompable,
   patrolAxis,
   patrolRange,
+  patrolSpan,
   scoredAs,
   stepPatrol,
 } from "./enemies.ts";
@@ -210,5 +212,46 @@ describe("spiky", () => {
     ).toEqual(["walker", "flyer", "flyer", null]);
     expect(patrolAxis("flyer-v")).toBe("y");
     expect(patrolAxis("spiky")).toBe("x");
+  });
+});
+
+describe("patrolSpan", () => {
+  const cell = { col: 5, row: 11 };
+
+  it("gives the cells patrolRange turns into pixels", () => {
+    const cases: [EnemyType, number[]][] = [
+      ["walker", terrain(10, ground(span(2, 7)))],
+      ["spiky", terrain(10, ground(span(3, 9)))],
+      ["flyer", terrain(10, ground(span(0, 9)))],
+      ["flyer-v", terrain(10, [[5, 8, GROUND]])],
+    ];
+    for (const [type, map] of cases) {
+      const { first, last } = patrolSpan(type, cell, map, 10);
+      const { width, height } = ENEMY_BOX[type];
+      const half = (type === "flyer-v" ? height : width) / 2;
+      expect(patrolRange(type, cell, map, 10)).toEqual({
+        min: first * 18 + half,
+        max: (last + 1) * 18 - half,
+      });
+    }
+  });
+
+  it("counts the cells of a walker, a flyer and a vertical flyer", () => {
+    expect(patrolSpan("walker", cell, terrain(10, ground(span(2, 7))), 10)).toEqual({
+      first: 2,
+      last: 7,
+    });
+    expect(patrolSpan("flyer", cell, terrain(10, []), 10)).toEqual({ first: 2, last: 8 });
+    expect(patrolSpan("flyer-v", { col: 5, row: 4 }, terrain(10, []), 10)).toEqual({
+      first: 1,
+      last: 7,
+    });
+  });
+
+  it("is one cell for an enemy with no room", () => {
+    expect(patrolSpan("walker", cell, terrain(10, ground([5])), 10)).toEqual({
+      first: 5,
+      last: 5,
+    });
   });
 });

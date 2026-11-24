@@ -8,6 +8,23 @@
 - Revisão: 2026-11-20, caminhos alternativos (tag `alt`, rota alta) e o sorteio do item
   secreto do ADR 0014 no fim da ordem do sorteio.
 - Esclarecimento: 2026-11-21 (plano 1g3), quando sobe o `generatorVersion`.
+- Revisão: 2026-11-23 (plano 1h), a rota alta por trecho (tag `alt`) é substituída pelas
+  rotas contínuas do ADR 0016: muda a ordem do sorteio, e o validador ganha os testes por
+  rota. A tag `alt` sai no 1h; o resto entra no 1h2.
+- Revisão: 2026-11-23 (plano 1h, depois do teste do dono nas fases 2, 10 e 31: a fase 10
+  levou 17 s, com um inimigo só), números da curva, suposição a conferir à mão no 1h4:
+  - trechos do meio: era `3 + floor((n − 1) / 15)` (3 na fase 10, 9 na 100), passa a
+    `8 + floor((n − 1) / 12)` (8 na fase 10, 16 na 100);
+  - densidade de inimigos: era `0,3 + 0,6 × (n − 1) / 99` (0,36 na fase 10), passa a
+    `0,5 + 0,4 × (n − 1) / 99` (0,54 na fase 10, 0,9 na 100);
+  - novo: trecho do meio de dificuldade 1 ou 2 tem pelo menos 2 andadores e um obstáculo
+    que pede pulo (vão ou espinho); antes não havia mínimo (5 dos 6 de dificuldade 1 tinham
+    1 andador).
+  - novo: corações. Antes ficavam ativos todos os dos trechos, e nenhum trecho tinha
+    (só a fase 1 manual); agora todo trecho do meio tem exatamente um spawn `heart`, e o
+    gerador ativa `1 + floor((tier − 1) / 3)` deles (1 nos tiers 1 a 3, 4 no 10), longe do
+    início. Novo passo na ordem do sorteio.
+  Janela, pesos e ausência de alívio não mudam. Muda a saída: `generatorVersion` vai a 3.
 
 ## Contexto
 O ADR 0005 decidiu gerar as 100 fases no build a partir de trechos do Tiled, com semente
@@ -61,17 +78,23 @@ editado: este ADR o substitui por inteiro. O que não está marcado como novo re
   `` `${SEED_BASE}:${n}` ``, com `SEED_BASE = "jorge"`. **PRNG:** mulberry32 sobre essa
   semente, valores em [0, 1). Nada de `Math.random` (ADR 0004).
 - **Ordem do sorteio** (*novo*): uma sequência por fase, consumida nesta ordem: trecho de
-  início, trechos do meio um a um, trecho de chegada, escolha dos inimigos ativos e, por
-  fim, a do item secreto (ADR 0014). Cada
+  início, tipo da rota alternativa e posição do ponto de entrada (ADR 0016), trechos do
+  meio um a um, trecho de chegada, escolha dos inimigos ativos, escolha dos corações
+  ativos e, por fim, a do item secreto (ADR 0014). Cada
   sorteio de trecho consome um valor, mesmo com um candidato só. Os candidatos ficam em
   ordem de nome do arquivo.
 - **Curva:** `tier(n) = ceil(n / 10)` (1 a 10).
   - Trechos do meio com `difficulty` em `[max(1, tier − 2), tier]`. *Novo:* peso 3 para
     `difficulty = tier`, 2 para `tier − 1`, 1 para `tier − 2`; sorteio pela soma
     acumulada dos pesos dos candidatos.
-  - Número de trechos do meio: `3 + floor((n − 1) / 15)` (3 na fase 1, 9 na fase 100),
-    mais o de início e o de chegada.
-  - Densidade de inimigos: `0,3 + 0,6 × (n − 1) / 99`.
+  - Número de trechos do meio: `8 + floor((n − 1) / 12)` (8 nas fases 2 a 12, 16 na fase
+    100), mais o de início e o de chegada. Com a largura média dos trechos (cerca de 25
+    tiles na dificuldade 1 e 42 na 8 a 10) e a corrida de cerca de 6 tiles/s
+    (`physics.ts`), a fase 10 tem cerca de 230 tiles (perto de 40 s só correndo) e a 100
+    cerca de 700. O `targetTimeSeconds` segue a largura (ADR 0014), sem mudança.
+  - Densidade de inimigos: `0,5 + 0,4 × (n − 1) / 99`.
+  - Trecho do meio de dificuldade 1 ou 2: pelo menos 2 spawns de andador e um obstáculo
+    que pede pulo (vão ou espinho) na rota; conferido pelo teste da biblioteca.
   - Andador liberado desde o tier 1, voador desde o 3 (espinhoso e voador vertical:
     ADR 0014).
   - *Muda o 0005:* dentro do bloco a dificuldade sobe pela densidade (contínua) e pelo
@@ -92,7 +115,13 @@ editado: este ADR o substitui por inteiro. O que não está marcado como novo re
   vazio dos dois lados → sozinho; só à esquerda → borda esquerda; só à direita → borda
   direita; nenhum → meio. Tile de fora das famílias fica como está.
 - **Spawns** (*novo no detalhe*): spawn com `minTier` acima do tier fica desligado;
-  voador antes do tier 3 também. Moedas, corações e molas restantes ficam todos ativos.
+  voador antes do tier 3 também. Moedas e molas restantes ficam todas ativas.
+- **Corações** (*novo*, revisão de 2026-11-23): todo trecho do meio tem exatamente um
+  spawn `heart`; trecho de início ou de chegada não tem nenhum (fora disso, o build falha
+  com o arquivo). Candidatos: os corações dos trechos do meio da posição 3 em diante (os
+  2 primeiros ficam desligados), na ordem da fase. Ficam ativos `1 + floor((tier − 1) / 3)`,
+  escolhidos por Fisher–Yates parcial com o PRNG, um por trecho. Com 8 trechos do meio ou
+  mais sempre há candidatos bastantes. O efeito do coração é do ADR 0014.
   Dos inimigos restantes da fase (E), ficam ativos `round(densidade × E)` (meio para
   cima), escolhidos por Fisher–Yates parcial com o PRNG sobre a lista na ordem da fase.
 - `generatorVersion` começa em 1 e sobe a cada mudança que altere a saída; o save não
@@ -124,27 +153,20 @@ editado: este ADR o substitui por inteiro. O que não está marcado como novo re
   posição em pé na coluna do `flag`, na linha dele ou uma acima.
 - Inimigos ignorados (podem ser pisados ou evitados); molas ignoradas (a bandeira tem de
   ser alcançável só com o pulo).
+- Fase gerada passa também pelos testes por rota do ADR 0016; plataformas e espinho
+  periódico seguem o modelo do ADR 0017.
 
-### Caminhos alternativos (rota alta)
-Pedido do usuário: fases com escolha entre um caminho fácil e um difícil que paga mais.
-- **Tag `alt`:** marca trecho do meio com rota alta (trecho `start` ou `finish` com `alt`
-  falha o build).
-- **Rota alta** (conferida na prévia em PNG e na revisão do trecho): da entrada à saída do
-  trecho há duas rotas. A baixa, pelo chão, é a mais fácil e leva sozinha à saída. A alta
-  passa ao menos 3 linhas acima da baixa por pelo menos um terço da largura do trecho, tem
-  ao menos um perigo que a baixa não tem (vão, espinho ou inimigo) e pelo menos o dobro de
-  moedas da baixa, com no mínimo 3. Cair da alta não prende o jogador (volta à baixa ou é
-  morte por queda).
-- **Composição da biblioteca:** em cada dificuldade de 1 a 10, pelo menos `ceil(n / 3)`
-  dos `n` trechos do meio têm `alt`. O build confere e falha com a dificuldade.
-- O item secreto do ADR 0014, quando o trecho tem um, fica na rota alta.
-- O validador não muda: basta alcançar a bandeira por qualquer rota.
+### Rotas alternativas
+Rotas alternativas contínuas (tipos, zona, trechos, sorteio, composição e testes por
+rota): ADR 0016. A tag `alt` (rota alta dentro de um trecho) não existe mais: tag fora de
+`start`, `finish` e as do ADR 0016 faz o build falhar.
 
 ## Casos-limite
 - Rodar `levels:build` duas vezes → arquivos idênticos byte a byte, mesmos `contentHash`.
 - Trocar um tile (ou um spawn) de um trecho → só mudam as fases cujo `chunks` o contém.
-- Fase 1 → tutorial manual; fase 10 → tier 1, 3 trechos do meio; fase 11 → tier 2;
-  fase 100 → tier 10, 9 trechos do meio, densidade 0,9.
+- Fase 1 → tutorial manual; fase 10 → tier 1, 8 trechos do meio; fase 12 → 8; fase 13
+  → 9; fase 11 → tier 2; fase 100 → tier 10, 16 trechos do meio, densidade 0,9.
+- Fase 10 com 16 andadores elegíveis (densidade 0,536…) → 9 ativos.
 - Vão de 4 tiles entre dois chãos na mesma altura → rejeita; vão de 3 → aceita.
 - Degrau de 3 para cima → aceita; de 4 → rejeita. Degrau de 3 com vão de 3 → aceita.
 - Chão na linha 12 (pés na 11), vão de 3 com teto sólido na linha 6 → rejeita; teto na
@@ -160,14 +182,19 @@ Pedido do usuário: fases com escolha entre um caminho fácil e um difícil que 
 - `exitRow` 12 seguido de `entryRow` 9 → recusado; `entryRow` 10 ou 14 → aceito.
 - Trecho com as tags `start` e `finish` → build falha. Biblioteca sem trecho `finish` →
   build falha na fase 2.
-- Fase 2 com 5 andadores elegíveis (densidade 0,306…) → 2 ativos; fase 100 com 10 → 9.
+- Fase 2 com 5 andadores elegíveis (densidade 0,504…) → 3 ativos; fase 100 com 10 → 9.
+- Trecho do meio de dificuldade 1 com 1 andador, ou sem vão nem espinho → o teste da
+  biblioteca falha com o arquivo.
+- Fase 10 (tier 1, 8 trechos do meio) → 1 coração ativo, entre os trechos 3 a 8; fase 31
+  (tier 4) → 2; fase 100 → 4, em trechos distintos. Nenhum coração nos 2 primeiros trechos
+  do meio.
+- Trecho do meio sem `heart`, ou com 2 → build falha com o arquivo; `heart` no trecho de
+  início → build falha.
 - Voador na fase 20 (tier 2) → desligado; na 21 → elegível. Moeda com `minTier` 4 na
   fase 30 → desligada; na 31 → ativa.
 - Fase manual `levels/manual/007.tmj` com bandeira inalcançável → build falha.
 - Arquivo de fase gerada editado à mão (um byte) → `levels:check` falha nomeando o arquivo.
-- Dificuldade 4 com 3 trechos do meio, nenhum `alt` → build falha; com 1 → aceito.
-- Dificuldade 7 com 4 trechos → precisa de 2 `alt`.
-- Trecho com as tags `start` e `alt` → build falha.
+- Trecho com a tag `alt` (ou `Alt`) → build falha (tag desconhecida).
 
 ## Descartado
 - **Gerar em tempo de execução com semente fixa:** a fase muda sem aparecer no diff; o
@@ -184,5 +211,5 @@ Pedido do usuário: fases com escolha entre um caminho fácil e um difícil que 
 - **Sortear de novo a fase que falha no validador:** esconderia um trecho ruim.
 - **Mola como salto no validador:** cada trecho teria de garantir o pouso; fica fora até
   um trecho do 1h precisar.
-- **Validador por rota** (conferir que a baixa sozinha chega): o validador não sabe qual
-  célula é de qual rota; a prévia e a revisão cobrem.
+- **Rota alta dentro de um trecho** (tag `alt`, revisão de 2026-11-20): curta, sempre
+  igual, e o validador aceitava a rota baixa bloqueada; substituída pelo ADR 0016.

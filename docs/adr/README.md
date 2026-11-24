@@ -72,6 +72,8 @@ Alternativas consideradas e por que não.
 | [0013](0013-fases-gerador-curva-e-validador.md) | Fases: gerador, curva e validador (substitui o 0005) | Aceito |
 | [0014](0014-mortes-vidas-e-item-secreto.md) | Modos livre e desafio, vidas e item secreto (substitui o 0006) | Aceito |
 | [0015](0015-temas-visuais-por-bloco-de-fases.md) | Temas visuais por bloco de fases | Aceito |
+| [0016](0016-rotas-alternativas-continuas.md) | Rotas alternativas contínuas | Aceito |
+| [0017](0017-plataformas-que-se-mexem.md) | Plataformas que se mexem | Aceito |
 
 ## Decisões ainda sem ADR
 

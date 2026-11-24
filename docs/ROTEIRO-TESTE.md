@@ -68,6 +68,19 @@ Para cada fase **1, 10, 50 e 100**, no notebook (teclado) e no celular (toque):
 - **Fps:** com o contador, fique 30 s numa parte movimentada da fase e anote a média.
   Meta: 60. Mínimo aceitável: 55 de média. Abaixo disso, o item não fecha.
 
+## Trechos com rota única (item 1h)
+
+No notebook com teclado, pelo `pnpm dev` com `?fase=N`: fases **2, 10 e 31**, só pelo chão,
+até a bandeira. Anote se concluiu, quantas tentativas e:
+
+- se alguma plataforma bate na cabeça de quem anda por baixo ou bloqueia a passagem;
+- se a fase pareceu repetida de outra já jogada (2 e 10 em especial);
+- qualquer trecho injusto: inimigo no pouso de um salto, salto que parece impossível,
+  espinho invisível, com a fase e o que havia ali (`pnpm levels:preview
+  levels/generated/NNN.json` ajuda a achar a coluna).
+
+O ajuste da curva, com a ficha por fase e a nota de 1 a 5, fica no item 1h4.
+
 ## Registro
 
 | Data | Item | Aparelho e navegador | Fase | Concluiu? | Fps médio (30 s) | Observações |

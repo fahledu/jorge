@@ -15,14 +15,19 @@ export function tierOf(levelNumber: number): number {
   return Math.ceil(levelNumber / LEVELS_PER_TIER);
 }
 
-/** Middle chunks of a level, between the start and the finish: 3 on level 1, 9 on 100. */
+/** Middle chunks of a level, between the start and the finish: 8 up to level 12, 16 on 100. */
 export function middleChunkCount(levelNumber: number): number {
-  return 3 + Math.floor((levelNumber - 1) / 15);
+  return 8 + Math.floor((levelNumber - 1) / 12);
 }
 
-/** Share of the eligible enemies that stay active: 0.3 on level 1, 0.9 on level 100. */
+/** Share of the eligible enemies that stay active: 0.5 on level 1, 0.9 on level 100. */
 export function enemyDensity(levelNumber: number): number {
-  return 0.3 + (0.6 * (levelNumber - 1)) / (LEVEL_COUNT - 1);
+  return 0.5 + (0.4 * (levelNumber - 1)) / (LEVEL_COUNT - 1);
+}
+
+/** Hearts kept active in a level: 1 in tiers 1 to 3, 4 in tier 10 (ADR 0013). */
+export function activeHeartCount(tier: number): number {
+  return 1 + Math.floor((tier - 1) / 3);
 }
 
 /** Difficulties a tier draws its middle chunks from, inclusive. */

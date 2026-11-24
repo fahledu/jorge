@@ -1,4 +1,12 @@
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -255,15 +263,10 @@ describe("buildLevels", { timeout: 30_000 }, () => {
     const hash = (n: number): string =>
       level(n).properties.find((p: { name: string }) => p.name === "contentHash").value;
 
-    it("keeps the levels of the base-pack themes as they were before 1g3", () => {
-      expect([1, 20, 31, 50, 71, 80].map(hash)).toEqual([
-        "75fcce77239d9109",
-        "372d466f04f6615e",
-        "379872a931eb7fea",
-        "846464b118f5d4ea",
-        "6d3a464c7dee00ad",
-        "a79f00fcba84fb19",
-      ]);
+    // Only the manual level is fixed here: the generated ones change with the library; the
+    // played levels (10, 50, 100) are fixed after the last curve round (plan 1h, decision 6).
+    it("keeps level 1 as it was before 1g3", () => {
+      expect(hash(1)).toBe("75fcce77239d9109");
       expect(level(31).tilesets).toHaveLength(1);
     });
 
@@ -316,6 +319,72 @@ describe("buildLevels", { timeout: 30_000 }, () => {
       const file = JSON.parse(output(manual, "021.json"));
       expect(file.tilesets.map((t: { firstgid: number }) => t.firstgid)).toEqual([1, 181]);
       expect((file.layers[0].data as number[]).some((g) => g >= 181)).toBe(true);
+    });
+  });
+  describe("enemy on the arc of a gap (ADR 0012)", () => {
+    type Json = ReturnType<typeof JSON.parse>;
+    /** A chunk from the real start chunk: `ground(col)` is the first solid row of a column. */
+    function writeChunk(
+      root: string,
+      name: string,
+      tags: string,
+      ground: (col: number) => number | null,
+      flyer?: { col: number; row: number },
+    ): void {
+      const json: Json = JSON.parse(
+        readFileSync(path.join(repo, "levels/chunks/start.tmj"), "utf8"),
+      );
+      const terrain: number[] = [];
+      for (let row = 0; row < 15; row += 1) {
+        for (let col = 0; col < 16; col += 1) {
+          const top = ground(col);
+          terrain.push(top === null || row < top ? 0 : row === top ? 23 : 123);
+        }
+      }
+      json.layers[0].data = terrain;
+      const point = (id: number, type: string, col: number, row: number) => ({
+        height: 0,
+        id,
+        name: "",
+        point: true,
+        rotation: 0,
+        type,
+        visible: true,
+        width: 0,
+        x: col * 18 + 9,
+        y: row * 18 + 9,
+      });
+      // Every middle chunk has one heart (ADR 0013).
+      json.layers[2].objects = [
+        ...(flyer ? [point(1, "flyer", flyer.col, flyer.row)] : []),
+        ...(tags === "" ? [point(2, "heart", 2, 11)] : []),
+      ];
+      json.nextobjectid = 3;
+      json.properties = json.properties.map((p: { name: string }) =>
+        p.name === "tags" ? { ...p, value: tags } : p,
+      );
+      writeFileSync(path.join(root, "levels/chunks", `${name}.tmj`), JSON.stringify(json));
+    }
+
+    it("fails a flyer whose trail reaches a gap that only exists where two chunks join", () => {
+      const root = makeRoot({ "001.tmj": realSource() });
+      for (const name of readdirSync(path.join(root, "levels/chunks"))) {
+        if (name !== "start.tmj" && name !== "finish.tmj")
+          rmSync(path.join(root, "levels/chunks", name));
+      }
+      // Alone: a gap at the right edge under a high ground, and a gap at the left edge with a
+      // flyer 1 row above its arc. Joined, the arc of the single 3-wide gap starts at row 0.
+      const stairs = (col: number) => (col >= 14 ? null : col < 6 ? 12 : col < 9 ? 9 : 6);
+      writeChunk(root, "a-stairs", "", stairs);
+      writeChunk(root, "b-flyer", "", (col) => (col === 0 ? null : 12), { col: 3, row: 5 });
+      const errors = buildLevels({ root }).errors;
+      // With 8 middle chunks a level holds several of the flyer; each active one is reported.
+      expect(errors.length).toBeGreaterThanOrEqual(1);
+      for (const error of errors) {
+        expect(error).toMatch(
+          /^level \d+ \(chunks .*\): spawn \d+ has its trail over the arc of a gap \(column \d+, chunk b-flyer\)/,
+        );
+      }
     });
   });
 });

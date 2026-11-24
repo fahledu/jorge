@@ -152,21 +152,51 @@ que terminou").
   `61`, `81` e `91` mostram fazenda, fábrica, templo, doces e castelo, legíveis; as
   fases 1–20, 31–50 e 71–80 não mudam; o teste de hashes cobre os arquivos novos.
 
-### 1h. Biblioteca de trechos e ajuste da curva
-- **Escopo:** pelo menos 30 trechos escritos por um agente no formato do Tiled, 3 ou
-  mais por dificuldade de 1 a 10, na paleta base (o terreno de cada fase vem do tema,
-  ADR 0015), com spawns de todos os inimigos e um item secreto em lugar difícil em boa
-  parte deles; caminhos alternativos: tag `alt` e pelo menos 1 trecho em cada 3, por
-  dificuldade, com rota alta mais difícil e com mais moedas, onde fica o item secreto
-  (adição do ADR 0013); conferência no build de nenhum inimigo no arco de um salto
-  obrigatório, pendente da rodada à mão do 1g (adição do ADR 0012); os 10 trechos
-  provisórios saem ou são refeitos; ajuste dos números da curva pelo teste à mão (mudança
-  de número vai para o ADR 0013).
-- **ADRs:** 0013, 0014, 0015, 0008, 0012.
-- **Depende de:** 1g2; adições dos ADRs 0012 e 0013 aceitas.
+### 1h. Biblioteca de trechos
+- **Escopo:** trechos escritos por um agente pelo conversor ASCII (ADR 0012), na paleta
+  base, 3 ou mais por dificuldade de 1 a 10 (6 na 1, 4 na 2) e 3 de início, com spawns de
+  todos os inimigos e item secreto em lugar difícil em boa parte; rota única sempre
+  transitável (a rota alta por trecho e a tag `alt` saem, revisão do ADR 0013 de
+  2026-11-23); conferência no build de nenhum inimigo no arco de um salto obrigatório
+  (ADR 0012); os 10 trechos provisórios revistos ou refeitos.
+- **ADRs:** 0012, 0013, 0014, 0015, 0008.
+- **Depende de:** 1g3.
+- **Pronto quando:** os casos-limite do arco passam (unidade); as 100 fases regeneradas
+  passam no `levels:check` e a 001 fica igual; o dono joga as fases 2, 10 e 31 pelo chão
+  até a bandeira e as acha diferentes entre si.
+
+### 1h2. Rotas alternativas contínuas
+- **Escopo:** pedido na rodada à mão do 1h. Rota alternativa opcional em toda fase gerada,
+  alta ou túnel, do ponto de entrada até a bandeira: camada `routes` (ADR 0012), trechos
+  `route-entry`, `route` e de chegada por tipo, sorteio do tipo e da entrada, composição da
+  biblioteca, validador por rota, recompensa e perigo variáveis conferidos sobre as fases
+  geradas (ADR 0016); item secreto na rota alternativa (ADR 0014); `generatorVersion` 3.
+- **ADRs:** 0016, 0013, 0012, 0014.
+- **Depende de:** 1h.
+- **Pronto quando:** os casos-limite do ADR 0016 passam (unidade); as 100 fases passam no
+  `levels:check` e no E2E; o dono joga uma fase com rota alta e uma com túnel pelas duas
+  rotas até a bandeira.
+
+### 1h3. Plataformas móveis e que caem, espinho que sobe e desce
+- **Escopo:** pedido na rodada à mão do 1h. Plataforma móvel, plataforma que cai e espinho
+  periódico no `domain`, em passo fixo e sem Arcade; spawns `mover`, `faller` e
+  `spike-timed` (ADR 0012); validador com plataformas e espinho periódico; sprites do pack
+  base aprovados na folha numerada; trechos que os usam, na rota principal e nas
+  alternativas; números e sprites gravados no ADR 0017.
+- **ADRs:** 0017, 0016, 0013, 0012, 0014, 0015, 0008, 0009.
+- **Depende de:** 1h2.
+- **Pronto quando:** os casos-limite do ADR 0017 passam (unidade); E2E sobe numa
+  plataforma móvel e atravessa um vão maior que o pulo; o dono joga uma fase com os três
+  elementos até a bandeira.
+
+### 1h4. Ajuste da curva
+- **Escopo:** as rodadas à mão sobre o conteúdo final (rodada de diagnóstico com ficha, e
+  rodada final), números da curva e faixas de recompensa e perigo ajustados (mudança vai
+  para os ADRs 0013, 0014 ou 0016), hashes das fases 1, 10, 50 e 100 fixados em teste.
+- **ADRs:** 0013, 0014, 0016.
+- **Depende de:** 1h3.
 - **Pronto quando:** fases 1, 10, 50 e 100 jogadas à mão até a bandeira pelo roteiro,
-  tentando a rota alta onde houver; as 100 fases regeneradas passam no `levels:check`;
-  os casos-limite das duas adições passam (unidade).
+  pelas duas rotas onde houver; as 100 fases regeneradas passam no `levels:check`.
 
 ### 1i. Save, progresso e recordes
 - **Escopo:** `storage` com o formato, schema, migração, mescla e tratamento de save
@@ -243,7 +273,7 @@ que terminou").
   exatamente um `Strict-Transport-Security` com o valor do ADR 0011; atalho `jorge-dc`
   (nunca `dc`) no `docs/OPERACAO.md`.
 - **ADRs:** 0011.
-- **Depende de:** 1k, 1g3; nota de handoff aceita na plataforma.
+- **Depende de:** 1k, 1h4; nota de handoff aceita na plataforma.
 - **Pronto quando:** deploy de um SHA feito pelo workflow e voltado para o SHA anterior
   pelo procedimento do `docs/OPERACAO.md`; headers e CSP conferidos no domínio; o
   critério "MVP entregue quando" cumprido.
@@ -291,7 +321,7 @@ sai desta lista, e o descartado também.
 - Fases especiais e chefes a cada 10 fases, feitas à mão (fora do MVP)
 - Mais inimigos: bola de espinhos, saltador, andador grande de 2 pisões (desenhos sem uso na folha de personagens), atiradores (fora do MVP)
 - Chaves e portas, blocos "?" com itens e poderes (fora do MVP)
-- Água nadável, escadas e plataformas móveis (fora do MVP)
+- Água nadável e escadas (fora do MVP)
 - Checkpoint no meio da fase (fora do MVP)
 - Sons e música, com pack CC0 (fora do MVP)
 - Controle (gamepad) (fora do MVP)
@@ -312,6 +342,7 @@ sai desta lista, e o descartado também.
 - Fases além das 100, geradas sem fim (fora de escopo do plano 1g)
 - Apresentar o espinhoso e o voador vertical ao jogador antes do primeiro encontro (fora de escopo do plano 1g2)
 - Cenário grande das expansões (estufa, canos, máquinas, mesa de doces) como fundo ou objeto das fases dos temas (fora de escopo do plano 1g3)
+- Plataforma móvel vertical e outros tipos de rota alternativa além de alta e túnel (fora de escopo do plano 1h)
 - Ranking global top 100 do desafio no servidor, com pódio dos 3 melhores: exige
   pontuação conferível (nota do ADR 0014), moderação de apelido e LGPD, `connect-src` na
   CSP (ADR 0011) e integração com a plataforma fahledu; detalhe na Fase 2 (fora do MVP)

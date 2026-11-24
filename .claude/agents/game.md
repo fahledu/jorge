@@ -35,6 +35,12 @@ Aceito; ADR "Substituído por NNNN" não vale; leia o NNNN.
   domínio.
 - Mudou física, gerador ou trecho: rode `levels:build` e `levels:check`; as fases
   geradas vão no mesmo commit (ADR 0013).
+- Trecho novo ou editado sai do conversor (ADR 0012): `pnpm levels:ascii <trecho.tmj>`
+  regera o desenho em `.preview/` antes de editar, `pnpm levels:draw <arquivo.txt>` grava o
+  `.tmj`; confira pela prévia em PNG (`pnpm levels:preview`).
+- Rota alternativa (alta ou túnel) contínua até a bandeira, com a principal sempre
+  transitável sozinha (ADR 0016); plataformas que se mexem e espinho periódico em passo
+  fixo no `domain`, sem Arcade (ADR 0017).
 - Teclado e toque alimentam o mesmo estado de comandos; a cena não sabe a origem.
 - Menus em HTML sobre o canvas: rótulos, navegação por teclado, foco visível, contraste
   AA; cor nunca é a única informação (ADR 0009).

@@ -106,6 +106,18 @@
           "name": "",
           "point": true,
           "rotation": 0,
+          "type": "heart",
+          "visible": true,
+          "width": 0,
+          "x": 189,
+          "y": 207
+        },
+        {
+          "height": 0,
+          "id": 5,
+          "name": "",
+          "point": true,
+          "rotation": 0,
           "type": "walker",
           "visible": true,
           "width": 0,
@@ -121,7 +133,7 @@
     }
   ],
   "nextlayerid": 4,
-  "nextobjectid": 5,
+  "nextobjectid": 6,
   "orientation": "orthogonal",
   "properties": [
     {

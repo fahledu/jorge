@@ -93,6 +93,31 @@ export function patrolRange(
   width: number,
 ): PatrolRange {
   const vertical = type === "flyer-v";
+  const { first, last } = patrolSpan(type, cell, terrain, width);
+  // A vertical flyer with no room to go up or down stays at the centre of its cell.
+  if (vertical && first === last) {
+    const centre = (first + 0.5) * TILE_SIZE;
+    return { min: centre, max: centre };
+  }
+  const { width: boxWidth, height } = ENEMY_BOX[type];
+  const half = (vertical ? height : boxWidth) / 2;
+  return { min: first * TILE_SIZE + half, max: (last + 1) * TILE_SIZE - half };
+}
+
+/** First and last cell of a patrol along the axis of the type (columns, or rows if vertical). */
+export interface PatrolSpan {
+  first: number;
+  last: number;
+}
+
+/** The cells `patrolRange` turns into pixels: the trail of an enemy spawned in `cell`. */
+export function patrolSpan(
+  type: EnemyType,
+  cell: { col: number; row: number },
+  terrain: readonly number[],
+  width: number,
+): PatrolSpan {
+  const vertical = type === "flyer-v";
   const free = (index: number): boolean => {
     if (vertical) {
       if (index < 0 || index >= MAP_HEIGHT) return false;
@@ -108,14 +133,7 @@ export function patrolRange(
   while (origin - first < limit && free(first - 1)) first -= 1;
   let last = origin;
   while (last - origin < limit && free(last + 1)) last += 1;
-  // A vertical flyer with no room to go up or down stays at the centre of its cell.
-  if (vertical && first === last) {
-    const centre = (first + 0.5) * TILE_SIZE;
-    return { min: centre, max: centre };
-  }
-  const { width: boxWidth, height } = ENEMY_BOX[type];
-  const half = (vertical ? height : boxWidth) / 2;
-  return { min: first * TILE_SIZE + half, max: (last + 1) * TILE_SIZE - half };
+  return { first, last };
 }
 
 /** Every type starts going left, or up, towards the player coming in (plan 1e, decision 1). */

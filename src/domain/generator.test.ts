@@ -44,9 +44,9 @@ describe("generateLevel", () => {
     expect(level.tier).toBe(5);
   });
 
-  it("has 3 middle chunks on level 10 and 9 on level 100", () => {
-    expect(middles(ok(generateLevel(10, fullLibrary())))).toHaveLength(3);
-    expect(middles(ok(generateLevel(100, fullLibrary())))).toHaveLength(9);
+  it("has 8 middle chunks on level 10 and 16 on level 100", () => {
+    expect(middles(ok(generateLevel(10, fullLibrary())))).toHaveLength(8);
+    expect(middles(ok(generateLevel(100, fullLibrary())))).toHaveLength(16);
   });
 
   it("never puts the same chunk twice in a row and stays in the difficulty range, on 100 levels", () => {
@@ -133,14 +133,21 @@ describe("generateLevel", () => {
     });
   });
 
-  it("keeps round(density × enemies) enemies: 2 of 5 on level 2, 9 of 10 on level 100", () => {
+  it("keeps round(density × enemies) enemies: 3 of 5 on level 2, 9 of 10 on levels 10 and 100", () => {
     const five = [2, 4, 6, 8, 10].map((col) => ({ type: "walker" as const, col }));
-    expect(count(ok(generateLevel(2, withStartSpawns(five))), "walker")).toBe(2);
+    expect(count(ok(generateLevel(2, withStartSpawns(five))), "walker")).toBe(3);
     const ten = [2, 4, 6, 8, 10, 12, 14, 18, 20, 22].map((col) => ({
       type: "walker" as const,
       col,
     }));
     expect(count(ok(generateLevel(100, withStartSpawns(ten))), "walker")).toBe(9);
+    // Level 10: density 0.536, 16 walkers eligible.
+    const sixteen = Array.from({ length: 16 }, (_, i) => ({ type: "walker" as const, col: i }));
+    const library = [
+      makeChunk("start", { tags: ["start"], width: 32, spawns: sixteen }),
+      ...fullLibrary().filter((c) => c.name !== "start"),
+    ];
+    expect(count(ok(generateLevel(10, library)), "walker")).toBe(9);
   });
 
   it("turns flyers on from tier 3: off on level 20, eligible on 21", () => {
@@ -166,6 +173,7 @@ describe("generateLevel", () => {
       makeChunk("b", { spawns: [{ type: "heart", col: 5 }] }),
     ];
     const level = ok(generateLevel(2, library));
+    expect(level.map.spawns.length).toBeGreaterThan(3);
     expect(level.map.spawns.map((s) => s.id)).toEqual(
       level.map.spawns.map((_, index) => index + 1),
     );
@@ -245,7 +253,7 @@ describe("new enemies, secret item and theme (plan 1g2)", () => {
 
   it("counts the new enemies in the density", () => {
     const library = dense(["walker", "walker", "walker", "walker", "walker"]);
-    expect(count(ok(generateLevel(2, library)), "walker")).toBe(2);
+    expect(count(ok(generateLevel(2, library)), "walker")).toBe(3);
     const mixed = dense(["walker", "walker", "spiky", "spiky", "flyer-v"]);
     const made = ok(generateLevel(100, mixed));
     const enemies = ["walker", "spiky", "flyer-v"].reduce(
@@ -336,5 +344,85 @@ describe("new enemies, secret item and theme (plan 1g2)", () => {
   it("fails with a theme that has no table", () => {
     const made = generateLevel(35, fullLibrary(), {});
     expect(made.ok).toBe(false);
+  });
+});
+
+describe("hearts (ADR 0013, plan 1h)", () => {
+  const heartsOf = (level: ReturnType<typeof ok>) =>
+    level.map.spawns.filter((s) => s.type === "heart");
+  /** Index of the chunk (start = 0) that holds a column of the joined level. */
+  const chunkIndexAt = (level: ReturnType<typeof ok>, col: number): number => {
+    let offset = 0;
+    for (let i = 0; i < level.chunks.length; i += 1) {
+      offset += 16; // every fixture chunk is 16 columns wide
+      if (col < offset) return i;
+    }
+    return -1;
+  };
+
+  it("keeps 1 heart on level 10, 2 on level 31 and 4 on level 100, in distinct chunks", () => {
+    for (const [n, expected] of [
+      [2, 1],
+      [10, 1],
+      [31, 2],
+      [100, 4],
+    ] as const) {
+      const level = ok(generateLevel(n, fullLibrary()));
+      const hearts = heartsOf(level);
+      expect(hearts, `level ${n}`).toHaveLength(expected);
+      const chunkIndexes = hearts.map((h) => chunkIndexAt(level, h.col));
+      expect(new Set(chunkIndexes).size).toBe(expected);
+    }
+  });
+
+  it("never keeps a heart in the first two middle chunks, on 100 levels", () => {
+    for (let n = 1; n <= 100; n += 1) {
+      const level = ok(generateLevel(n, fullLibrary()));
+      for (const heart of heartsOf(level)) {
+        expect(chunkIndexAt(level, heart.col), `level ${n}`).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+
+  it("draws the hearts with the level's own sequence, the same in two generations", () => {
+    expect(heartsOf(ok(generateLevel(77, fullLibrary())))).toEqual(
+      heartsOf(ok(generateLevel(77, fullLibrary()))),
+    );
+  });
+
+  it("fails on a middle chunk without a heart or with two, naming the file", () => {
+    const none = [...fullLibrary(), makeChunk("bare", { hearts: false })];
+    expect(generateLevel(2, none)).toEqual({
+      ok: false,
+      error: "chunk bare has 0 hearts; a middle chunk has 1",
+    });
+    const two = [
+      ...fullLibrary(),
+      makeChunk("pair", {
+        spawns: [
+          { type: "heart", col: 3 },
+          { type: "heart", col: 9 },
+        ],
+      }),
+    ];
+    expect(generateLevel(2, two)).toEqual({
+      ok: false,
+      error: "chunk pair has 2 hearts; a middle chunk has 1",
+    });
+  });
+
+  it("fails on a start or finish chunk with a heart", () => {
+    const start = makeChunk("start", { tags: ["start"], spawns: [{ type: "heart", col: 5 }] });
+    const library = [start, ...fullLibrary().filter((c) => c.name !== "start")];
+    expect(generateLevel(2, library)).toEqual({
+      ok: false,
+      error: "chunk start is a start or finish chunk and has a heart",
+    });
+    const finish = makeChunk("finish", { tags: ["finish"], spawns: [{ type: "heart", col: 5 }] });
+    const other = [finish, ...fullLibrary().filter((c) => c.name !== "finish")];
+    expect(generateLevel(2, other)).toMatchObject({
+      ok: false,
+      error: /finish chunk and has a heart/,
+    });
   });
 });

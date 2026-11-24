@@ -77,7 +77,7 @@ describe("parseTmj: valid maps", () => {
           properties: [{ name: "minTier", type: "int", value: 3 }],
         },
       ],
-      properties: chunkProps(4, [{ name: "tags", type: "string", value: "start, easy" }]),
+      properties: chunkProps(4, [{ name: "tags", type: "string", value: "start" }]),
     });
     const result = parse(map, "chunk");
     expect(result.ok).toBe(true);
@@ -86,7 +86,7 @@ describe("parseTmj: valid maps", () => {
       difficulty: 4,
       entryRow: 12,
       exitRow: 12,
-      tags: ["start", "easy"],
+      tags: ["start"],
     });
     expect(result.map.spawns[1]?.minTier).toBe(3);
   });
@@ -408,5 +408,18 @@ describe("formatTmjError", () => {
       formatTmjError({ file: "a.tmj", layer: "terrain", col: 5, row: 3, message: "bad" }),
     ).toBe("a.tmj [terrain] (col 5, row 3): bad");
     expect(formatTmjError({ file: "a.tmj", message: "bad" })).toBe("a.tmj: bad");
+  });
+});
+
+describe("parseTmj: tags", () => {
+  const tagged = (tags: string, spawns = chunkSpawns) =>
+    makeMap(16, {
+      spawns,
+      properties: chunkProps(2, [{ name: "tags", type: "string", value: tags }]),
+    });
+
+  it("rejects a tag that is not start or finish, alt included", () => {
+    expect(messages(tagged("Alt"), "chunk")).toMatch(/unknown tag "Alt"/);
+    expect(messages(tagged("alt"), "chunk")).toMatch(/unknown tag "alt"/);
   });
 });

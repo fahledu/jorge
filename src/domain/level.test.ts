@@ -273,7 +273,7 @@ describe("buildGeneratedLevel", () => {
     expect(level.properties).toEqual([
       { name: "chunks", type: "string", value: "start,meadow,finish" },
       { name: "contentHash", type: "string", value: generated().contentHash },
-      { name: "generatorVersion", type: "int", value: 2 },
+      { name: "generatorVersion", type: "int", value: 3 },
       { name: "levelNumber", type: "int", value: 37 },
       { name: "seed", type: "int", value: 123 },
       { name: "targetTimeSeconds", type: "int", value: 10 },

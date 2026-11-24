@@ -6,6 +6,8 @@
   tema). Editado direto, sem ADR novo: nenhum código implementava a versão anterior.
 - Revisado: 2026-11-21 (item 1g3: templo e castelo com o material do blocks, mármore e
   rocha; sai o empréstimo provisório de tema). Sem regra nova.
+- Revisado: 2026-11-23 (plano 1h), plataformas e espinho periódico do ADR 0017 na lista de
+  sprites iguais em todos os temas.
 
 ## Contexto
 Jogando as fases do 1g, o usuário achou que todas têm a mesma cara: mesmo fundo, mesmo
@@ -43,8 +45,9 @@ personagem; o pack base tem 4 faixas de fundo (2 claras, laranja, verde).
   equivalente sai). O validador roda depois da troca. A mudança sobe o
   `generatorVersion`. O build aplica a mesma troca às fases manuais, pelo tier delas.
 - **Só terreno e decoração mudam com o tema.** Tiles com papel no jogo (espinho, mola,
-  moeda, coração, bandeira, item secreto) têm o mesmo sprite em todos os temas, para o
-  jogador reconhecer o perigo e o que se pega.
+  moeda, coração, bandeira, item secreto, e as plataformas móvel e que cai e o espinho que
+  sobe e desce do ADR 0017) têm o mesmo sprite em todos os temas, para o jogador
+  reconhecer o perigo, o que se pega e onde se pisa.
 - **Fundo:** sempre uma das 4 faixas da folha de fundos do pack base, sobre um céu de
   cor lisa. Cada tema define a faixa, a cor do céu e, se preciso, um tom (tint) sobre a
   faixa. Esses valores são visuais, não regra do jogo: moram numa tabela única do `game`

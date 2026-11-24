@@ -31,7 +31,8 @@ beforeAll(() => {
 
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
-describe("checkLevels", () => {
+// Each checkLevels call regenerates the 100 levels; under coverage that passes 5 s.
+describe("checkLevels", { timeout: 30_000 }, () => {
   it("passes on the built levels", () => {
     expect(checkLevels(root)).toEqual([]);
   });

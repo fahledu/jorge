@@ -1,8 +1,9 @@
 // Level generator of ADR 0013: draws a start chunk, the middle chunks and a finish chunk
 // with the level's own sequence, joins them side by side, redraws the edges at the joins
 // swaps the tiles for the tier's theme and turns spawns on or off by tier, enemy density and
-// the draw of the secret item. Pure: the scripts read the files.
+// the draws of the hearts and of the secret item. Pure: the scripts read the files.
 import {
+  activeHeartCount,
   chunkWeight,
   difficultyWindow,
   enemyDensity,
@@ -63,6 +64,13 @@ export function generateLevel(
     const isFinish = tags.includes("finish");
     if (isStart && isFinish) {
       return { ok: false, error: `chunk ${name} has both the "start" and "finish" tags` };
+    }
+    const hearts = map.spawns.filter((s) => s.type === "heart").length;
+    if ((isStart || isFinish) && hearts > 0) {
+      return { ok: false, error: `chunk ${name} is a start or finish chunk and has a heart` };
+    }
+    if (!isStart && !isFinish && hearts !== 1) {
+      return { ok: false, error: `chunk ${name} has ${hearts} hearts; a middle chunk has 1` };
     }
     if (isStart) starts.push(candidate);
     else if (isFinish) finishes.push(candidate);
@@ -172,6 +180,9 @@ function join(maps: readonly TmjMap[]): TmjMap {
   return { kind: "generated", width, height: MAP_HEIGHT, terrain, decor, spawns: [], chunk: null };
 }
 
+/** Index in the chosen chunks (start = 0) of the first chunk whose heart may be active. */
+const FIRST_HEART_CHUNK = 3;
+
 const ENEMY_TYPES: ReadonlySet<string> = new Set(["walker", "flyer", "spiky", "flyer-v"]);
 
 /** Spawns of the level: tier filters, then the enemy density, then ids 1 to N (ADR 0013). */
@@ -183,12 +194,14 @@ function activeSpawns(
 ): Spawn[] {
   const kept: Spawn[] = [];
   let offset = 0;
-  for (const { map } of chunks) {
+  chunks.forEach(({ map }, chunkIndex) => {
     for (const spawn of [...map.spawns].sort((a, b) => a.id - b.id)) {
       if (spawn.minTier !== undefined && spawn.minTier > tier) continue;
       if (spawn.type === "flyer" && tier < FLYER_MIN_TIER) continue;
       if (spawn.type === "spiky" && tier < SPIKY_MIN_TIER) continue;
       if (spawn.type === "flyer-v" && tier < FLYER_V_MIN_TIER) continue;
+      // The first two middle chunks (positions 1 and 2) never keep a heart.
+      if (spawn.type === "heart" && chunkIndex < FIRST_HEART_CHUNK) continue;
       const x = spawn.x + offset * TILE_SIZE;
       kept.push({
         id: 0,
@@ -200,7 +213,7 @@ function activeSpawns(
       });
     }
     offset += map.width;
-  }
+  });
 
   const enemies = kept.filter((s) => ENEMY_TYPES.has(s.type));
   const active = Math.floor(enemyDensity(levelNumber) * enemies.length + 0.5);
@@ -212,6 +225,18 @@ function activeSpawns(
   }
   const on = new Set(order.slice(0, active).map((i) => enemies[i]));
 
+  // Hearts: `activeHeartCount(tier)` of the candidates, drawn the same way, one per chunk.
+  const heartCandidates = kept.filter((s) => s.type === "heart");
+  const hearts = Math.min(activeHeartCount(tier), heartCandidates.length);
+  for (let i = 0; i < hearts; i += 1) {
+    const j = i + Math.floor(random() * (heartCandidates.length - i));
+    [heartCandidates[i], heartCandidates[j]] = [
+      heartCandidates[j] as Spawn, // i, j < length
+      heartCandidates[i] as Spawn,
+    ];
+  }
+  const heartsOn = new Set(heartCandidates.slice(0, hearts));
+
   // The secret item: no eligible one, none; one, it stays without using a value; more, one
   // value picks among them in level order (plan 1g2, decision 6). After the enemies, so it
   // never changes which of them are active.
@@ -219,7 +244,10 @@ function activeSpawns(
   const secret = secrets.length <= 1 ? secrets[0] : secrets[Math.floor(random() * secrets.length)];
 
   const spawns = kept.filter(
-    (s) => (!ENEMY_TYPES.has(s.type) || on.has(s)) && (s.type !== "secret" || s === secret),
+    (s) =>
+      (!ENEMY_TYPES.has(s.type) || on.has(s)) &&
+      (s.type !== "secret" || s === secret) &&
+      (s.type !== "heart" || heartsOn.has(s)),
   );
   spawns.forEach((s, index) => {
     s.id = index + 1;

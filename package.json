@@ -23,7 +23,9 @@
     "e2e": "playwright test",
     "levels:build": "node scripts/build-levels.ts",
     "levels:check": "node scripts/check-levels.ts",
-    "levels:preview": "node scripts/level-preview.ts"
+    "levels:preview": "node scripts/level-preview.ts",
+    "levels:ascii": "node scripts/chunk-ascii.ts ascii",
+    "levels:draw": "node scripts/chunk-ascii.ts draw"
   },
   "dependencies": {
     "phaser": "3.90.0",

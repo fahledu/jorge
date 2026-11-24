@@ -4,9 +4,9 @@ Ponto de retomada: onde o projeto está, o que vem a seguir e o que está em abe
 Atualize ao fim de cada item do roadmap (`docs/ROADMAP.md`) ou quando uma questão for
 resolvida. Questão resolvida sai daqui e vai para um ADR ou plano. O histórico está no git.
 
-- **Última atualização:** 2026-11-21
+- **Última atualização:** 2026-11-23
 - **Fase:** Fase 1 (MVP).
-- **Próximo passo:** item **1h** (biblioteca de trechos e ajuste da curva): `/feature 1h`.
+- **Próximo passo:** item **1h2** (rotas alternativas contínuas, ADR 0016): `/feature 1h2`.
 
 ## Feito
 
@@ -115,6 +115,21 @@ resolvida. Questão resolvida sai daqui e vai para um ADR ou plano. O histórico
   `buildLevels` com timeout de 30 s (passava de 5 s com cobertura). Conferido por
   captura no `pnpm dev` (21, 51, 61, 81, 91; 58–59 fps, sem erro) e E2E; tiles e cores
   aprovados pelo usuário (castelo mantido: o usuário não viu o espinho sumir).
+- 1h: biblioteca de trechos. Conferência de inimigo no arco do vão no build (`arc.ts`,
+  `patrolSpan`; trechos, fase manual e fases geradas, inclusive na junção); conversor ASCII
+  versionado (`scripts/chunk-ascii.ts`, `levels:ascii` e `levels:draw`, revisão do ADR
+  0012); 34 trechos do meio (6 na dificuldade 1, 4 na 2, 3 nas demais) e 3 de início,
+  com `scripts/library.test.ts` (contagens, inimigos por dificuldade, sem bloco suspenso
+  sobre o chão, `secret` e coração alcançáveis). A rodada 1 à mão (até a fase 31) mostrou
+  rota alta curta em V, rota de baixo bloqueada (o validador aceitava se qualquer rota
+  chegasse) e fases 2 e 10 sem diferença: o item foi dividido (1h2 rotas contínuas, ADR
+  0016; 1h3 plataformas e espinho periódico, ADR 0017; 1h4 ajuste da curva) e a rota alta
+  por trecho e a tag `alt` saíram. Depois da rodada, revisão do ADR 0013: fases maiores e
+  mais densas (`8 + floor((n−1)/12)` trechos do meio, densidade 0,5 a 0,9; fase 10 com
+  242 tiles e 9 inimigos), mínimo de 2 andadores e um vão ou espinho nas dificuldades 1 e
+  2, um coração por trecho do meio em lugar difícil com `1 + floor((tier−1)/3)` ativos;
+  `GENERATOR_VERSION` 3; a fase 1 igual. Rodada à mão: fases 2, 10 e 31 concluídas na
+  primeira tentativa, diferentes entre si, nada bate a cabeça nem bloqueia.
 
 ## Limites aceitos
 
@@ -143,7 +158,9 @@ resolvida. Questão resolvida sai daqui e vai para um ADR ou plano. O histórico
   bandeira, pisar no espinhoso e no voador vertical, fps da fase 100) não feita:
   conferido só por captura de tela e E2E.
 - O efeito de derrota com reduzir efeitos não tem E2E (só unidade e roteiro).
-
+- Para o 1h4: o dono achou as fases 2, 10 e 31 fáceis demais mesmo com a densidade nova
+  (mais obstáculos e inimigos); a mola só existe na fase 1; conferir se o coração em lugar
+  difícil ficou bom; fps da fase 100 com 670 tiles e 39 inimigos não medido à mão.
 
 - Confirmar: sem analytics nem rastreio de qualquer tipo (suposição do ADR 0007); a
   hipótese do MVP é medida por teste com 5 pessoas (`docs/ROADMAP.md`).

@@ -63,8 +63,9 @@ ADR o substitui por inteiro. O que não está marcado como *novo* repete o 0006.
 - Tipo de spawn `secret` (sprite: a gema do `tilemap_packed`; ADR 0012). No máximo 1
   ativo por fase: com mais de um elegível, o gerador mantém um, sorteado pelo PRNG depois
   da escolha dos inimigos (último sorteio da ordem do ADR 0013; `generatorVersion` sobe).
-- Fica em lugar difícil do trecho: na rota alta, quando o trecho tem uma (ADR 0013), ou
-  atrás de espinhos, depois de um vão. O validador **não** precisa alcançá-lo (a bandeira
+- Fica em lugar difícil do trecho: na rota alternativa, quando o trecho tem uma (ADR 0016),
+  ou atrás de espinhos, depois de um vão. (Revisão de 2026-11-23, plano 1h: antes, "na rota
+  alta" do ADR 0013.) O validador **não** precisa alcançá-lo (a bandeira
   continua sendo o único alvo).
 - O efeito é só do desafio (vida extra, abaixo). **No modo livre o item não aparece.**
 - Passagem secreta de verdade (bloco falso, parede atravessável) fica para depois.

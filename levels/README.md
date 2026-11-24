@@ -1,8 +1,7 @@
 # Fases e trechos
 
 - `manual/NNN.tmj`: fases feitas à mão (no MVP, só a 001, o tutorial).
-- `chunks/`: trechos do gerador. No 1g são 10 provisórios (abaixo); a biblioteca real vem
-  no 1h.
+- `chunks/`: trechos do gerador. Biblioteca do 1h (tabela abaixo).
 - `generated/NNN.json`: saída do build, versionada; o jogo só lê esta pasta. Não edite à
   mão: o `levels:check` (no CI) falha com qualquer diferença.
 
@@ -62,17 +61,46 @@ Nome do trecho: só `a-z`, `0-9` e `-`. `tags`: `start` (tem o `S`) ou `finish` 
 `F`); sem tag é trecho do meio. `entryRow` e `exitRow` são a linha da grama na primeira e
 na última coluna.
 
-## Trechos provisórios (1g)
+## Biblioteca de trechos (1h)
 
-| Trecho | Dificuldade | Entrada → saída | O que tem |
-|---|---|---|---|
-| `start` | início | 12 → 12 | chão plano, `S` |
-| `finish` | chegada | 12 → 12 | chão plano, moedas, `F` |
-| `meadow` | 1 | 12 → 12 | chão plano, moedas, andador |
-| `hop` | 1 | 12 → 12 | vão de 2, bloco de 2 linhas |
-| `gaps` | 3 | 12 → 12 | dois vãos de 3, plataforma; voador vertical, item secreto |
-| `climb` | 4 | 12 → 10 | vão de 2 e dois degraus; andador com `minTier` 5; espinhoso |
-| `spikes` | 6 | 12 → 12 | espinhos, vão de 3, plataformas, voador, espinhoso, item secreto |
-| `ledge` | 7 | 12 → 10 | pilar entre vãos, voador, item secreto |
-| `tower` | 9 | 9 → 12 | começa alto (só encaixa depois de saída 10 ou 11), espinhos |
-| `summit` | 10 | 12 → 10 | vãos, espinhos, pilar, voador, voador vertical, item secreto |
+34 trechos do meio (6 na dificuldade 1, 4 na 2 e 3 nas outras), 3 de início e 1 de chegada.
+Cada trecho tem uma rota só, pelo chão: vãos, blocos, degraus e espinhos, sem plataforma
+suspensa sobre o chão (a cabeça não pode bater; `scripts/library.test.ts` confere). G é o item
+secreto, sempre depois de um vão ou atrás de espinhos (ADR 0014). O desenho em texto de cada
+um sai de `pnpm levels:ascii` (ADR 0012, "Autoria"). Rotas alternativas: ADR 0016.
+Todo trecho do meio tem exatamente um `H` (coração) no chão da rota, fora de vão e de
+espinho; início e chegada não têm (o build confere, ADR 0013, "Corações"). Os de dificuldade
+1 e 2 têm pelo menos 2 andadores e um vão ou espinho.
+
+| Trecho | Dif. | Entrada → saída | G | Inimigos |
+|---|---|---|---|---|
+| `start`, `start-mound`, `start-dip` | início | 12 → 12 | — | nenhum |
+| `finish` | chegada | 12 → 12 | — | nenhum |
+| `meadow`, `hop`, `stepup`, `lane`, `dip` | 1 | 12 → 12 | não | andador |
+| `bluff` | 1 | 12 → 12 | sim | andador |
+| `pits`, `canopy`, `steeple` | 2 | 12 → 12 | sim | andador (`canopy`: voador) |
+| `lowland` | 2 | 13 → 12 | não | andador, voador |
+| `gaps` | 3 | 12 → 12 | sim | andador, voador vertical |
+| `sawtooth` | 3 | 12 → 12 | não | andador, voador |
+| `brink` | 3 | 12 → 12 | sim | andador, espinhoso |
+| `climb` | 4 | 12 → 9 | não | andador, espinhoso |
+| `drop` | 4 | 12 → 13 | sim | andador, voador |
+| `gantry` | 4 | 12 → 12 | sim | andador, voador vertical |
+| `ridge` | 5 | 12 → 12 | sim | espinhoso |
+| `fenway` | 5 | 12 → 11 | não | andador, voador |
+| `parapet` | 5 | 12 → 12 | sim | andador, voador vertical |
+| `spikes` | 6 | 12 → 12 | sim | andador, voador, espinhoso |
+| `mesa` | 6 | 12 → 12 | sim | andador, espinhoso |
+| `chasm` | 6 | 12 → 12 | não | andador, espinhoso, voador vertical |
+| `ledge` | 7 | 12 → 10 | sim | andador, voador |
+| `gauntlet` | 7 | 12 → 12 | sim | andador, voador |
+| `pylons` | 7 | 12 → 12 | não | andador, espinhoso, voador vertical |
+| `shaft` | 8 | 12 → 12 | sim | andador, espinhoso, voador vertical |
+| `maze` | 8 | 12 → 12 | sim | andador, voador |
+| `stilts` | 8 | 12 → 12 | não | andador, espinhoso, voador vertical |
+| `tower` | 9 | 9 → 12 | não | andador, voador |
+| `stack` | 9 | 12 → 12 | sim | andador, espinhoso, voador |
+| `kiln` | 9 | 12 → 12 | sim | espinhoso, voador vertical |
+| `summit` | 10 | 12 → 10 | sim | andador, voador, voador vertical |
+| `crown` | 10 | 12 → 12 | sim | andador, espinhoso, voador |
+| `abyss` | 10 | 12 → 12 | não | espinhoso, voador vertical |
