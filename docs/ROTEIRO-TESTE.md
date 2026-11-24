@@ -86,9 +86,9 @@ O ajuste da curva, com a ficha por fase e a nota de 1 a 5, fica no item 1h4.
 No notebook com teclado, pelo `pnpm dev` com `?fase=N`: fase **2** (rota alta) e fase **11**
 (túnel), cada uma duas vezes até a bandeira, uma por cada rota.
 
-- **Rota alta (fase 2):** a subida é a escada com a placa de seta; lá em cima a faixa segue
+- **Rota alta (fase 2):** a subida é o pilar com a placa de seta em cima; lá em cima a faixa segue
   até a bandeira, com vãos de até 3 tiles. Confira que dá para ir até o fim sem descer, que
-  cair de um vão leva à rota de baixo e que dá para voltar andando até a escada. Na outra
+  cair de um vão leva à rota de baixo e que dá para voltar andando até o pilar. Na outra
   vez, ignore a faixa: a rota de baixo chega sozinha à bandeira e nada bate na cabeça onde é
   preciso pular.
 - **Túnel (fase 11):** depois de subir o degrau, a fileira tem um buraco que mata e, perto

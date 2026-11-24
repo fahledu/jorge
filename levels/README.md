@@ -117,7 +117,7 @@ faixa alta na linha 6; `tunnel` com a rota de cima na linha 9 e o piso do túnel
 
 | Trechos | Dif. | Entrada → saída | Como é |
 |---|---|---|---|
-| `high-entry-1`, `-4`, `-7`, `-10` | 1, 4, 7, 10 | 12 → 12 | escada com placa de seta até a faixa; 7 e 10 têm uma segunda escada sob um vão da faixa |
+| `high-entry-1`, `-4`, `-7`, `-10` | 1, 4, 7, 10 | 12 → 12 | pilar de 3 blocos com a placa de seta em cima, de onde se pula para a faixa; 7 e 10 têm um segundo pilar sob um vão da faixa |
 | `high-1a`, `-1b`, `-1c`, `high-2` a `high-10` | 1 a 10 | 12 → 12 | faixa com vãos de até 3; embaixo, buraco ou espinho só sob um vão |
 | `finish-high` | chegada | 12 → 12 | a faixa acaba antes da bandeira; quem está nela cai na coluna da bandeira |
 | `tunnel-entry-2`, `-5`, `-8` | 2, 5, 8 | 12 → 9 | degrau, um buraco que mata e, depois da placa de seta, o buraco do túnel |

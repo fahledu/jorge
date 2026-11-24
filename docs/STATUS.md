@@ -4,11 +4,9 @@ Ponto de retomada: onde o projeto está, o que vem a seguir e o que está em abe
 Atualize ao fim de cada item do roadmap (`docs/ROADMAP.md`) ou quando uma questão for
 resolvida. Questão resolvida sai daqui e vai para um ADR ou plano. O histórico está no git.
 
-- **Última atualização:** 2026-11-23
+- **Última atualização:** 2026-11-24
 - **Fase:** Fase 1 (MVP).
-- **Próximo passo:** rodada à mão do 1h2 (fases 2 e 11, pelas duas rotas; roteiro em
-  `docs/ROTEIRO-TESTE.md`); depois o item **1h3** (plataformas e espinho periódico, ADR 0017):
-  `/feature 1h3`.
+- **Próximo passo:** item **1h3** (plataformas e espinho periódico, ADR 0017): `/feature 1h3`.
 
 ## Feito
 
@@ -144,7 +142,8 @@ resolvida. Questão resolvida sai daqui e vai para um ADR ou plano. O histórico
   `finish-tunnel` fica no piso do túnel e quem vem por cima volta por um degrau à direita; o
   buraco do túnel conta 2 pontos de entrada (um de cada lado), então a entrada do túnel não tem
   outra; trechos desenhados por um script fora do repositório e gravados pelo `levels:draw`.
-  Rodada à mão do dono pendente (fases 2 e 11).
+  Rodada à mão do dono: fases 2 e 11 concluídas pelas duas rotas; a placa de seta da rota alta
+  passou para cima do pilar de subida (antes flutuava ao lado).
 
 ## Limites aceitos
 
