@@ -1,14 +1,16 @@
-// The real chunk library (plan 1h, decisions 4 to 6): composition per difficulty, secret items,
-// the enemy types each difficulty teaches and a route that is walkable. The arc check runs in
-// the build.
+// The real chunk library (plan 1h, decisions 4 to 6; plan 1h2): composition per difficulty,
+// secret items, the enemy types each difficulty teaches, a route that is walkable and the
+// route chunks of ADR 0016. The arc check and the edge profiles run in the build.
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { jumpArcs } from "../src/domain/arc.ts";
+import { difficultyWindow } from "../src/domain/curve.ts";
 import { isSolid } from "../src/domain/enemies.ts";
 import { generateLevel } from "../src/domain/generator.ts";
 import { checkReachable, validatorReach } from "../src/domain/reach.ts";
-import { parseTmj, type Spawn, type TmjMap } from "../src/domain/tmj.ts";
+import { entryPointsOf, zoneMask } from "../src/domain/routes.ts";
+import { parseTmj, type RouteKind, type Spawn, type TmjMap } from "../src/domain/tmj.ts";
 import { parseTsx } from "../src/domain/tsx.ts";
 
 const repo = path.resolve(import.meta.dirname, "..");
@@ -30,10 +32,34 @@ const chunks = readdirSync(dir)
   });
 
 const chunkOf = (map: TmjMap) => map.chunk as NonNullable<TmjMap["chunk"]>; // chunks have it
-const middles = chunks.filter(
+/** Every middle chunk: the plain ones and the route-entry and route ones. */
+const allMiddles = chunks.filter(
   ({ map }) => !chunkOf(map).tags.includes("start") && !chunkOf(map).tags.includes("finish"),
 );
+/** The middle chunks without a route: the counts of plan 1h are about these. */
+const middles = allMiddles.filter(({ map }) => chunkOf(map).routeKind === null);
+const routeChunks = chunks.filter(({ map }) => chunkOf(map).routeKind !== null);
 const byDifficulty = (d: number) => middles.filter(({ map }) => chunkOf(map).difficulty === d);
+const ofRoute = (kind: RouteKind, tag: string) =>
+  routeChunks.filter(
+    ({ map }) =>
+      chunkOf(map).routeKind === kind &&
+      chunkOf(map).tags.includes(tag) &&
+      (tag === "finish" || !chunkOf(map).tags.includes("finish")),
+  );
+/** The feet row of the alternative route on the left edge of a route chunk (ADR 0016). */
+const ZONE_FEET: Record<RouteKind, number> = { high: 5, tunnel: 12 };
+/** Where a chunk can be entered: the main route, and the zone for a `route` or finish one. */
+const entriesOf = (map: TmjMap) => {
+  const { entryRow, routeKind, tags } = chunkOf(map);
+  const main = { x: 9, y: (entryRow - 1) * 18 + 9 };
+  if (routeKind === null || tags.includes("route-entry")) return [main];
+  return [main, { x: 9, y: ZONE_FEET[routeKind] * 18 + 9 }];
+};
+const reachableFrom = (map: TmjMap, target: { x: number; y: number }) =>
+  entriesOf(map).some(
+    (start) => checkReachable({ width: map.width, terrain: map.terrain, start, flag: target }).ok,
+  );
 const has = (map: TmjMap, type: string) => map.spawns.some((s) => s.type === type);
 const SPIKE_GID = 69;
 const DIFFICULTIES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
@@ -44,9 +70,11 @@ describe("chunk library", () => {
       expect(byDifficulty(d)).toHaveLength(d === 1 ? 6 : d === 2 ? 4 : 3);
   });
 
-  it("has 3 start chunks, 1 finish chunk, 16 to 48 columns wide", () => {
+  it("has 3 start chunks, a finish chunk of each route kind, 16 to 48 columns wide", () => {
     expect(chunks.filter(({ map }) => chunkOf(map).tags.includes("start"))).toHaveLength(3);
-    expect(chunks.filter(({ map }) => chunkOf(map).tags.includes("finish"))).toHaveLength(1);
+    expect(ofRoute("high", "finish").map((c) => c.name)).toEqual(["finish-high"]);
+    expect(ofRoute("tunnel", "finish").map((c) => c.name)).toEqual(["finish-tunnel"]);
+    expect(chunks.filter(({ map }) => chunkOf(map).tags.includes("finish"))).toHaveLength(2);
     for (const { name, map } of chunks) {
       expect(map.width, name).toBeGreaterThanOrEqual(16);
       expect(map.width, name).toBeLessThanOrEqual(48);
@@ -69,22 +97,15 @@ describe("chunk library", () => {
   });
 
   it("makes every secret item reachable from the entry of its chunk", () => {
-    for (const { name, map } of middles) {
+    for (const { name, map } of allMiddles) {
       const secret = map.spawns.find((s) => s.type === "secret");
       if (secret === undefined) continue;
-      const entry = chunkOf(map).entryRow;
-      const result = checkReachable({
-        width: map.width,
-        terrain: map.terrain,
-        start: { x: 9, y: (entry - 1) * 18 + 9 },
-        flag: { x: secret.x, y: secret.y },
-      });
-      expect(result.ok, name).toBe(true);
+      expect(reachableFrom(map, secret), name).toBe(true);
     }
   });
 
   it("makes every middle chunk crossable from its entry to its exit", () => {
-    for (const { name, map } of middles) {
+    for (const { name, map } of allMiddles) {
       const { entryRow, exitRow } = chunkOf(map);
       const result = checkReachable({
         width: map.width,
@@ -96,15 +117,19 @@ describe("chunk library", () => {
     }
   });
 
-  it("has no overhang: nothing solid hangs over a floor, so the head never hits it", () => {
+  it("has no overhang outside a route: nothing hangs over a floor, the head never hits it", () => {
     for (const { name, map } of chunks) {
+      // The band over the main route and the roof over the tunnel are the routes (ADR 0016).
+      const zone = zoneMask(map.width, map.routes);
       for (let col = 0; col < map.width; col += 1) {
+        const inZone = (r: number) => zone[r * map.width + col] === 1;
         for (let row = 0; row < 14; row += 1) {
           const solid = (r: number) => isSolid(map.terrain[r * map.width + col] ?? 0);
-          if (!solid(row) || solid(row + 1)) continue;
-          const below = Array.from({ length: 14 - row }, (_, k) => solid(row + 2 + k)).some(
-            Boolean,
-          );
+          if (!solid(row) || solid(row + 1) || inZone(row)) continue;
+          const below = Array.from(
+            { length: 14 - row },
+            (_, k) => solid(row + 2 + k) && !inZone(row + 2 + k),
+          ).some(Boolean);
           expect(below, `${name} column ${col} row ${row}`).toBe(false);
         }
       }
@@ -114,13 +139,13 @@ describe("chunk library", () => {
   it("has exactly one heart in each middle chunk and none in the start or finish chunks", () => {
     for (const { name, map } of chunks) {
       const hearts = map.spawns.filter((s) => s.type === "heart").length;
-      expect(hearts, name).toBe(middles.some((m) => m.name === name) ? 1 : 0);
+      expect(hearts, name).toBe(allMiddles.some((m) => m.name === name) ? 1 : 0);
     }
   });
 
   it("hides each heart: a gap, spike or step in the 3 columns before it, off the arcs and the secret", () => {
     const arcs = (map: TmjMap) => jumpArcs(map.terrain, map.width, validatorReach().headroomRows);
-    for (const { name, map } of middles) {
+    for (const { name, map } of allMiddles) {
       const heart = map.spawns.find((s) => s.type === "heart") as Spawn; // one per middle chunk, checked above
       const solidAt = (col: number, row: number) =>
         isSolid(map.terrain[row * map.width + col] ?? 0);
@@ -153,13 +178,7 @@ describe("chunk library", () => {
         const near = Math.abs(secret.col - heart.col) <= 1 && Math.abs(secret.row - heart.row) <= 1;
         expect(near, `${name}: heart beside the secret item`).toBe(false);
       }
-      const reach = checkReachable({
-        width: map.width,
-        terrain: map.terrain,
-        start: { x: 9, y: (chunkOf(map).entryRow - 1) * 18 + 9 },
-        flag: { x: heart.x, y: heart.y },
-      });
-      expect(reach.ok, `${name}: heart not reachable`).toBe(true);
+      expect(reachableFrom(map, heart), `${name}: heart not reachable`).toBe(true);
     }
   });
 
@@ -196,6 +215,91 @@ describe("chunk library", () => {
         expect(
           maps.some((m) => has(m, "flyer-v")),
           `flyer-v in ${d}`,
+        ).toBe(true);
+      }
+    }
+  });
+
+  it("has the route chunks of plan 1h2, by kind and difficulty, 24 to 48 columns wide", () => {
+    const difficulties = (kind: RouteKind, tag: string) =>
+      ofRoute(kind, tag)
+        .map(({ map }) => chunkOf(map).difficulty)
+        .sort((a, b) => a - b);
+    expect(difficulties("high", "route-entry")).toEqual([1, 4, 7, 10]);
+    expect(difficulties("high", "route")).toEqual([1, 1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(difficulties("tunnel", "route-entry")).toEqual([2, 5, 8]);
+    expect(difficulties("tunnel", "route")).toEqual([2, 2, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    for (const { name, map } of routeChunks) {
+      expect(map.width, name).toBeGreaterThanOrEqual(
+        chunkOf(map).tags.includes("finish") ? 16 : 24,
+      );
+    }
+  });
+
+  it("gives every tier 1 route-entry and 3 route chunks of each kind it allows", () => {
+    for (let tier = 1; tier <= 10; tier += 1) {
+      const { min, max } = difficultyWindow(tier);
+      const inRange = (kind: RouteKind, tag: string) =>
+        ofRoute(kind, tag).filter(({ map }) => {
+          const d = chunkOf(map).difficulty;
+          return d >= min && d <= max;
+        }).length;
+      for (const kind of tier === 1 ? (["high"] as const) : (["high", "tunnel"] as const)) {
+        expect(inRange(kind, "route-entry"), `${kind} entry, tier ${tier}`).toBeGreaterThanOrEqual(
+          1,
+        );
+        expect(inRange(kind, "route"), `${kind} route, tier ${tier}`).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+
+  it("passes into the zone only in a route-entry, by 1 or 2 points of entry", () => {
+    for (const { name, map } of routeChunks) {
+      const zone = zoneMask(map.width, map.routes);
+      const flag = map.spawns.find((s) => s.type === "flag")?.col;
+      const points = entryPointsOf(map.width, map.terrain, zone, flag).length;
+      if (chunkOf(map).tags.includes("route-entry")) {
+        expect(points, name).toBeGreaterThanOrEqual(1);
+        expect(points, name).toBeLessThanOrEqual(2);
+      } else {
+        expect(points, name).toBe(0);
+      }
+    }
+  });
+
+  it("keeps the tunnel free of gaps, spikes and spikies, and puts every secret in the zone", () => {
+    for (const { name, map } of routeChunks) {
+      const zone = zoneMask(map.width, map.routes);
+      const at = (col: number, row: number) => row * map.width + col;
+      for (const secret of map.spawns.filter((s) => s.type === "secret")) {
+        expect(zone[at(secret.col, secret.row)], `${name}: secret outside the zone`).toBe(1);
+      }
+      if (chunkOf(map).routeKind !== "tunnel") continue;
+      for (let i = 0; i < zone.length; i += 1) {
+        if (zone[i] === 1)
+          expect(map.terrain[i], `${name}: spike in the tunnel`).not.toBe(SPIKE_GID);
+      }
+      for (const s of map.spawns) {
+        if (s.type === "spiky")
+          expect(zone[at(s.col, s.row)], `${name}: spiky in the tunnel`).toBe(0);
+      }
+      for (let col = 0; col < map.width; col += 1) {
+        if (zone[at(col, 12)] !== 1) continue;
+        expect(isSolid(map.terrain[at(col, 13)] ?? 0), `${name}: gap in the tunnel at ${col}`).toBe(
+          true,
+        );
+      }
+    }
+  });
+
+  it("ends every route on flat ground: the 2 columns left of the flag, on its row", () => {
+    for (const { name, map } of [...ofRoute("high", "finish"), ...ofRoute("tunnel", "finish")]) {
+      const flag = map.spawns.find((s) => s.type === "flag") as Spawn; // a finish chunk has one
+      for (const col of [flag.col - 2, flag.col - 1]) {
+        expect(map.terrain[flag.row * map.width + col], `${name} column ${col}`).toBe(0);
+        expect(
+          isSolid(map.terrain[(flag.row + 1) * map.width + col] ?? 0),
+          `${name} column ${col}`,
         ).toBe(true);
       }
     }

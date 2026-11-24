@@ -18,7 +18,7 @@ import type { TilesetInfo } from "./tsx.ts";
 
 export { LEVEL_COUNT, tierOf };
 /** Goes up with every change of the generator that changes its output (ADR 0013). */
-export const GENERATOR_VERSION = 3;
+export const GENERATOR_VERSION = 4;
 
 /** Tiles per second the target time assumes (ADR 0006). */
 const TILES_PER_SECOND = 4;
@@ -175,7 +175,31 @@ function buildLevelFile(
     Object.assign(object, { x: spawn.x, y: spawn.y });
     return object;
   });
-  const nextObjectId = spawns.reduce((max, spawn) => Math.max(max, spawn.id), 0) + 1;
+  const lastSpawnId = spawns.reduce((max, spawn) => Math.max(max, spawn.id), 0);
+  // Rectangles of the zone after the spawns: Tiled wants one id space per map (ADR 0012).
+  const rects: Json[] = map.routes.map((r, index) => ({
+    height: r.height * TILE_SIZE,
+    id: lastSpawnId + index + 1,
+    name: "",
+    rotation: 0,
+    type: "route",
+    visible: true,
+    width: r.width * TILE_SIZE,
+    x: r.col * TILE_SIZE,
+    y: r.row * TILE_SIZE,
+  }));
+  const nextObjectId = lastSpawnId + rects.length + 1;
+  const objectLayer = (id: number, name: string, items: Json[]): Json => ({
+    draworder: "topdown",
+    id,
+    name,
+    objects: items,
+    opacity: 1,
+    type: "objectgroup",
+    visible: true,
+    x: 0,
+    y: 0,
+  });
 
   const tileLayer = (id: number, name: string, data: number[]): Json => ({
     data,
@@ -203,19 +227,10 @@ function buildLevelFile(
     layers: [
       tileLayer(1, "terrain", map.terrain),
       tileLayer(2, "decor", map.decor),
-      {
-        draworder: "topdown",
-        id: 3,
-        name: "spawns",
-        objects,
-        opacity: 1,
-        type: "objectgroup",
-        visible: true,
-        x: 0,
-        y: 0,
-      },
+      objectLayer(3, "spawns", objects),
+      ...(rects.length === 0 ? [] : [objectLayer(4, "routes", rects)]),
     ],
-    nextlayerid: 4,
+    nextlayerid: rects.length === 0 ? 4 : 5,
     nextobjectid: nextObjectId,
     orientation: "orthogonal",
     properties: levelProperties(hash),

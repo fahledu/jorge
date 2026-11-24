@@ -70,11 +70,28 @@ export interface Spawn {
   minTier?: number;
 }
 
+/** Kinds of alternative route (ADR 0016). */
+export const ROUTE_KINDS = ["high", "tunnel"] as const;
+export type RouteKind = (typeof ROUTE_KINDS)[number];
+/** Tags a chunk may carry, alone or in the combinations of ADR 0016. */
+const KNOWN_TAGS: readonly string[] = ["start", "finish", "route-entry", "route"];
+
 export interface ChunkProperties {
   difficulty: number;
   entryRow: number;
   exitRow: number;
   tags: string[];
+  /** Kind of the alternative route of a route chunk; `null` on the others (ADR 0016). */
+  routeKind: RouteKind | null;
+}
+
+/** A rectangle of the `routes` layer, in cells (ADR 0012). */
+export interface RouteRect {
+  id: number;
+  col: number;
+  row: number;
+  width: number;
+  height: number;
 }
 
 export interface TmjMap {
@@ -86,6 +103,8 @@ export interface TmjMap {
   spawns: Spawn[];
   /** Chunk properties of ADR 0013; `null` for a manual level, which has none. */
   chunk: ChunkProperties | null;
+  /** Rectangles whose union is the zone of the alternative route; empty without one. */
+  routes: RouteRect[];
 }
 
 export type TmjResult = { ok: true; map: TmjMap } | { ok: false; errors: TmjError[] };
@@ -151,6 +170,30 @@ const objectLayerSchema = z.strictObject({
   id: z.int(),
   name: z.string(),
   objects: z.array(pointSchema),
+  opacity: z.literal(1),
+  type: z.literal("objectgroup"),
+  visible: z.literal(true),
+  x: z.literal(0),
+  y: z.literal(0),
+});
+
+const rectSchema = z.strictObject({
+  height: z.number(),
+  id: z.int(),
+  name: z.string(),
+  rotation: z.literal(0),
+  type: z.literal("route"),
+  visible: z.literal(true),
+  width: z.number(),
+  x: z.number(),
+  y: z.number(),
+});
+
+const routesLayerSchema = z.strictObject({
+  draworder: z.literal("topdown"),
+  id: z.int(),
+  name: z.literal("routes"),
+  objects: z.array(rectSchema),
   opacity: z.literal(1),
   type: z.literal("objectgroup"),
   visible: z.literal(true),
@@ -246,9 +289,11 @@ export function parseTmj(json: unknown, opts: ParseOptions): TmjResult {
     if (target !== TILESET_PATH) fail(`tileset must be ${TILESET_PATH}, got ${target}`);
   }
 
-  // Layers: exactly terrain, decor and spawns, in this order.
-  if (map.layers.length !== LAYERS.length) {
-    fail(`layers must be ${LAYERS.map((l) => l.name).join(", ")}; got ${map.layers.length}`);
+  // Layers: exactly terrain, decor and spawns, in this order, then `routes` if any.
+  if (map.layers.length !== LAYERS.length && map.layers.length !== LAYERS.length + 1) {
+    fail(
+      `layers must be ${LAYERS.map((l) => l.name).join(", ")} (and routes); got ${map.layers.length}`,
+    );
   }
   const layerIds = new Set<number>();
   const tileData: number[][] = [];
@@ -302,6 +347,44 @@ export function parseTmj(json: unknown, opts: ParseOptions): TmjResult {
     }
   });
 
+  // The optional `routes` layer: rectangles on the grid (ADR 0012).
+  const routes: RouteRect[] = [];
+  const routeIds: number[] = [];
+  const rawRoutes = map.layers[LAYERS.length];
+  if (rawRoutes !== undefined) {
+    const result = routesLayerSchema.safeParse(rawRoutes);
+    if (!result.success) {
+      for (const message of issuesOf(result.error)) fail(message, { layer: "routes" });
+    } else {
+      const layer = result.data;
+      if (layerIds.has(layer.id) || layer.id >= map.nextlayerid) {
+        fail(`layer id ${layer.id} must be unique and below nextlayerid`, { layer: "routes" });
+      }
+      if (layer.objects.length === 0)
+        fail("the routes layer has no rectangle", { layer: "routes" });
+      for (const rect of layer.objects) {
+        const cells = [rect.x, rect.y, rect.width, rect.height].map((v) => v / TILE_SIZE);
+        const [col, row, w, h] = cells as [number, number, number, number]; // four items
+        const where = { layer: "routes", col: Math.floor(col), row: Math.floor(row) };
+        routeIds.push(rect.id);
+        if (!cells.every(Number.isInteger)) {
+          fail(`rectangle ${rect.id} is not on the grid of ${TILE_SIZE} px`, where);
+        } else if (
+          w < 1 ||
+          h < 1 ||
+          col < 0 ||
+          row < 0 ||
+          col + w > width ||
+          row + h > MAP_HEIGHT
+        ) {
+          fail(`rectangle ${rect.id} is empty or outside the map`, where);
+        } else {
+          routes.push({ id: rect.id, col, row, width: w, height: h });
+        }
+      }
+    }
+  }
+
   // Map properties: none on a manual level; the ADR 0013 set on a chunk.
   const props = new Map<string, Property>();
   for (const prop of map.properties ?? []) {
@@ -312,7 +395,7 @@ export function parseTmj(json: unknown, opts: ParseOptions): TmjResult {
   if (kind === "manual") {
     for (const name of props.keys()) fail(`a manual level has no map properties; got "${name}"`);
   } else {
-    const known = new Set(["difficulty", "entryRow", "exitRow", "tags"]);
+    const known = new Set(["difficulty", "entryRow", "exitRow", "tags", "routeKind"]);
     for (const name of props.keys()) {
       if (!known.has(name)) fail(`unknown map property "${name}"`);
     }
@@ -329,19 +412,35 @@ export function parseTmj(json: unknown, opts: ParseOptions): TmjResult {
           .filter((tag) => tag !== "");
       }
     }
-    const knownTags = new Set(["start", "finish"]);
     for (const tag of tags) {
-      if (!knownTags.has(tag)) fail(`unknown tag "${tag}" (expected start or finish)`);
+      if (!KNOWN_TAGS.includes(tag)) {
+        fail(`unknown tag "${tag}" (expected ${KNOWN_TAGS.join(", ")})`);
+      }
     }
+    const routeKind = readRouteKind(props.get("routeKind"), tags, fail);
     chunk = {
       difficulty: intProperty(props, "difficulty", { min: 1, max: MAX_TIER }, fail),
       entryRow: intProperty(props, "entryRow", rows, fail),
       exitRow: intProperty(props, "exitRow", rows, fail),
       tags,
+      routeKind,
     };
+  }
+  const hasKind = chunk !== null && chunk.routeKind !== null;
+  if (rawRoutes !== undefined && !hasKind) {
+    fail("a routes layer needs a chunk with routeKind (ADR 0012)", { layer: "routes" });
+  } else if (hasKind && rawRoutes === undefined) {
+    fail("a chunk with routeKind needs a routes layer (ADR 0016)");
   }
 
   const spawns = readSpawns(objects, map.nextobjectid, width, fail);
+  const objectIds = new Set(spawns.map((s) => s.id));
+  for (const id of routeIds) {
+    if (objectIds.has(id) || id >= map.nextobjectid) {
+      fail(`object id ${id} must be unique and below nextobjectid`, { layer: "routes" });
+    }
+    objectIds.add(id);
+  }
 
   // Start and flag: one of each on a manual level; on a chunk only with the matching tag.
   const count = (type: SpawnType): number => spawns.filter((s) => s.type === type).length;
@@ -367,7 +466,39 @@ export function parseTmj(json: unknown, opts: ParseOptions): TmjResult {
     checkEnemySpawns(spawns, terrain, width, fail);
   }
   if (errors.length > 0 || !terrain || !decor) return { ok: false, errors };
-  return { ok: true, map: { kind, width, height: MAP_HEIGHT, terrain, decor, spawns, chunk } };
+  return {
+    ok: true,
+    map: { kind, width, height: MAP_HEIGHT, terrain, decor, spawns, chunk, routes },
+  };
+}
+
+/**
+ * `routeKind` and the route tags go together, in the combinations of ADR 0016: `route-entry`
+ * alone, `route` alone, or `finish` with `route`.
+ */
+function readRouteKind(
+  prop: Property | undefined,
+  tags: readonly string[],
+  fail: (message: string) => void,
+): RouteKind | null {
+  const has = (tag: string): boolean => tags.includes(tag);
+  const isRoute = has("route-entry") || has("route");
+  const allowed =
+    !isRoute ||
+    (tags.length === 1 && isRoute) ||
+    (tags.length === 2 && has("finish") && has("route"));
+  if (!allowed) fail(`tags "${tags.join(", ")}" are not a route combination (ADR 0016)`);
+  if (prop === undefined) {
+    if (isRoute) fail('a route chunk needs the map property "routeKind"');
+    return null;
+  }
+  const kinds: readonly unknown[] = ROUTE_KINDS;
+  if (prop.type !== "string" || !kinds.includes(prop.value)) {
+    fail(`map property "routeKind" must be ${ROUTE_KINDS.join(" or ")}`);
+    return null;
+  }
+  if (!isRoute) fail('"routeKind" needs the tag route-entry or route');
+  return prop.value as RouteKind; // checked against ROUTE_KINDS just above
 }
 
 function readSpawns(

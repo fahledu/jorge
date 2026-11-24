@@ -7,8 +7,10 @@
 // Format of the text: a header (`name`, and for a chunk `difficulty`, `entryRow`, `exitRow`,
 // `tags`), then the sections `terrain`, `decor` and `spawns`, each a grid of 15 lines, then
 // `minTier` with one `col,row=N` per line. Terrain: `#` ground, `=` platform, `^` spike,
-// `.` empty. The edge variants of ground and platform are not drawn: the rule is the one of
-// the joins between chunks (ADR 0013, `levels/README.md`).
+// `.` empty. A route chunk adds `routeKind` to the header and a `routes` grid (`z` zone, `.`
+// outside; ADR 0016), turned into rectangles by a fixed rule (runs of `z` per row, merged
+// with the row below when equal). The edge variants of ground and platform are not drawn:
+// the rule is the one of the joins between chunks (ADR 0013, `levels/README.md`).
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { EDGE_FAMILIES } from "../src/domain/tiles.ts";
@@ -17,6 +19,9 @@ import {
   formatTmjError,
   MAP_HEIGHT,
   parseTmj,
+  ROUTE_KINDS,
+  type RouteKind,
+  type RouteRect,
   type Spawn,
   type SpawnType,
   TILE_SIZE,
@@ -86,6 +91,7 @@ export function toAscii(map: TmjMap, name: string): string {
       `exitRow: ${map.chunk.exitRow}`,
       `tags: ${map.chunk.tags.join(", ")}`,
     );
+    if (map.chunk.routeKind !== null) lines.push(`routeKind: ${map.chunk.routeKind}`);
   }
   const grid = (title: string, char: (col: number, row: number) => string): void => {
     lines.push("", title);
@@ -128,6 +134,15 @@ export function toAscii(map: TmjMap, name: string): string {
     const spawn = cells.get(`${col},${row}`);
     return spawn === undefined ? "." : SPAWN_LETTERS[spawn.type];
   });
+  if (map.routes.length > 0) {
+    const zone = new Set<string>();
+    for (const r of map.routes) {
+      for (let row = r.row; row < r.row + r.height; row += 1) {
+        for (let col = r.col; col < r.col + r.width; col += 1) zone.add(`${col},${row}`);
+      }
+    }
+    grid("routes", (col, row) => (zone.has(`${col},${row}`) ? "z" : "."));
+  }
   lines.push("", "minTier");
   const tiers = [...cells.values()]
     .filter((s) => s.minTier !== undefined)
@@ -158,7 +173,7 @@ export function fromAscii(text: string): Drawing {
       current.lines.push(raw);
       return;
     }
-    if (["terrain", "decor", "spawns", "minTier"].includes(raw.trim())) {
+    if (["terrain", "decor", "spawns", "routes", "minTier"].includes(raw.trim())) {
       current = { first: line + 1, lines: [] };
       sections.set(raw.trim(), current);
       return;
@@ -166,7 +181,7 @@ export function fromAscii(text: string): Drawing {
     const colon = raw.indexOf(":");
     if (colon < 0) throw new AsciiError(`expected "key: value" or a section title`, line, 1);
     const key = raw.slice(0, colon).trim();
-    if (!["name", "difficulty", "entryRow", "exitRow", "tags"].includes(key)) {
+    if (!["name", "difficulty", "entryRow", "exitRow", "tags", "routeKind"].includes(key)) {
       throw new AsciiError(`unknown header "${key}"`, line, 1);
     }
     header.set(key, { value: raw.slice(colon + 1).trim(), line });
@@ -184,6 +199,15 @@ export function fromAscii(text: string): Drawing {
     return Number(entry.value);
   };
   let chunk: ChunkProperties | null = null;
+  const kindEntry = header.get("routeKind");
+  let routeKind: RouteKind | null = null;
+  if (kindEntry !== undefined) {
+    const kinds: readonly string[] = ROUTE_KINDS;
+    if (!kinds.includes(kindEntry.value)) {
+      throw new AsciiError(`"routeKind" must be ${ROUTE_KINDS.join(" or ")}`, kindEntry.line, 12);
+    }
+    routeKind = kindEntry.value as RouteKind; // checked just above
+  }
   if (isChunk) {
     chunk = {
       difficulty: intHeader("difficulty"),
@@ -193,12 +217,14 @@ export function fromAscii(text: string): Drawing {
         .split(",")
         .map((t) => t.trim())
         .filter((t) => t !== ""),
+      routeKind,
     };
   }
 
   const grids = new Map<string, string[]>();
   let width = 0;
-  for (const title of ["terrain", "decor", "spawns"]) {
+  const titles = ["terrain", "decor", "spawns", ...(sections.has("routes") ? ["routes"] : [])];
+  for (const title of titles) {
     const section = sections.get(title);
     if (section === undefined) throw new AsciiError(`missing section "${title}"`, all.length, 1);
     if (section.lines.length !== MAP_HEIGHT) {
@@ -310,6 +336,46 @@ export function fromAscii(text: string): Drawing {
     }
   }
 
+  // Routes: runs of `z` per row; a run equal to one of the row above extends its rectangle.
+  const rects: RouteRect[] = [];
+  if (grids.has("routes")) {
+    let open: RouteRect[] = [];
+    for (let row = 0; row < MAP_HEIGHT; row += 1) {
+      const next: RouteRect[] = [];
+      let col = 0;
+      while (col < width) {
+        const char = cellAt("routes", col, row);
+        if (char !== "z") {
+          if (char !== ".") {
+            throw new AsciiError(
+              `unknown routes character "${char}"`,
+              lineOf("routes", row),
+              col + 1,
+            );
+          }
+          col += 1;
+          continue;
+        }
+        const first = col;
+        while (col < width && cellAt("routes", col, row) === "z") col += 1;
+        const runWidth = col - first;
+        const above = open.find((r) => r.col === first && r.width === runWidth);
+        if (above !== undefined) {
+          above.height += 1;
+          next.push(above);
+        } else {
+          const rect = { id: 0, col: first, row, width: runWidth, height: 1 };
+          rects.push(rect);
+          next.push(rect);
+        }
+      }
+      open = next;
+    }
+  }
+  rects.forEach((r, index) => {
+    r.id = objects.length + index + 1;
+  });
+
   const tileLayer = (id: number, layerName: string, data: number[]) => ({
     data: PLACEHOLDER,
     height: MAP_HEIGHT,
@@ -341,9 +407,34 @@ export function fromAscii(text: string): Drawing {
         x: 0,
         y: 0,
       },
+      ...(rects.length === 0
+        ? []
+        : [
+            {
+              draworder: "topdown",
+              id: 4,
+              name: "routes",
+              objects: rects.map((r) => ({
+                height: r.height * TILE_SIZE,
+                id: r.id,
+                name: "",
+                rotation: 0,
+                type: "route",
+                visible: true,
+                width: r.width * TILE_SIZE,
+                x: r.col * TILE_SIZE,
+                y: r.row * TILE_SIZE,
+              })),
+              opacity: 1,
+              type: "objectgroup",
+              visible: true,
+              x: 0,
+              y: 0,
+            },
+          ]),
     ],
-    nextlayerid: 4,
-    nextobjectid: objects.length + 1,
+    nextlayerid: rects.length === 0 ? 4 : 5,
+    nextobjectid: objects.length + rects.length + 1,
     orientation: "orthogonal",
     ...(chunk === null
       ? {}
@@ -352,6 +443,9 @@ export function fromAscii(text: string): Drawing {
             { name: "difficulty", type: "int", value: chunk.difficulty },
             { name: "entryRow", type: "int", value: chunk.entryRow },
             { name: "exitRow", type: "int", value: chunk.exitRow },
+            ...(chunk.routeKind === null
+              ? []
+              : [{ name: "routeKind", type: "string", value: chunk.routeKind }]),
             ...(chunk.tags.length === 0
               ? []
               : [{ name: "tags", type: "string", value: chunk.tags.join(", ") }]),

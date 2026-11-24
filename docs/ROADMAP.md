@@ -170,12 +170,14 @@ que terminou").
   alta ou túnel, do ponto de entrada até a bandeira: camada `routes` (ADR 0012), trechos
   `route-entry`, `route` e de chegada por tipo, sorteio do tipo e da entrada, composição da
   biblioteca, validador por rota, recompensa e perigo variáveis conferidos sobre as fases
-  geradas (ADR 0016); item secreto na rota alternativa (ADR 0014); `generatorVersion` 3.
+  geradas (ADR 0016); arco por rota (ADR 0012); item secreto na rota alternativa (ADR
+  0014); `generatorVersion` 4 (o 1h já subiu para 3; mudança de algoritmo, ADR 0013).
+  Plano: `docs/plans/1h2-rotas-alternativas-continuas.md`.
 - **ADRs:** 0016, 0013, 0012, 0014.
-- **Depende de:** 1h.
+- **Depende de:** 1h; esclarecimento do ADR 0016 e revisão do ADR 0012 aceitos (plano 1h2).
 - **Pronto quando:** os casos-limite do ADR 0016 passam (unidade); as 100 fases passam no
-  `levels:check` e no E2E; o dono joga uma fase com rota alta e uma com túnel pelas duas
-  rotas até a bandeira.
+  `levels:check` e no E2E, e a 001 fica igual; o dono joga uma fase com rota alta e uma com
+  túnel pelas duas rotas até a bandeira.
 
 ### 1h3. Plataformas móveis e que caem, espinho que sobe e desce
 - **Escopo:** pedido na rodada à mão do 1h. Plataforma móvel, plataforma que cai e espinho
@@ -343,6 +345,9 @@ sai desta lista, e o descartado também.
 - Apresentar o espinhoso e o voador vertical ao jogador antes do primeiro encontro (fora de escopo do plano 1g2)
 - Cenário grande das expansões (estufa, canos, máquinas, mesa de doces) como fundo ou objeto das fases dos temas (fora de escopo do plano 1g3)
 - Plataforma móvel vertical e outros tipos de rota alternativa além de alta e túnel (fora de escopo do plano 1h)
+- Rota alta e túnel apresentados no tutorial (fase 1 manual com rota alternativa) (fora de escopo do plano 1h2)
+- Pista visual própria na entrada da rota alternativa (brilho, ícone), além da decoração do trecho (fora de escopo do plano 1h2)
+- Recorde e resumo da fase dizendo por qual rota o jogador foi (fora de escopo do plano 1h2)
 - Ranking global top 100 do desafio no servidor, com pódio dos 3 melhores: exige
   pontuação conferível (nota do ADR 0014), moderação de apelido e LGPD, `connect-src` na
   CSP (ADR 0011) e integração com a plataforma fahledu; detalhe na Fase 2 (fora do MVP)

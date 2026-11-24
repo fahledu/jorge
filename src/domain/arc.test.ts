@@ -110,3 +110,63 @@ describe("enemiesInArcs", () => {
     ]);
   });
 });
+
+describe("enemiesInArcs by route (ADR 0012, revision 1h2)", () => {
+  /** `#` ground, `=` ground in the zone, `z` empty in the zone, `.` empty. */
+  function draw(rows: string[]) {
+    const width = (rows[0] as string).length;
+    const data: number[] = [];
+    const zone = new Uint8Array(width * MAP_HEIGHT);
+    rows.forEach((line, row) => {
+      for (let col = 0; col < width; col += 1) {
+        const ch = line[col] as string;
+        data.push(ch === "#" || ch === "=" ? GROUND : 0);
+        if (ch === "=" || ch === "z") zone[row * width + col] = 1;
+      }
+    });
+    return { terrain: data, width, zone };
+  }
+  const rows = (top: string[], bottom: string[]) => [...top, ...bottom];
+
+  // Main on row 9 over a tunnel (zone rows 10 to 14), with a hole of 3 over the tunnel.
+  const tunnel = draw(
+    rows(
+      Array.from({ length: 9 }, () => ".".repeat(20)),
+      [
+        "########...#########",
+        "z".repeat(20),
+        "z".repeat(20),
+        "z".repeat(20),
+        "=".repeat(20),
+        "=".repeat(20),
+      ],
+    ),
+  );
+
+  it("fails a flyer of the main route 2 rows above a hole of 3 over the tunnel", () => {
+    const flyer = { id: 7, type: "flyer", col: 9, row: 6 };
+    expect(enemiesInArcs({ ...tunnel, spawns: [flyer] })).toEqual([{ id: 7, col: 8 }]);
+    // Without the check by route the hole is no gap: the tunnel floor is below it.
+    expect(enemiesInArcs({ terrain: tunnel.terrain, width: 20, spawns: [flyer] })).toEqual([]);
+  });
+
+  // High band on row 6 (zone rows 0 to 6) with a gap of 3, the main ground whole below.
+  const band = draw([
+    ...Array.from({ length: 6 }, () => "z".repeat(20)),
+    "========zzz=========",
+    ...Array.from({ length: 5 }, () => ".".repeat(20)),
+    "#".repeat(20),
+    "#".repeat(20),
+    "#".repeat(20),
+  ]);
+
+  it("fails a flyer of the zone 2 rows above a gap of 3 in the band", () => {
+    const flyer = { id: 3, type: "flyer", col: 9, row: 3 };
+    expect(enemiesInArcs({ ...band, spawns: [flyer] })).toEqual([{ id: 3, col: 8 }]);
+  });
+
+  it("accepts a walker of the main route under the band, away from a gap of the main route", () => {
+    const walker = { id: 4, type: "walker", col: 15, row: 11 };
+    expect(enemiesInArcs({ ...band, spawns: [walker] })).toEqual([]);
+  });
+});

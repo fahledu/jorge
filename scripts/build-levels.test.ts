@@ -369,7 +369,8 @@ describe("buildLevels", { timeout: 30_000 }, () => {
     it("fails a flyer whose trail reaches a gap that only exists where two chunks join", () => {
       const root = makeRoot({ "001.tmj": realSource() });
       for (const name of readdirSync(path.join(root, "levels/chunks"))) {
-        if (name !== "start.tmj" && name !== "finish.tmj")
+        // The start and the route chunks stay: every generated level has a route (ADR 0016).
+        if (name !== "start.tmj" && !/^(high|tunnel|finish)-/.test(name))
           rmSync(path.join(root, "levels/chunks", name));
       }
       // Alone: a gap at the right edge under a high ground, and a gap at the left edge with a

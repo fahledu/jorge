@@ -81,6 +81,24 @@ até a bandeira. Anote se concluiu, quantas tentativas e:
 
 O ajuste da curva, com a ficha por fase e a nota de 1 a 5, fica no item 1h4.
 
+## Rotas alternativas (item 1h2)
+
+No notebook com teclado, pelo `pnpm dev` com `?fase=N`: fase **2** (rota alta) e fase **11**
+(túnel), cada uma duas vezes até a bandeira, uma por cada rota.
+
+- **Rota alta (fase 2):** a subida é a escada com a placa de seta; lá em cima a faixa segue
+  até a bandeira, com vãos de até 3 tiles. Confira que dá para ir até o fim sem descer, que
+  cair de um vão leva à rota de baixo e que dá para voltar andando até a escada. Na outra
+  vez, ignore a faixa: a rota de baixo chega sozinha à bandeira e nada bate na cabeça onde é
+  preciso pular.
+- **Túnel (fase 11):** depois de subir o degrau, a fileira tem um buraco que mata e, perto
+  da placa de seta, o buraco que leva ao túnel. Caia no certo e ande até a bandeira sem
+  pular. Na outra vez, pule os buracos e siga por cima.
+- Anote em cada fase qual rota pareceu pagar mais (moedas, gema) e qual pareceu mais
+  perigosa, e se alguma volta ficou longa demais (decisão 5 do plano 1h2, revista no 1h4).
+- `pnpm levels:preview levels/generated/NNN.json` mostra a zona da rota em rosa e os
+  pontos de entrada com um `E`.
+
 ## Registro
 
 | Data | Item | Aparelho e navegador | Fase | Concluiu? | Fps médio (30 s) | Observações |

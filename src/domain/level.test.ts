@@ -273,7 +273,7 @@ describe("buildGeneratedLevel", () => {
     expect(level.properties).toEqual([
       { name: "chunks", type: "string", value: "start,meadow,finish" },
       { name: "contentHash", type: "string", value: generated().contentHash },
-      { name: "generatorVersion", type: "int", value: 3 },
+      { name: "generatorVersion", type: "int", value: 4 },
       { name: "levelNumber", type: "int", value: 37 },
       { name: "seed", type: "int", value: 123 },
       { name: "targetTimeSeconds", type: "int", value: 10 },
@@ -289,6 +289,62 @@ describe("buildGeneratedLevel", () => {
     expect(without).not.toBe(json);
     expect(sha256(without).slice(0, 16)).toBe(contentHash);
     expect(readLevelInfo(level).levelNumber).toBe(37);
+  });
+
+  it("writes the routes layer after the spawns, with ids after theirs (ADR 0012)", () => {
+    const map = {
+      ...mapOf(makeMap(40)),
+      kind: "generated" as const,
+      routes: [
+        { id: 1, col: 16, row: 0, width: 16, height: 7 },
+        { id: 2, col: 32, row: 0, width: 8, height: 7 },
+      ],
+    };
+    const built = buildGeneratedLevel({
+      levelNumber: 37,
+      seed: 123,
+      chunks: ["start", "high-1", "finish-high"],
+      map,
+      tileset: TILESET,
+      imagePath: IMAGE,
+      sha256,
+    });
+    const level = JSON.parse(built.json);
+    expect(level.layers.map((l: { name: string }) => l.name)).toEqual([
+      "terrain",
+      "decor",
+      "spawns",
+      "routes",
+    ]);
+    expect(level.nextlayerid).toBe(5);
+    const spawnIds = level.layers[2].objects.map((o: { id: number }) => o.id);
+    expect(level.layers[3].objects).toEqual([
+      {
+        height: 126,
+        id: spawnIds.length + 1,
+        name: "",
+        rotation: 0,
+        type: "route",
+        visible: true,
+        width: 288,
+        x: 288,
+        y: 0,
+      },
+      {
+        height: 126,
+        id: spawnIds.length + 2,
+        name: "",
+        rotation: 0,
+        type: "route",
+        visible: true,
+        width: 144,
+        x: 576,
+        y: 0,
+      },
+    ]);
+    expect(level.nextobjectid).toBe(spawnIds.length + 3);
+    expect(readLevelInfo(level).levelNumber).toBe(37);
+    expect(JSON.parse(generated().json).layers).toHaveLength(3);
   });
 
   it("refuses a level number outside 1 to 100", () => {

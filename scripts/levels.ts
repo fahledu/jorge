@@ -14,6 +14,7 @@ import {
   tierOf,
 } from "../src/domain/level.ts";
 import { checkReachable } from "../src/domain/reach.ts";
+import { checkRouteChunk, checkRoutes, zoneMask } from "../src/domain/routes.ts";
 import { applyTheme, THEMES, type Theme, themeOf } from "../src/domain/theme.ts";
 import { EXPANSION_SHEETS } from "../src/domain/tiles.ts";
 import {
@@ -153,15 +154,35 @@ export function planLevels(root: string): LevelPlan {
     }
     const map = read(CHUNKS_DIR, name, "chunk");
     if (Array.isArray(map)) return fail(...map);
+    const routeErrors = checkRouteChunk(map);
+    if (routeErrors.length > 0) {
+      return fail(
+        ...routeErrors.map(
+          (e) =>
+            `${CHUNKS_DIR}/${name} (col ${e.col}${e.row === undefined ? "" : `, row ${e.row}`}): ${e.message} (ADR 0016)`,
+        ),
+      );
+    }
     library.push({ name: name.slice(0, -".tmj".length), map });
   }
 
   // Every chunk, even the ones of a high minTier (a chunk cannot depend on the tier to be
-  // fair): ADR 0012.
+  // fair): ADR 0012. With a zone, once per route.
   const libraryErrors = library.flatMap(({ name, map }) =>
-    enemiesInArcs(map).map((f) => arcMessage(`${CHUNKS_DIR}/${name}.tmj`, f)),
+    enemiesInArcs({ ...map, zone: zoneMask(map.width, map.routes) }).map((f) =>
+      arcMessage(`${CHUNKS_DIR}/${name}.tmj`, f),
+    ),
   );
   if (libraryErrors.length > 0) return fail(...libraryErrors);
+  const widths = new Map(library.map((c) => [c.name, c.map.width]));
+  /** The chunk of a generated level that holds a column. */
+  const chunkAt = (chunks: readonly string[], col: number): string | undefined => {
+    let start = 0;
+    return chunks.find((name) => {
+      start += widths.get(name) ?? 0;
+      return col < start;
+    });
+  };
 
   for (let n = 1; n <= LEVEL_COUNT; n += 1) {
     const manualMap = manual.get(n);
@@ -197,18 +218,26 @@ export function planLevels(root: string): LevelPlan {
         if (!generated.ok) return fail(generated.error);
         map = generated.map;
         label = `level ${n} (chunks ${generated.chunks.join(", ")})`;
-        const found = enemiesInArcs(map);
+        const zone = zoneMask(map.width, map.routes);
+        const found = enemiesInArcs({ ...map, zone });
         if (found.length > 0) {
-          const widths = new Map(library.map((c) => [c.name, c.map.width]));
           return fail(
             ...found.map((f) => {
-              let start = 0;
-              const chunk = generated.chunks.find((name) => {
-                start += widths.get(name) ?? 0;
-                return f.col < start;
-              });
+              const chunk = chunkAt(generated.chunks, f.col);
               return arcMessage(label, f, chunk === undefined ? undefined : `chunk ${chunk}`);
             }),
+          );
+        }
+        const start = map.spawns.find((s) => s.type === "start");
+        const flag = map.spawns.find((s) => s.type === "flag");
+        if (start === undefined || flag === undefined) {
+          return fail(`${label}: needs one "start" and one "flag" spawn`);
+        }
+        const routes = checkRoutes({ width: map.width, terrain: map.terrain, start, flag, zone });
+        if (!routes.ok) {
+          const chunk = chunkAt(generated.chunks, routes.col);
+          return fail(
+            `level ${n}: route test ${routes.test} fails at column ${routes.col} (chunk ${chunk}); ADR 0016`,
           );
         }
         built = buildGeneratedLevel({

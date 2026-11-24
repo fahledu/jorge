@@ -1,12 +1,22 @@
 // Chunk libraries for the generator tests: maps built in memory, already "parsed".
 import type { LibraryChunk } from "../generator.ts";
-import { MAP_HEIGHT, type Spawn, type SpawnType, TILE_SIZE } from "../tmj.ts";
+import {
+  MAP_HEIGHT,
+  type RouteKind,
+  type RouteRect,
+  type Spawn,
+  type SpawnType,
+  TILE_SIZE,
+} from "../tmj.ts";
 
 export interface ChunkSpec {
   difficulty?: number;
   entryRow?: number;
   exitRow?: number;
   tags?: string[];
+  routeKind?: RouteKind;
+  /** Zone of the route; a route chunk without it gets rows 0 to 4 across the chunk. */
+  routes?: RouteRect[];
   width?: number;
   /** Middle chunks get one heart on their own; `false` leaves it out. */
   hearts?: boolean;
@@ -28,6 +38,9 @@ export function makeChunk(name: string, spec: ChunkSpec = {}): LibraryChunk {
   const types = [...(spec.spawns ?? [])];
   // A middle chunk has exactly one heart (ADR 0013); `hearts: false` leaves it out.
   const isMiddle = !tags.includes("start") && !tags.includes("finish");
+  const routeKind = spec.routeKind ?? null;
+  const routes =
+    spec.routes ?? (routeKind === null ? [] : [{ id: 99, col: 0, row: 0, width, height: 5 }]);
   if (isMiddle && spec.hearts !== false && !types.some((s) => s.type === "heart")) {
     types.push({ type: "heart", col: 7 });
   }
@@ -55,17 +68,40 @@ export function makeChunk(name: string, spec: ChunkSpec = {}): LibraryChunk {
       terrain,
       decor: terrain.map(() => 0),
       spawns,
-      chunk: { difficulty, entryRow, exitRow, tags },
+      chunk: { difficulty, entryRow, exitRow, tags, routeKind },
+      routes,
     },
   };
 }
 
-/** Start and finish, plus two middle chunks for every difficulty from 1 to 10. */
+/**
+ * Route chunks for every tier (ADR 0016): per difficulty, one `route-entry` and two `route`
+ * chunks of `high` (1 to 10) and of `tunnel` (2 to 10), and one finish of each kind. Flat
+ * ground on `ground`, so they fit after any chunk the tests use.
+ */
+export function routeSet(ground = 12): LibraryChunk[] {
+  const set: LibraryChunk[] = [];
+  const flat = { entryRow: ground, exitRow: ground };
+  for (const [kind, letter, first] of [
+    ["high", "h", 1],
+    ["tunnel", "t", 2],
+  ] as const) {
+    for (let d = first; d <= 10; d += 1) {
+      const spec = { ...flat, difficulty: d, routeKind: kind };
+      set.push(
+        makeChunk(`${letter}${d}e`, { ...spec, tags: ["route-entry"] }),
+        makeChunk(`${letter}${d}a`, { ...spec, tags: ["route"] }),
+        makeChunk(`${letter}${d}b`, { ...spec, tags: ["route"] }),
+      );
+    }
+    set.push(makeChunk(`finish-${kind}`, { ...flat, tags: ["finish", "route"], routeKind: kind }));
+  }
+  return set;
+}
+
+/** Start, two plain middle chunks for every difficulty from 1 to 10 and the route chunks. */
 export function fullLibrary(): LibraryChunk[] {
-  const library = [
-    makeChunk("start", { tags: ["start"] }),
-    makeChunk("finish", { tags: ["finish"] }),
-  ];
+  const library = [makeChunk("start", { tags: ["start"] }), ...routeSet()];
   for (let d = 1; d <= 10; d += 1) {
     library.push(makeChunk(`m${d}a`, { difficulty: d }), makeChunk(`m${d}b`, { difficulty: d }));
   }

@@ -87,7 +87,9 @@ describe("parseTmj: valid maps", () => {
       entryRow: 12,
       exitRow: 12,
       tags: ["start"],
+      routeKind: null,
     });
+    expect(result.map.routes).toEqual([]);
     expect(result.map.spawns[1]?.minTier).toBe(3);
   });
 });
@@ -299,7 +301,7 @@ describe("parseTmj: structure", () => {
 
   it("rejects an extra layer", () => {
     const map = makeMap(27);
-    map.layers = [...(map.layers as unknown[]), layer(map, 1)];
+    map.layers = [...(map.layers as unknown[]), layer(map, 1), layer(map, 1)];
     expect(messages(map)).toMatch(/layers must be/);
   });
 
@@ -421,5 +423,102 @@ describe("parseTmj: tags", () => {
   it("rejects a tag that is not start or finish, alt included", () => {
     expect(messages(tagged("Alt"), "chunk")).toMatch(/unknown tag "Alt"/);
     expect(messages(tagged("alt"), "chunk")).toMatch(/unknown tag "alt"/);
+  });
+});
+
+describe("parseTmj: route chunks (ADR 0016, ADR 0012)", () => {
+  const rect = (id: number, x: number, y: number, width: number, height: number) => ({
+    height,
+    id,
+    name: "",
+    rotation: 0,
+    type: "route",
+    visible: true,
+    width,
+    x,
+    y,
+  });
+  const routesLayer = (objects: unknown[], id = 4) => ({
+    draworder: "topdown",
+    id,
+    name: "routes",
+    objects,
+    opacity: 1,
+    type: "objectgroup",
+    visible: true,
+    x: 0,
+    y: 0,
+  });
+  const routeChunk = (tags: string, kind: unknown = "high", objects?: unknown[]) => {
+    const props: unknown[] = [{ name: "tags", type: "string", value: tags }];
+    if (kind !== null) props.push({ name: "routeKind", type: "string", value: kind });
+    const spawns: FixtureSpawn[] = tags.includes("finish")
+      ? [{ type: "flag", x: 261, y: 207 }]
+      : chunkSpawns;
+    const map = makeMap(16, { spawns, properties: chunkProps(2, props) });
+    map.layers = [...(map.layers as unknown[]), routesLayer(objects ?? [rect(9, 0, 0, 288, 126)])];
+    map.nextlayerid = 5;
+    map.nextobjectid = 10;
+    return map;
+  };
+
+  it("reads routeKind and the rectangles of the zone in cells", () => {
+    const result = parse(routeChunk("route"), "chunk");
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.map.chunk?.routeKind).toBe("high");
+    expect(result.map.routes).toEqual([{ id: 9, col: 0, row: 0, width: 16, height: 7 }]);
+    expect(parse(routeChunk("route-entry", "tunnel"), "chunk").ok).toBe(true);
+    expect(parse(routeChunk("finish, route"), "chunk").ok).toBe(true);
+  });
+
+  it.each([["start, route"], ["route-entry, route"], ["route-entry, finish"]])(
+    "rejects the tags %s",
+    (tags) => {
+      expect(messages(routeChunk(tags), "chunk")).toMatch(/not a route combination/);
+    },
+  );
+
+  it('rejects a route without routeKind, routeKind without a route tag and "Tunnel"', () => {
+    expect(messages(routeChunk("route", null), "chunk")).toMatch(
+      /needs the map property "routeKind"/,
+    );
+    const plain = makeMap(16, {
+      spawns: chunkSpawns,
+      properties: chunkProps(2, [{ name: "routeKind", type: "string", value: "high" }]),
+    });
+    expect(messages(plain, "chunk")).toMatch(/"routeKind" needs the tag/);
+    expect(messages(routeChunk("route", "Tunnel"), "chunk")).toMatch(
+      /"routeKind" must be high or tunnel/,
+    );
+  });
+
+  it("rejects a routes layer on a manual level or a chunk without routeKind", () => {
+    const manual = makeMap(27);
+    manual.layers = [...(manual.layers as unknown[]), routesLayer([rect(9, 0, 0, 18, 18)])];
+    manual.nextlayerid = 5;
+    manual.nextobjectid = 10;
+    expect(messages(manual)).toMatch(/routes layer needs a chunk with routeKind/);
+    const noLayer = makeMap(16, {
+      spawns: chunkSpawns,
+      properties: chunkProps(2, [
+        { name: "routeKind", type: "string", value: "high" },
+        { name: "tags", type: "string", value: "route" },
+      ]),
+    });
+    expect(messages(noLayer, "chunk")).toMatch(/needs a routes layer/);
+  });
+
+  it("rejects a rectangle off the grid, outside the map, empty or with a used id", () => {
+    expect(messages(routeChunk("route", "high", [rect(9, 9, 0, 18, 18)]), "chunk")).toMatch(
+      /not on the grid/,
+    );
+    expect(messages(routeChunk("route", "high", [rect(9, 0, 0, 306, 18)]), "chunk")).toMatch(
+      /outside the map/,
+    );
+    expect(messages(routeChunk("route", "high", []), "chunk")).toMatch(/no rectangle/);
+    const errors = errorsOf(routeChunk("route", "high", [rect(1, 0, 0, 18, 18)]), "chunk");
+    expect(errors.map((e) => e.message).join()).toMatch(/object id 1 must be unique/);
+    expect(errors.find((e) => /object id 1/.test(e.message))?.layer).toBe("routes");
   });
 });

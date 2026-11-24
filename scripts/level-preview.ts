@@ -5,9 +5,11 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { chromium } from "@playwright/test";
+import { entryPointsOf, zoneMask } from "../src/domain/routes.ts";
 import {
   MAP_HEIGHT,
   parseTmj,
+  type RouteRect,
   type SpawnType,
   TILE_SIZE,
   TILESET_PATH,
@@ -40,6 +42,28 @@ interface PreviewMap {
   spawns: { type: SpawnType; x: number; y: number }[];
   /** Second tileset of an expansion theme (ADR 0012): GIDs from `firstgid` on. */
   expansion?: { url: string; columns: number; firstgid: number };
+  /** Cells of the zone of the alternative route (1), drawn tinted (ADR 0016). */
+  zone: number[];
+  /** Columns of the points of entry, marked `E` on top. */
+  entries: number[];
+}
+
+/** Zone and points of entry of a map, for the preview. */
+function routeMarks(
+  width: number,
+  terrain: number[],
+  routes: readonly RouteRect[],
+  flag: { x: number } | undefined,
+) {
+  const zone = zoneMask(width, routes);
+  const flagCol = flag === undefined ? -1 : Math.floor(flag.x / TILE_SIZE);
+  const entries = routes.length === 0 ? [] : entryPointsOf(width, terrain, zone, flagCol);
+  return {
+    zone: [...zone],
+    entries: entries.flatMap((e) =>
+      Array.from({ length: e.last - e.first + 1 }, (_, i) => e.first + i),
+    ),
+  };
 }
 
 function fail(message: string): never {
@@ -126,14 +150,32 @@ function readMap(file: string): PreviewMap {
     // Generated level: already validated by the build; read its layers as they are.
     const level = json as {
       width: number;
-      layers: { name: string; data?: number[]; objects?: PreviewMap["spawns"] }[];
+      layers: {
+        name: string;
+        data?: number[];
+        objects?: (PreviewMap["spawns"][number] & { id: number; width: number; height: number })[];
+      }[];
       tilesets: { image: string; columns: number; firstgid: number }[];
     };
     const layer = (name: string) => level.layers.find((l) => l.name === name);
     const second = level.tilesets[1];
+    const terrain = layer("terrain")?.data ?? [];
+    const routes = (layer("routes")?.objects ?? []).map((o) => ({
+      id: o.id,
+      col: o.x / TILE_SIZE,
+      row: o.y / TILE_SIZE,
+      width: o.width / TILE_SIZE,
+      height: o.height / TILE_SIZE,
+    }));
     return {
       width: level.width,
-      terrain: layer("terrain")?.data ?? [],
+      ...routeMarks(
+        level.width,
+        terrain,
+        routes,
+        layer("spawns")?.objects?.find((o) => o.type === "flag"),
+      ),
+      terrain,
       decor: layer("decor")?.data ?? [],
       spawns: layer("spawns")?.objects ?? [],
       ...(second && {
@@ -151,7 +193,9 @@ function readMap(file: string): PreviewMap {
   if (!parsed.ok) {
     fail(parsed.errors.map((e) => `${e.file} [${e.layer ?? "-"}] ${e.message}`).join("\n"));
   }
-  return parsed.map;
+  const { map } = parsed;
+  const flag = map.spawns.find((s) => s.type === "flag");
+  return { ...map, ...routeMarks(map.width, map.terrain, map.routes, flag) };
 }
 
 async function render(
@@ -225,6 +269,37 @@ async function render(
             data.forEach((gid, i) => {
               drawTile(gid, (i % map.width) * size, Math.floor(i / map.width) * size, size);
             });
+          }
+          // Zone of the alternative route: a tint, its outline, and `E` over the entries.
+          ctx.fillStyle = "rgba(255, 64, 160, 0.28)";
+          ctx.strokeStyle = "rgba(160, 0, 90, 0.9)";
+          ctx.lineWidth = 2;
+          const inZone = (c: number, r: number): boolean =>
+            c >= 0 && c < map.width && r >= 0 && r < height && map.zone[r * map.width + c] === 1;
+          for (let r = 0; r < height; r += 1) {
+            for (let c = 0; c < map.width; c += 1) {
+              if (!inZone(c, r)) continue;
+              const x = c * size;
+              const y = r * size;
+              ctx.fillRect(x, y, size, size);
+              const line = (x1: number, y1: number, x2: number, y2: number): void => {
+                ctx.beginPath();
+                ctx.moveTo(x1, y1);
+                ctx.lineTo(x2, y2);
+                ctx.stroke();
+              };
+              if (!inZone(c, r - 1)) line(x, y + 1, x + size, y + 1);
+              if (!inZone(c, r + 1)) line(x, y + size - 1, x + size, y + size - 1);
+              if (!inZone(c - 1, r)) line(x + 1, y, x + 1, y + size);
+              if (!inZone(c + 1, r)) line(x + size - 1, y, x + size - 1, y + size);
+            }
+          }
+          ctx.font = "bold 14px monospace";
+          for (const col of map.entries) {
+            ctx.fillStyle = "rgba(160, 0, 90, 0.95)";
+            ctx.fillRect(col * size, 0, size, size);
+            ctx.fillStyle = "#fff";
+            ctx.fillText("E", col * size + 13, 24);
           }
           // Column ruler every 5 tiles, under the map.
           ctx.fillStyle = "#222";

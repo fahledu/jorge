@@ -27,7 +27,8 @@ beforeAll(() => {
   cpSync(path.join(repo, "levels/chunks"), path.join(root, "levels/chunks"), { recursive: true });
   cpSync(path.join(repo, "levels/manual"), path.join(root, "levels/manual"), { recursive: true });
   buildLevels({ root });
-});
+  // The 100 levels, slower under coverage (as buildLevels in its own test).
+}, 60_000);
 
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
@@ -60,10 +61,10 @@ describe("checkLevels", { timeout: 30_000 }, () => {
   });
 
   it("reports the build errors", () => {
-    const chunk = path.join(root, "levels/chunks/finish.tmj");
+    const chunk = path.join(root, "levels/chunks/finish-high.tmj");
     const original = readFileSync(chunk, "utf8");
     rmSync(chunk);
-    expect(checkLevels(root)).toEqual(['level 2 (tier 1): no chunk with the "finish" tag']);
+    expect(checkLevels(root)).toEqual(['level 2 (tier 1): no "finish" chunk with routeKind high']);
     writeFileSync(chunk, original);
   });
 });

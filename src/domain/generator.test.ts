@@ -1,13 +1,21 @@
 import { describe, expect, it } from "vitest";
+import { middleChunkCount } from "./curve.ts";
 import { isSolid } from "./enemies.ts";
-import { fullLibrary, makeChunk } from "./fixtures/chunks.ts";
+import { fullLibrary, makeChunk, routeSet } from "./fixtures/chunks.ts";
 import { type GeneratedLevel, generateLevel, type LibraryChunk } from "./generator.ts";
+import { createPrng, levelSeed } from "./prng.ts";
 import { checkReachable } from "./reach.ts";
 import { THEME_TILES } from "./tiles.ts";
 import type { SpawnType } from "./tmj.ts";
 
 const START = makeChunk("start", { tags: ["start"] });
-const FINISH = makeChunk("finish", { tags: ["finish"] });
+/** Route chunks on row 12 and, for the tests of the joins, on row 14. */
+const ROUTES = routeSet();
+const ROUTES_14 = routeSet(14);
+const ROUTE_NAMES = new Set(ROUTES.map((c) => c.name));
+/** Middle chunks before the point of entry, the only ones the tests of plain chunks see. */
+const plain = (level: ReturnType<typeof ok>): string[] =>
+  middles(level).filter((name) => !ROUTE_NAMES.has(name));
 
 function ok(level: GeneratedLevel) {
   if (!level.ok) throw new Error(level.error);
@@ -37,10 +45,10 @@ describe("generateLevel", () => {
     );
   });
 
-  it("starts with the start chunk and ends with the finish chunk", () => {
+  it("starts with the start chunk and ends with the finish of the route kind", () => {
     const level = ok(generateLevel(42, fullLibrary()));
     expect(level.chunks[0]).toBe("start");
-    expect(level.chunks.at(-1)).toBe("finish");
+    expect(level.chunks.at(-1)).toBe(`finish-${level.routeKind}`);
     expect(level.tier).toBe(5);
   });
 
@@ -57,7 +65,7 @@ describe("generateLevel", () => {
       });
       const tier = Math.ceil(n / 10);
       for (const name of middles(level)) {
-        const difficulty = Number(/^m(\d+)/.exec(name)?.[1]);
+        const difficulty = Number(/^[mht](\d+)/.exec(name)?.[1]);
         expect(difficulty).toBeGreaterThanOrEqual(Math.max(1, tier - 2));
         expect(difficulty).toBeLessThanOrEqual(tier);
       }
@@ -67,43 +75,56 @@ describe("generateLevel", () => {
   it("refuses a chunk 3 rows above the previous exit and accepts 2 above or any below", () => {
     const library = [
       START,
-      FINISH,
+      ...ROUTES,
       makeChunk("high", { entryRow: 9 }),
       makeChunk("step", { entryRow: 10, exitRow: 12 }),
       makeChunk("low", { entryRow: 14, exitRow: 12 }),
     ];
     const seen = new Set<string>();
     for (let n = 2; n <= 10; n += 1)
-      for (const name of ok(generateLevel(n, library)).chunks) seen.add(name);
-    expect(seen).toEqual(new Set(["start", "step", "low", "finish"]));
+      for (const name of plain(ok(generateLevel(n, library)))) seen.add(name);
+    expect(seen).toEqual(new Set(["step", "low"]));
   });
 
   it("draws only the two difficulty-8 chunks on tier 10 when nothing else is in the difficulty range", () => {
     const library = [
       START,
-      FINISH,
+      ...ROUTES,
       makeChunk("a", { difficulty: 8 }),
       makeChunk("b", { difficulty: 8 }),
     ];
-    const level = ok(generateLevel(100, library));
-    const drawn = middles(level);
-    expect(new Set(drawn)).toEqual(new Set(["a", "b"]));
-    drawn.forEach((name, i) => {
-      if (i > 0) expect(name).not.toBe(drawn[i - 1]);
-    });
+    const seen = new Set<string>();
+    for (let n = 91; n <= 100; n += 1) {
+      const drawn = plain(ok(generateLevel(n, library)));
+      for (const name of drawn) seen.add(name);
+      drawn.forEach((name, i) => {
+        if (i > 0) expect(name).not.toBe(drawn[i - 1]);
+      });
+    }
+    expect(seen).toEqual(new Set(["a", "b"]));
   });
 
-  it("fails on the second middle chunk when the difficulty range has a single chunk", () => {
-    const level = generateLevel(100, [START, FINISH, makeChunk("a", { difficulty: 8 })]);
-    expect(level).toEqual({
+  it("fails naming the position and the route when no chunk fits, after 20 attempts", () => {
+    const steep = routeSet().map((c) =>
+      c.map.chunk?.tags.includes("route") === true && !c.map.chunk.tags.includes("finish")
+        ? makeChunk(c.name, {
+            difficulty: c.map.chunk.difficulty,
+            entryRow: 5,
+            routeKind: "high",
+            tags: ["route"],
+          })
+        : c,
+    );
+    const level = generateLevel(2, [START, ...steep, makeChunk("a"), makeChunk("b")]);
+    expect(level).toMatchObject({
       ok: false,
       error:
-        "level 100 (tier 10): no chunk fits middle position 2 after a (exitRow 12), after 20 attempts",
+        /^level 2 \(tier 1\): no chunk fits middle position \d of the high route after h1e \(exitRow 12\), after 20 attempts$/,
     });
   });
 
   it("fails with the level and the tier when the difficulty range is empty", () => {
-    const level = generateLevel(100, [START, FINISH, makeChunk("a", { difficulty: 7 })]);
+    const level = generateLevel(100, [START, ...ROUTES, makeChunk("a", { difficulty: 7 })]);
     expect(level).toEqual({
       ok: false,
       error: "level 100 (tier 10): no middle chunk with difficulty 8 to 10",
@@ -116,10 +137,10 @@ describe("generateLevel", () => {
       ok: false,
       error: 'chunk both has both the "start" and "finish" tags',
     });
-    const noFinish = fullLibrary().filter((c) => c.name !== "finish");
+    const noFinish = fullLibrary().filter((c) => c.name !== "finish-tunnel");
     expect(generateLevel(2, noFinish)).toEqual({
       ok: false,
-      error: 'level 2 (tier 1): no chunk with the "finish" tag',
+      error: 'level 2 (tier 1): no "finish" chunk with routeKind tunnel',
     });
     const noStart = fullLibrary().filter((c) => c.name !== "start");
     expect(generateLevel(2, noStart)).toMatchObject({ ok: false, error: /"start" tag/ });
@@ -168,7 +189,12 @@ describe("generateLevel", () => {
   it("numbers the spawns from 1 and shifts them by the chunk offset", () => {
     const library = [
       START,
-      makeChunk("finish", { tags: ["finish"], spawns: [{ type: "coin", col: 3 }] }),
+      ...ROUTES.filter((c) => c.name !== "finish-high"),
+      makeChunk("finish-high", {
+        tags: ["finish", "route"],
+        routeKind: "high",
+        spawns: [{ type: "coin", col: 3 }],
+      }),
       makeChunk("a", { spawns: [{ type: "coin", col: 4 }] }),
       makeChunk("b", { spawns: [{ type: "heart", col: 5 }] }),
     ];
@@ -188,7 +214,7 @@ describe("generateLevel", () => {
     start.map.terrain[11 * 16 + 15] = 69; // spike on the last column, above the grass
     const library = [
       start,
-      FINISH,
+      ...ROUTES_14,
       makeChunk("a", { entryRow: 14 }),
       makeChunk("b", { entryRow: 14 }),
     ];
@@ -206,13 +232,99 @@ describe("generateLevel", () => {
     const pillar = makeChunk("start", { tags: ["start"] });
     const library = [
       pillar,
-      FINISH,
+      ...ROUTES_14,
       makeChunk("a", { entryRow: 14 }),
       makeChunk("b", { entryRow: 14 }),
     ];
     pillar.map.terrain[12 * 16 + 14] = 0; // empty left of the last column at row 12
     const { map } = ok(generateLevel(2, library));
     expect(map.terrain[12 * map.width + 15]).toBe(21);
+  });
+});
+
+describe("alternative route (ADR 0016)", () => {
+  /** The position of the entry the level's own sequence gives on the first attempt. */
+  const expectedEntry = (n: number): number => {
+    const random = createPrng(levelSeed(n));
+    random(); // start chunk
+    random(); // kind
+    return 1 + Math.floor(random() * Math.ceil(middleChunkCount(n) / 2));
+  };
+  const kindOf = (name: string): string => (name.startsWith("t") ? "tunnel" : "high");
+
+  it("draws a high route on tier 1 and still uses one value for the kind", () => {
+    for (const n of [2, 5, 10]) {
+      const level = ok(generateLevel(n, fullLibrary()));
+      expect(level.routeKind).toBe("high");
+      expect(middles(level).findIndex((name) => /e$/.test(name)) + 1).toBe(expectedEntry(n));
+    }
+  });
+
+  it("puts the entry on position 1 to 4 with 8 middles, 1 to 5 with 9, 1 to 8 with 16", () => {
+    const limit = (m: number): number => Math.ceil(m / 2);
+    const seen = new Map<number, Set<number>>();
+    for (let n = 1; n <= 100; n += 1) {
+      const level = ok(generateLevel(n, fullLibrary()));
+      const m = middles(level).length;
+      const p = middles(level).findIndex((name) => /e$/.test(name)) + 1;
+      expect(p).toBeGreaterThanOrEqual(1);
+      expect(p).toBeLessThanOrEqual(limit(m));
+      const set = seen.get(m) ?? new Set<number>();
+      set.add(p);
+      seen.set(m, set);
+    }
+    expect(limit(8)).toBe(4);
+    expect(limit(9)).toBe(5);
+    expect(limit(16)).toBe(8);
+    expect(middleChunkCount(100)).toBe(16);
+  });
+
+  it("goes plain, entry, route chunks and finish, all of the same kind", () => {
+    for (let n = 1; n <= 100; n += 1) {
+      const level = ok(generateLevel(n, fullLibrary()));
+      const inner = middles(level);
+      const p = inner.findIndex((name) => /e$/.test(name));
+      inner.forEach((name, i) => {
+        if (i < p) expect(name, `level ${n}`).toMatch(/^m/);
+        else if (i === p) expect(name).toMatch(/^[ht]\d+e$/);
+        else expect(name).toMatch(/^[ht]\d+[ab]$/);
+        if (i >= p) expect(kindOf(name)).toBe(level.routeKind);
+      });
+      expect(level.chunks.at(-1)).toBe(`finish-${level.routeKind}`);
+      if (n <= 10) expect(level.routeKind).toBe("high");
+    }
+    const kinds = new Set(
+      Array.from({ length: 90 }, (_, i) => ok(generateLevel(i + 11, fullLibrary())).routeKind),
+    );
+    expect(kinds).toEqual(new Set(["high", "tunnel"]));
+  });
+
+  it("shifts the rectangles of the zone by the chunk offset and numbers them from 1", () => {
+    const level = ok(generateLevel(42, fullLibrary()));
+    const routeChunks = level.chunks.filter((name) => ROUTE_NAMES.has(name));
+    expect(level.map.routes).toHaveLength(routeChunks.length);
+    level.map.routes.forEach((r, i) => {
+      expect(r.id).toBe(i + 1);
+      expect(r.col % 16).toBe(0);
+    });
+    const first = level.chunks.findIndex((name) => ROUTE_NAMES.has(name));
+    expect(level.map.routes[0]?.col).toBe(first * 16);
+  });
+
+  it("fails without a tunnel entry in the difficulty range of tier 2, naming the tier and the kind", () => {
+    const library = fullLibrary().filter((c) => !/^t[234]e$/.test(c.name));
+    expect(generateLevel(11, library)).toEqual({
+      ok: false,
+      error:
+        "level 11 (tier 2): the tunnel route needs 1 route-entry and 2 route chunks with difficulty 1 to 2; found 0 and 2",
+    });
+  });
+
+  it("fails on tier 1 with a single high route chunk, and without a tunnel finish", () => {
+    const one = fullLibrary().filter((c) => c.name !== "h1b");
+    expect(generateLevel(2, one)).toMatchObject({ ok: false, error: /high route needs/ });
+    const noFinish = fullLibrary().filter((c) => c.name !== "finish-tunnel");
+    expect(generateLevel(50, noFinish)).toMatchObject({ ok: false, error: /routeKind tunnel/ });
   });
 });
 
@@ -419,7 +531,7 @@ describe("hearts (ADR 0013, plan 1h)", () => {
       error: "chunk start is a start or finish chunk and has a heart",
     });
     const finish = makeChunk("finish", { tags: ["finish"], spawns: [{ type: "heart", col: 5 }] });
-    const other = [finish, ...fullLibrary().filter((c) => c.name !== "finish")];
+    const other = [finish, ...fullLibrary()];
     expect(generateLevel(2, other)).toMatchObject({
       ok: false,
       error: /finish chunk and has a heart/,

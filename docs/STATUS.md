@@ -6,7 +6,9 @@ resolvida. Questão resolvida sai daqui e vai para um ADR ou plano. O histórico
 
 - **Última atualização:** 2026-11-23
 - **Fase:** Fase 1 (MVP).
-- **Próximo passo:** item **1h2** (rotas alternativas contínuas, ADR 0016): `/feature 1h2`.
+- **Próximo passo:** rodada à mão do 1h2 (fases 2 e 11, pelas duas rotas; roteiro em
+  `docs/ROTEIRO-TESTE.md`); depois o item **1h3** (plataformas e espinho periódico, ADR 0017):
+  `/feature 1h3`.
 
 ## Feito
 
@@ -130,6 +132,19 @@ resolvida. Questão resolvida sai daqui e vai para um ADR ou plano. O histórico
   2, um coração por trecho do meio em lugar difícil com `1 + floor((tier−1)/3)` ativos;
   `GENERATOR_VERSION` 3; a fase 1 igual. Rodada à mão: fases 2, 10 e 31 concluídas na
   primeira tentativa, diferentes entre si, nada bate a cabeça nem bloqueia.
+- 1h2: rotas alternativas contínuas. Camada `routes` e `routeKind` no leitor (`tmj.ts`),
+  `routes.ts` no `domain` (perfil das bordas, os cinco testes do ADR 0016 num grafo só,
+  exportado de `reach.ts`, contagem de recompensa e perigo e a faixa sobre as 99 fases), arco
+  por rota (`arc.ts`), sorteio do tipo e da entrada no gerador, `generatorVersion` 4; conversor
+  ASCII com a grade `routes`, prévia com a zona e os `E` de entrada; 32 trechos de rota (tabela
+  em `levels/README.md`), `finish.tmj` removido, 99 fases regeneradas (a 001 igual). A zona paga
+  mais em 49 fases, é mais segura em 68, nenhum dos dois em 19. E2E `routes.spec.ts` (cai no
+  túnel e anda nele; anda sob a faixa alta). Desvios do plano: ids dos retângulos da zona depois
+  dos spawns (ADR 0012 ajustado); sem `goTo` novo (o `placePlayer` já existia); a bandeira do
+  `finish-tunnel` fica no piso do túnel e quem vem por cima volta por um degrau à direita; o
+  buraco do túnel conta 2 pontos de entrada (um de cada lado), então a entrada do túnel não tem
+  outra; trechos desenhados por um script fora do repositório e gravados pelo `levels:draw`.
+  Rodada à mão do dono pendente (fases 2 e 11).
 
 ## Limites aceitos
 

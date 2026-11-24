@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { zoneMask } from "../src/domain/routes.ts";
 import { type FileKind, parseTmj, type TmjMap } from "../src/domain/tmj.ts";
 import { parseTsx } from "../src/domain/tsx.ts";
 import { AsciiError, fromAscii, toAscii } from "./chunk-ascii.ts";
@@ -51,30 +52,34 @@ describe("chunk-ascii: round trip", () => {
     expect(back.decor).toEqual(original.decor);
     expect(back.chunk).toEqual(original.chunk);
     expect(spawnsOf(back)).toEqual(spawnsOf(original));
+    // The rectangles may differ from Tiled's; their union may not (plan 1h2).
+    expect(zoneMask(back.width, back.routes)).toEqual(zoneMask(original.width, original.routes));
     // The text is a fixed point: drawing it again gives the same text and the same file.
     expect(toAscii(back, name)).toBe(text);
     expect(fromAscii(toAscii(back, name)).tmj).toBe(drawing.tmj);
   });
 
   it("writes the file as Tiled does: a row of the map per line of data", () => {
-    const { tmj } = fromAscii(toAscii(load("levels/chunks/finish.tmj", "chunk"), "finish"));
+    const { tmj } = fromAscii(
+      toAscii(load("levels/chunks/finish-high.tmj", "chunk"), "finish-high"),
+    );
     expect(tmj.endsWith("}\n")).toBe(true);
     expect(tmj).toContain('"data": [\n        0,0,');
   });
 
   it("keeps minTier", () => {
-    const text = toAscii(load("levels/chunks/finish.tmj", "chunk"), "finish").replace(
+    const text = toAscii(load("levels/chunks/finish-high.tmj", "chunk"), "finish-high").replace(
       "minTier\n",
-      "minTier\n6,10=4\n",
+      "minTier\n3,10=4\n",
     );
     const back = reparse(fromAscii(text).tmj, "chunk");
-    expect(back.spawns.find((s) => s.col === 6 && s.row === 10)?.minTier).toBe(4);
-    expect(toAscii(back, "finish")).toBe(text);
+    expect(back.spawns.find((s) => s.col === 3 && s.row === 10)?.minTier).toBe(4);
+    expect(toAscii(back, "finish-high")).toBe(text);
   });
 });
 
 describe("chunk-ascii: errors", () => {
-  const base = toAscii(load("levels/chunks/finish.tmj", "chunk"), "finish");
+  const base = toAscii(load("levels/chunks/finish-high.tmj", "chunk"), "finish-high");
   const lines = base.split("\n");
   const spawnsAt = lines.indexOf("spawns") + 1;
 
@@ -102,7 +107,28 @@ describe("chunk-ascii: errors", () => {
     expect(() => fromAscii(short.join("\n"))).toThrow(/has 14 lines, expected 15/);
     const wide = [...lines];
     wide[spawnsAt] = `${wide[spawnsAt]}.`;
-    expect(() => fromAscii(wide.join("\n"))).toThrow(/is 17 wide, expected 16/);
+    expect(() => fromAscii(wide.join("\n"))).toThrow(/is 21 wide, expected 20/);
+  });
+
+  it("reads routeKind and the routes grid, and rejects a wrong kind or character", () => {
+    expect(base).toContain("routeKind: high\n");
+    expect(base).toMatch(/\nroutes\nz{15}\.{5}\n/);
+    expect(() => fromAscii(base.replace("routeKind: high", "routeKind: Tunnel"))).toThrow(
+      /"routeKind" must be high or tunnel/,
+    );
+    expect(() => fromAscii(base.replace(/\nroutes\nz/, "\nroutes\nq"))).toThrow(
+      /unknown routes character "q"/,
+    );
+  });
+
+  it("merges a run of the routes grid with the equal run of the row above", () => {
+    const tmj = JSON.parse(fromAscii(base).tmj);
+    const rects = tmj.layers[3].objects.map(
+      (o: { x: number; y: number; width: number; height: number }) =>
+        [o.x, o.y, o.width, o.height].map((v) => v / 18),
+    );
+    expect(rects).toEqual([[0, 0, 15, 7]]);
+    expect(tmj.nextlayerid).toBe(5);
   });
 
   it("rejects a minTier on a cell with no spawn and an unknown header", () => {
@@ -111,9 +137,9 @@ describe("chunk-ascii: errors", () => {
   });
 
   it("does not draw a tile outside the base palette", () => {
-    const map = load("levels/chunks/finish.tmj", "chunk");
+    const map = load("levels/chunks/finish-high.tmj", "chunk");
     map.terrain[0] = 41;
-    expect(() => toAscii(map, "finish")).toThrow(/GID 41 is not in the base palette/);
+    expect(() => toAscii(map, "finish-high")).toThrow(/GID 41 is not in the base palette/);
   });
 });
 

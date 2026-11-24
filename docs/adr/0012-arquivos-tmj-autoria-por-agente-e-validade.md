@@ -7,6 +7,9 @@
 - Revisão: 2026-11-23, conversor ASCII versionado em "Autoria" (plano 1h).
 - Revisão: 2026-11-23 (plano 1h), camada `routes` (ADR 0016) e os spawns `mover`, `faller` e
   `spike-timed` (ADR 0017).
+- Revisão: 2026-11-23 (plano 1h2), arco conferido por rota onde há zona, e a camada `routes`
+  na fase gerada. Antes, o arco olhava só a célula sólida mais alta da coluna: não via o vão
+  da principal sob a faixa alta nem o buraco sobre o túnel.
 
 ## Contexto
 O ADR 0005 define as camadas e as propriedades de trechos e fases manuais, mas supunha
@@ -70,6 +73,11 @@ não muda nenhuma decisão dele.
     tipo) fica dentro do arco de um vão. O build confere trechos, fases manuais e fases
     geradas (pega também a junção de trechos) e falha com o arquivo, o id do spawn e a
     coluna.
+  - **Por rota** (*revisão 1h2*): em trecho ou fase com zona (ADR 0016), a conferência é
+    feita duas vezes, no lugar da única: (a) principal: terreno sem as células da zona e
+    os inimigos com spawn fora dela; (b) zona: terreno só com as células da zona, os
+    inimigos com spawn nela e só os vãos com as duas bordas. O trilho é sempre o calculado
+    do terreno inteiro. Sem zona, nada muda.
 - **Início e bandeira:** fase manual tem exatamente um `start` e um `flag`. Trecho só
   tem `start` se tiver a tag `start`, e só tem `flag` se tiver a tag `finish` (um de
   cada); os demais trechos não têm nenhum.
@@ -91,6 +99,11 @@ não muda nenhuma decisão dele.
   `imagewidth`, `imageheight` e `image` relativo à pasta de saída
   (`../../assets/kenney/Tilemap/tilemap_packed.png`), para a fase gerada também abrir
   no Tiled.
+- *Revisão 1h2:* na fase gerada, a camada `routes` (depois de `spawns`) leva os retângulos
+  dos trechos com `x` somado ao deslocamento do trecho, sem fundir retângulos, com ids de
+  N+1 a N+K na ordem dos trechos (e, dentro do trecho, do id de origem), sendo N o maior id
+  de spawn, porque o Tiled exige id de objeto único no mapa inteiro; o `nextobjectid` é
+  N+K+1.
 - Fase manual tem as propriedades `levelNumber`, `tier`, `targetTimeSeconds`
   (ADR 0014), `source` (caminho do `.tmj` relativo a `levels/`) e `contentHash`
   (ADR 0013); sem `seed`, `generatorVersion` nem lista de trechos.
@@ -143,6 +156,11 @@ as expansões da Kenney (ADR 0008) não trazem `.tsx`.
 - Voador sobre um poço de espinhos sem chão → build falha (espinho não é chão).
 - Andador no chão, logo depois da borda de pouso → aceito (fora do arco; o pouso pode ser
   perigoso, o salto não).
+- Voador da principal 2 linhas acima de um buraco de 3 sobre o túnel → build falha (arco da
+  principal); sem a conferência por rota, passaria.
+- Voador com spawn na zona, 2 linhas acima de um vão de 3 da faixa alta com a principal
+  inteira embaixo → build falha (arco da zona).
+- Andador da principal sob a faixa alta, longe de vão da principal → aceito.
 - Fase 21 (fazenda) → dois tilesets, o segundo com `firstgid`
   181 e a folha da fazenda; fase 31 (deserto) → só o base, arquivo igual ao de antes.
 - Fase 21 com GID 293 (181 + 112) → build falha; trecho com GID 181 → falha

@@ -58,12 +58,15 @@ propriedade `chunks` da fase. Regras do sorteio, do encaixe e do validador: ADR 
 faixa de dificuldade precisa de 2 trechos do meio diferentes, ou a fase não fecha.
 
 Nome do trecho: só `a-z`, `0-9` e `-`. `tags`: `start` (tem o `S`) ou `finish` (tem o
-`F`); sem tag é trecho do meio. `entryRow` e `exitRow` são a linha da grama na primeira e
+`F`); sem tag é trecho do meio. Trecho de rota (ADR 0016): `route-entry`, `route` ou
+`finish, route`, com `routeKind` (`high` ou `tunnel`) e a camada `routes`. `entryRow` e
+`exitRow` são a linha da grama na primeira e
 na última coluna.
 
 ## Biblioteca de trechos (1h)
 
-34 trechos do meio (6 na dificuldade 1, 4 na 2 e 3 nas outras), 3 de início e 1 de chegada.
+34 trechos do meio sem rota (6 na dificuldade 1, 4 na 2 e 3 nas outras) e 3 de início; os
+trechos de rota e de chegada estão na seção seguinte.
 Cada trecho tem uma rota só, pelo chão: vãos, blocos, degraus e espinhos, sem plataforma
 suspensa sobre o chão (a cabeça não pode bater; `scripts/library.test.ts` confere). G é o item
 secreto, sempre depois de um vão ou atrás de espinhos (ADR 0014). O desenho em texto de cada
@@ -75,7 +78,6 @@ espinho; início e chegada não têm (o build confere, ADR 0013, "Corações"). 
 | Trecho | Dif. | Entrada → saída | G | Inimigos |
 |---|---|---|---|---|
 | `start`, `start-mound`, `start-dip` | início | 12 → 12 | — | nenhum |
-| `finish` | chegada | 12 → 12 | — | nenhum |
 | `meadow`, `hop`, `stepup`, `lane`, `dip` | 1 | 12 → 12 | não | andador |
 | `bluff` | 1 | 12 → 12 | sim | andador |
 | `pits`, `canopy`, `steeple` | 2 | 12 → 12 | sim | andador (`canopy`: voador) |
@@ -104,3 +106,26 @@ espinho; início e chegada não têm (o build confere, ADR 0013, "Corações"). 
 | `summit` | 10 | 12 → 10 | sim | andador, voador, voador vertical |
 | `crown` | 10 | 12 → 12 | sim | andador, espinhoso, voador |
 | `abyss` | 10 | 12 → 12 | não | espinhoso, voador vertical |
+
+## Trechos de rota (1h2)
+
+Toda fase gerada tem uma rota alternativa, alta (`high`) ou túnel (`tunnel`, a partir da
+fase 11), do ponto de entrada até a bandeira (ADR 0016): antes da entrada, trechos sem rota;
+na entrada, um `route-entry`; depois, trechos `route`; no fim, o `finish` do mesmo tipo.
+Nas colunas de borda as faixas são fixas: `high` com a rota de baixo no chão da linha 12 e a
+faixa alta na linha 6; `tunnel` com a rota de cima na linha 9 e o piso do túnel na linha 13.
+
+| Trechos | Dif. | Entrada → saída | Como é |
+|---|---|---|---|
+| `high-entry-1`, `-4`, `-7`, `-10` | 1, 4, 7, 10 | 12 → 12 | escada com placa de seta até a faixa; 7 e 10 têm uma segunda escada sob um vão da faixa |
+| `high-1a`, `-1b`, `-1c`, `high-2` a `high-10` | 1 a 10 | 12 → 12 | faixa com vãos de até 3; embaixo, buraco ou espinho só sob um vão |
+| `finish-high` | chegada | 12 → 12 | a faixa acaba antes da bandeira; quem está nela cai na coluna da bandeira |
+| `tunnel-entry-2`, `-5`, `-8` | 2, 5, 8 | 12 → 9 | degrau, um buraco que mata e, depois da placa de seta, o buraco do túnel |
+| `tunnel-2a`, `-2b`, `-2c`, `tunnel-3` a `tunnel-10` | 2 a 10 | 9 → 9 | em cima, espinhos, blocos e inimigos; no túnel, só andar |
+| `finish-tunnel` | chegada | 9 → 10 | bandeira no piso do túnel; quem vem por cima cai nela e volta por um degrau à direita |
+
+Os trechos de rota foram desenhados por um script fora do repositório e gravados pelo
+`levels:draw`; o desenho de cada um sai de `pnpm levels:ascii`. No desenho, `routeKind` vai no
+cabeçalho e a seção `routes` é uma grade de 15 linhas (`z` zona, `.` fora), que vira
+retângulos por corridas de `z` em cada linha, juntadas com a linha de baixo quando iguais.
+Na prévia em PNG a zona aparece em rosa e os pontos de entrada com um `E`.

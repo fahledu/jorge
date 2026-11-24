@@ -21,6 +21,7 @@ export function jumpArcs(
   terrain: readonly number[],
   width: number,
   headroomRows: number,
+  bothBorders = false,
 ): JumpArc[] {
   const feetRow = (col: number): number | null => {
     for (let row = 0; row < MAP_HEIGHT; row += 1) {
@@ -42,7 +43,7 @@ export function jumpArcs(
       const row = border >= 0 && border < width ? feetRow(border) : null;
       if (row !== null) feet.push(row);
     }
-    if (feet.length > 0) {
+    if (feet.length === 2 || (feet.length === 1 && !bothBorders)) {
       const top = Math.max(0, Math.min(...feet) - headroomRows);
       arcs.push({ cols: [first, col], rows: [top, Math.max(...feet)] });
     }
@@ -62,6 +63,8 @@ export interface ArcInput {
   terrain: readonly number[];
   width: number;
   spawns: readonly ArcSpawn[];
+  /** Zone of the alternative route (ADR 0016); the check is then made once per route. */
+  zone?: Uint8Array | undefined;
 }
 
 const ENEMIES: ReadonlySet<string> = new Set<EnemyType>(["walker", "flyer", "spiky", "flyer-v"]);
@@ -71,8 +74,35 @@ const ENEMIES: ReadonlySet<string> = new Set<EnemyType>(["walker", "flyer", "spi
  * cell (in the order the trail is walked: left to right, or top to bottom).
  */
 export function enemiesInArcs(input: ArcInput): { id: number; col: number }[] {
-  const { terrain, width, spawns } = input;
-  const arcs = jumpArcs(terrain, width, validatorReach().headroomRows);
+  const { terrain, width, spawns, zone } = input;
+  if (zone === undefined || !zone.includes(1))
+    return enemiesOver(terrain, terrain, width, spawns, false);
+  // By route (ADR 0012): the main route without the cells of the zone and the enemies outside
+  // it; the zone alone, with its enemies and only the gaps with both borders.
+  const inZone = (s: ArcSpawn): boolean => zone[s.row * width + s.col] === 1;
+  const main = terrain.map((gid, i) => (zone[i] === 1 ? 0 : gid));
+  const alternative = terrain.map((gid, i) => (zone[i] === 1 ? gid : 0));
+  return [
+    ...enemiesOver(
+      main,
+      terrain,
+      width,
+      spawns.filter((s) => !inZone(s)),
+      false,
+    ),
+    ...enemiesOver(alternative, terrain, width, spawns.filter(inZone), true),
+  ].sort((a, b) => a.id - b.id);
+}
+
+/** Enemies whose trail (on the whole `terrain`) crosses an arc of the gaps of `gapTerrain`. */
+function enemiesOver(
+  gapTerrain: readonly number[],
+  terrain: readonly number[],
+  width: number,
+  spawns: readonly ArcSpawn[],
+  bothBorders: boolean,
+): { id: number; col: number }[] {
+  const arcs = jumpArcs(gapTerrain, width, validatorReach().headroomRows, bothBorders);
   if (arcs.length === 0) return [];
   const inside = (col: number, row: number): boolean =>
     arcs.some(

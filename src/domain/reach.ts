@@ -34,9 +34,25 @@ export interface ReachInput {
 
 export type ReachResult = { ok: true } | { ok: false; farthestCol: number };
 
-/** Whether the flag can be reached from the start, walking, falling and jumping. */
-export function checkReachable(input: ReachInput, reach = validatorReach()): ReachResult {
-  const { width, terrain } = input;
+/**
+ * The moves of ADR 0013 over the places the player can stand. A place is the key
+ * `row × width + col` of the cell of the feet.
+ */
+export interface StandingMoves {
+  /** Straight fall from (c, r) to the first standing place; null on a spike or the bottom. */
+  fall(c: number, r: number): number | null;
+  /** Whether the player can stand at (c, r). */
+  standing(c: number, r: number): boolean;
+  /** Calls `visit` with every place one walk, fall off an edge or jump away from `key`. */
+  forEachMove(key: number, visit: (c: number, r: number) => void): void;
+}
+
+/** The move graph of the validator (ADR 0013), shared by `checkReachable` and the routes. */
+export function standingMoves(
+  width: number,
+  terrain: readonly number[],
+  reach = validatorReach(),
+): StandingMoves {
   const gid = (c: number, r: number): number => terrain[r * width + c] ?? 0;
   // Left, right and top of the map are walls; below the map is a fall.
   const solid = (c: number, r: number): boolean => {
@@ -50,7 +66,6 @@ export function checkReachable(input: ReachInput, reach = validatorReach()): Rea
   const standing = (c: number, r: number): boolean =>
     r < MAP_HEIGHT && free(c, r) && free(c, r - 1) && solid(c, r + 1);
 
-  /** Straight fall from (c, r) to the first standing place; null on a spike or the bottom. */
   const fall = (c: number, r: number): number | null => {
     for (let row = r; row < MAP_HEIGHT; row += 1) {
       if (!free(c, row)) return null;
@@ -58,23 +73,6 @@ export function checkReachable(input: ReachInput, reach = validatorReach()): Rea
     }
     return null;
   };
-
-  const startCell = cellOf(input.start);
-  const flagCell = cellOf(input.flag);
-  const startRow = fall(startCell.col, startCell.row);
-  if (startRow === null) return { ok: false, farthestCol: startCell.col };
-
-  const seen = new Uint8Array(width * MAP_HEIGHT);
-  const queue: number[] = [];
-  let farthestCol = startCell.col;
-  const visit = (c: number, r: number): void => {
-    const key = r * width + c;
-    if (seen[key] === 1) return;
-    seen[key] = 1;
-    queue.push(key);
-    if (c > farthestCol) farthestCol = c;
-  };
-  visit(startCell.col, startRow);
 
   /**
    * Cells a jump from (c, r) to (target, landing) passes through are all free: the arc from
@@ -92,12 +90,9 @@ export function checkReachable(input: ReachInput, reach = validatorReach()): Rea
     return true;
   };
 
-  for (let head = 0; head < queue.length; head += 1) {
-    const key = queue[head] as number; // head < queue.length
+  const forEachMove = (key: number, visit: (c: number, r: number) => void): void => {
     const c = key % width;
     const r = (key - c) / width;
-    if (c === flagCell.col && (r === flagCell.row || r === flagCell.row - 1)) return { ok: true };
-
     for (const dir of [-1, 1]) {
       const next = c + dir;
       if (standing(next, r)) visit(next, r);
@@ -106,7 +101,6 @@ export function checkReachable(input: ReachInput, reach = validatorReach()): Rea
         if (landing !== null) visit(next, landing);
       }
     }
-
     for (let target = c - reach.gap - 1; target <= c + reach.gap + 1; target += 1) {
       if (target === c || target < 0 || target >= width) continue;
       for (let landing = r - reach.rise; landing < MAP_HEIGHT; landing += 1) {
@@ -114,6 +108,37 @@ export function checkReachable(input: ReachInput, reach = validatorReach()): Rea
         if (clearJump(c, r, target, landing)) visit(target, landing);
       }
     }
+  };
+  return { fall, standing, forEachMove };
+}
+
+/** Whether the flag can be reached from the start, walking, falling and jumping. */
+export function checkReachable(input: ReachInput, reach = validatorReach()): ReachResult {
+  const { width } = input;
+  const moves = standingMoves(width, input.terrain, reach);
+  const startCell = cellOf(input.start);
+  const flagCell = cellOf(input.flag);
+  const startRow = moves.fall(startCell.col, startCell.row);
+  if (startRow === null) return { ok: false, farthestCol: startCell.col };
+
+  const seen = new Uint8Array(width * MAP_HEIGHT);
+  const queue: number[] = [];
+  let farthestCol = startCell.col;
+  const visit = (c: number, r: number): void => {
+    const key = r * width + c;
+    if (seen[key] === 1) return;
+    seen[key] = 1;
+    queue.push(key);
+    if (c > farthestCol) farthestCol = c;
+  };
+  visit(startCell.col, startRow);
+
+  for (let head = 0; head < queue.length; head += 1) {
+    const key = queue[head] as number; // head < queue.length
+    const c = key % width;
+    const r = (key - c) / width;
+    if (c === flagCell.col && (r === flagCell.row || r === flagCell.row - 1)) return { ok: true };
+    moves.forEachMove(key, visit);
   }
   return { ok: false, farthestCol };
 }

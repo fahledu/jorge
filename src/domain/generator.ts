@@ -17,12 +17,26 @@ import { isSolid } from "./enemies.ts";
 import { createPrng, levelSeed } from "./prng.ts";
 import { applyTheme, type Theme, themeOf } from "./theme.ts";
 import { EDGE_FAMILIES, THEME_TILES } from "./tiles.ts";
-import { MAP_HEIGHT, type Spawn, TILE_SIZE, type TmjMap } from "./tmj.ts";
+import {
+  MAP_HEIGHT,
+  type RouteKind,
+  type RouteRect,
+  type Spawn,
+  TILE_SIZE,
+  type TmjMap,
+} from "./tmj.ts";
 
 /** Attempts of a level whose chunks run out of candidates before failing the build. */
 export const MAX_ATTEMPTS = 20;
 /** A chunk may start at most this many rows above where the previous one ended. */
 const MAX_STEP_UP = 2;
+/** Route kinds in draw order and the first tier of each (ADR 0016). */
+const ROUTE_TIERS: readonly { kind: RouteKind; minTier: number }[] = [
+  { kind: "high", minTier: 1 },
+  { kind: "tunnel", minTier: 2 },
+];
+/** Fewest `route` chunks of a kind in the window of a tier (ADR 0016). */
+const MIN_ROUTE_CHUNKS = 2;
 
 export interface LibraryChunk {
   /** File name without `.tmj`. */
@@ -31,7 +45,14 @@ export interface LibraryChunk {
 }
 
 export type GeneratedLevel =
-  | { ok: true; map: TmjMap; chunks: string[]; seed: number; tier: number }
+  | {
+      ok: true;
+      map: TmjMap;
+      chunks: string[];
+      seed: number;
+      tier: number;
+      routeKind: RouteKind;
+    }
   | { ok: false; error: string };
 
 interface Candidate {
@@ -54,11 +75,18 @@ export function generateLevel(
   const tier = tierOf(levelNumber);
   const where = `level ${levelNumber} (tier ${tier})`;
   const starts: Candidate[] = [];
-  const finishes: Candidate[] = [];
   const middles: Candidate[] = [];
+  const entries = new Map<RouteKind, Candidate[]>();
+  const routes = new Map<RouteKind, Candidate[]>();
+  const finishes = new Map<RouteKind, Candidate[]>();
+  const add = (into: Map<RouteKind, Candidate[]>, kind: RouteKind, c: Candidate): void => {
+    const list = into.get(kind);
+    if (list === undefined) into.set(kind, [c]);
+    else list.push(c);
+  };
   for (const { name, map } of [...library].sort(byName)) {
     if (map.chunk === null) return { ok: false, error: `chunk ${name} has no chunk properties` };
-    const { tags, difficulty, entryRow, exitRow } = map.chunk;
+    const { tags, difficulty, entryRow, exitRow, routeKind } = map.chunk;
     const candidate = { name, map, difficulty, entryRow, exitRow };
     const isStart = tags.includes("start");
     const isFinish = tags.includes("finish");
@@ -73,19 +101,39 @@ export function generateLevel(
       return { ok: false, error: `chunk ${name} has ${hearts} hearts; a middle chunk has 1` };
     }
     if (isStart) starts.push(candidate);
-    else if (isFinish) finishes.push(candidate);
-    else middles.push(candidate);
+    else if (routeKind === null) {
+      // A finish without a route is never drawn: every generated level has one (ADR 0016).
+      if (!isFinish) middles.push(candidate);
+    } else if (isFinish) add(finishes, routeKind, candidate);
+    else if (tags.includes("route-entry")) add(entries, routeKind, candidate);
+    else add(routes, routeKind, candidate);
   }
   if (starts.length === 0) return { ok: false, error: `${where}: no chunk with the "start" tag` };
-  if (finishes.length === 0)
-    return { ok: false, error: `${where}: no chunk with the "finish" tag` };
+  for (const { kind } of ROUTE_TIERS) {
+    if ((finishes.get(kind) ?? []).length === 0) {
+      return { ok: false, error: `${where}: no "finish" chunk with routeKind ${kind}` };
+    }
+  }
   const range = difficultyWindow(tier);
-  const inWindow = middles.filter((c) => chunkWeight(tier, c.difficulty) > 0);
+  const windowText = `difficulty ${range.min} to ${range.max}`;
+  const inRange = (list: readonly Candidate[]): Candidate[] =>
+    list.filter((c) => chunkWeight(tier, c.difficulty) > 0);
+  const inWindow = inRange(middles);
   if (inWindow.length === 0) {
-    return {
-      ok: false,
-      error: `${where}: no middle chunk with difficulty ${range.min} to ${range.max}`,
-    };
+    return { ok: false, error: `${where}: no middle chunk with ${windowText}` };
+  }
+  const kinds = ROUTE_TIERS.filter((k) => tier >= k.minTier).map((k) => k.kind);
+  for (const kind of kinds) {
+    const entryCount = inRange(entries.get(kind) ?? []).length;
+    const routeCount = inRange(routes.get(kind) ?? []).length;
+    if (entryCount < 1 || routeCount < MIN_ROUTE_CHUNKS) {
+      return {
+        ok: false,
+        error:
+          `${where}: the ${kind} route needs 1 route-entry and ${MIN_ROUTE_CHUNKS} route chunks ` +
+          `with ${windowText}; found ${entryCount} and ${routeCount}`,
+      };
+    }
   }
 
   const seed = levelSeed(levelNumber);
@@ -95,19 +143,28 @@ export function generateLevel(
     c.entryRow >= previous.exitRow - MAX_STEP_UP && c.name !== previous.name;
 
   let chosen: Candidate[] | null = null;
+  let kind: RouteKind = "high";
   let failure = "";
   for (let attempt = 0; attempt < MAX_ATTEMPTS && chosen === null; attempt += 1) {
     const start = starts[Math.floor(random() * starts.length)] as Candidate; // index < length
+    // The kind and the position of the entry: one value each, always (ADR 0016).
+    kind = kinds[Math.floor(random() * kinds.length)] as RouteKind; // index < length
+    const entryAt = 1 + Math.floor(random() * Math.ceil(count / 2));
     const sequence = [start];
     let previous = start;
     let stuck = false;
     for (let position = 1; position <= count + 1; position += 1) {
       const isFinish = position === count + 1;
-      const options = (isFinish ? finishes : inWindow).filter((c) => fits(c, previous));
+      const pool = isFinish
+        ? (finishes.get(kind) ?? [])
+        : position < entryAt
+          ? inWindow
+          : inRange((position === entryAt ? entries : routes).get(kind) ?? []);
+      const options = pool.filter((c) => fits(c, previous));
       if (options.length === 0) {
         failure =
           `${where}: no chunk fits ${isFinish ? "the finish" : `middle position ${position}`} ` +
-          `after ${previous.name} (exitRow ${previous.exitRow})`;
+          `of the ${kind} route after ${previous.name} (exitRow ${previous.exitRow})`;
         stuck = true;
         break;
       }
@@ -120,6 +177,7 @@ export function generateLevel(
   if (chosen === null) return { ok: false, error: `${failure}, after ${MAX_ATTEMPTS} attempts` };
 
   const map = join(chosen.map((c) => c.map));
+  map.routes = shiftedRoutes(chosen.map((c) => c.map));
   // The edges were redrawn with the base palette above; only now do the tiles change.
   try {
     Object.assign(map, applyTheme(map.terrain, map.decor, themeOf(tier), themeTable));
@@ -127,7 +185,20 @@ export function generateLevel(
     return { ok: false, error: `${where}: ${error instanceof Error ? error.message : error}` };
   }
   map.spawns = activeSpawns(chosen, levelNumber, tier, random);
-  return { ok: true, map, chunks: chosen.map((c) => c.name), seed, tier };
+  return { ok: true, map, chunks: chosen.map((c) => c.name), seed, tier, routeKind: kind };
+}
+
+/** The rectangles of every chunk, shifted by its offset, in chunk order and then by id. */
+function shiftedRoutes(maps: readonly TmjMap[]): RouteRect[] {
+  const rects: RouteRect[] = [];
+  let offset = 0;
+  for (const m of maps) {
+    for (const r of [...m.routes].sort((a, b) => a.id - b.id)) {
+      rects.push({ ...r, id: rects.length + 1, col: r.col + offset });
+    }
+    offset += m.width;
+  }
+  return rects;
 }
 
 function pickEqual(options: readonly Candidate[], value: number): Candidate {
@@ -177,7 +248,16 @@ function join(maps: readonly TmjMap[]): TmjMap {
       terrain[index] = family[variant] as number; // variant 0 to 3
     }
   }
-  return { kind: "generated", width, height: MAP_HEIGHT, terrain, decor, spawns: [], chunk: null };
+  return {
+    kind: "generated",
+    width,
+    height: MAP_HEIGHT,
+    terrain,
+    decor,
+    spawns: [],
+    chunk: null,
+    routes: [],
+  };
 }
 
 /** Index in the chosen chunks (start = 0) of the first chunk whose heart may be active. */
