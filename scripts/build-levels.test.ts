@@ -370,7 +370,7 @@ describe("buildLevels", { timeout: 30_000 }, () => {
       const root = makeRoot({ "001.tmj": realSource() });
       for (const name of readdirSync(path.join(root, "levels/chunks"))) {
         // The start and the route chunks stay: every generated level has a route (ADR 0016).
-        if (name !== "start.tmj" && !/^(high|tunnel|finish)-/.test(name))
+        if (name !== "start.tmj" && name !== "finish.tmj" && !/^(high|tunnel|finish)-/.test(name))
           rmSync(path.join(root, "levels/chunks", name));
       }
       // Alone: a gap at the right edge under a high ground, and a gap at the left edge with a
@@ -378,6 +378,9 @@ describe("buildLevels", { timeout: 30_000 }, () => {
       const stairs = (col: number) => (col >= 14 ? null : col < 6 ? 12 : col < 9 ? 9 : 6);
       writeChunk(root, "a-stairs", "", stairs);
       writeChunk(root, "b-flyer", "", (col) => (col === 0 ? null : 12), { col: 3, row: 5 });
+      // Flat fillers: a level uses a chunk twice at most and starts unlike the others of its
+      // block (ADR 0013, revision 1h4c), which two chunks alone cannot do.
+      for (let i = 0; i < 8; i += 1) writeChunk(root, `c-flat-${i}`, "", () => 12);
       const errors = buildLevels({ root }).errors;
       // With 8 middle chunks a level holds several of the flyer; each active one is reported.
       expect(errors.length).toBeGreaterThanOrEqual(1);

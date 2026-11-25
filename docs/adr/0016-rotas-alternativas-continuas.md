@@ -14,6 +14,12 @@
 - Revisão: 2026-11-25 (1h4a, depois da medida do pulo sob teto, decisão do dono): no piso do
   túnel só o `spike-timed` pela passagem com espera (ADR 0017); andador no túnel registrado
   como desafio esperado.
+- Revisão: 2026-11-25 (plano `docs/plans/1h4c-rotas-variadas.md`, aprovado pelo dono; ele
+  aceitou que a rota volte à principal). A rota deixa de ir sempre até a bandeira: tem de 2 a
+  5 trechos do meio, com comprimento e posição sorteados, e termina num `route-exit` ou na
+  bandeira; a entrada fica depois de pelo menos 2 trechos sem rota. Na rodada de diagnóstico
+  a entrada caía quase sempre na 1ª ou 2ª posição e a rota ocupava cerca de 6 de 8 trechos.
+  Volta o `finish` sem rota. Testes 2 e 4 e a contagem de recompensa e perigo vão até a saída.
 
 ## Contexto
 Na rodada 1 do 1h, o dono jogou até a fase 31 e achou o seguinte. As rotas altas de cada
@@ -35,7 +41,7 @@ Este ADR substitui a seção "Caminhos alternativos" do ADR 0013 (revisão de 20
 - **Rota principal e rota alternativa:**
   - Toda fase gerada tem uma rota principal, que leva sozinha do início à bandeira.
   - Tem também uma rota alternativa opcional: começa num ponto de entrada e segue contínua
-    até a bandeira, atravessando os trechos até o de chegada.
+    até o ponto de saída (*revisão 1h4c*), que a devolve à principal, ou até a bandeira.
   - Fase manual não tem rota alternativa.
 - **Tipos:** `high` (por cima) e `tunnel` (abaixo do chão). Outros tipos entram por
   revisão deste ADR.
@@ -68,46 +74,66 @@ Este ADR substitui a seção "Caminhos alternativos" do ADR 0013 (revisão de 20
     - `tunnel`: linhas 0 a 8 livres, 9 sólida, 10 a 12 livres, 13 e 14 sólidas; a zona
       cobre as linhas 10 a 14 (até o fundo, para o buraco sobre o túnel ser vão da
       principal no arco por rota) e nada acima.
-    - Valem nas duas bordas do `route`, na direita do `route-entry` e na esquerda do
-      `finish` com `route`. A esquerda do `route-entry` não tem zona.
+    - Valem nas duas bordas do `route`, na direita do `route-entry`, na esquerda do
+      `route-exit` (*revisão 1h4c*) e na esquerda do `finish` com `route`. A esquerda do
+      `route-entry` e a direita do `route-exit` não têm zona.
 - **Trechos:**
   - Tags: `route-entry` (tem o ponto de entrada e sai com as faixas do tipo), `route` (as
-    duas faixas atravessam) e `finish` com `route` (as duas faixas chegam à bandeira).
-  - Propriedade `routeKind` (`high` ou `tunnel`) nos três.
-  - Combinações aceitas: `route-entry` sozinha, `route` sozinha, `finish` com `route`.
-    Qualquer outra (`start` com rota, `route-entry` com `route` ou com `finish`), tag de
-    rota sem `routeKind` ou `routeKind` sem tag de rota faz o build falhar com o arquivo.
-  - `route-entry` e `route` são trechos do meio (um coração cada, ADR 0013); `finish` com
-    `route` é trecho de chegada (sem coração).
+    duas faixas atravessam), `route-exit` (*revisão 1h4c*: entra com as faixas do tipo e
+    devolve a zona à principal) e `finish` com `route` (as duas faixas chegam à bandeira).
+  - Propriedade `routeKind` (`high` ou `tunnel`) nos quatro.
+  - Combinações aceitas: `route-entry` sozinha, `route` sozinha, `route-exit` sozinha,
+    `finish` com `route`. Qualquer outra (`start` com rota, `route-entry` com `route` ou com
+    `finish`, `route-exit` com outra tag de rota, com `start` ou com `finish`), tag de rota
+    sem `routeKind` ou `routeKind` sem tag de rota faz o build falhar com o arquivo.
+  - `route-entry`, `route` e `route-exit` são trechos do meio (um coração cada, ADR 0013);
+    `finish` com `route` é trecho de chegada (sem coração). O `finish` sem rota (*revisão
+    1h4c*) é a chegada das fases em que a rota tem saída.
   - `entryRow` e `exitRow` são do chão da principal. Trecho de entrada começa com
     `entryRow` 12 e termina na linha da principal do tipo (12 no `high`, 9 no `tunnel`);
-    `route` entra e sai nessa linha; `finish` com `route` entra nela.
+    `route` entra e sai nessa linha; `route-exit` e `finish` com `route` entram nela; o
+    `route-exit` sai em qualquer linha (encaixe do ADR 0013).
   - Só o `route-entry` tem passagem da principal para a zona; `route` e `finish` não (o
     teste da biblioteca confere). Assim a fase tem os pontos de entrada de um trecho só.
+    *Revisão 1h4c:* no `route-exit` a principal pode voltar à zona (a saída do túnel sobe
+    para a principal, e quem está ao lado sempre pode cair de volta); essa volta não é
+    posição de entrada nem conta no teste 3.
+  - **Ponto de saída** (*revisão 1h4c*): grupo de colunas vizinhas do `route-exit` com um
+    movimento (ADR 0013) de uma posição da zona para uma da principal. Todo `route-exit`
+    tem pelo menos um (o teste da biblioteca confere, com o arquivo).
 - **Sorteio:** toda fase gerada tem uma rota.
   - Tipo: sorteado com peso igual entre os tipos liberados no tier (`high` desde o tier 1,
     `tunnel` desde o tier 2), na ordem `high`, `tunnel`: `tipos[floor(v × k)]`, com `k` o
     número de tipos liberados. Consome um valor mesmo com um tipo só.
-  - Posição do trecho de entrada: entre a 1ª e a `ceil(m / 2)`-ésima posição do meio, com
-    `m` = número de trechos do meio: `1 + floor(v × ceil(m / 2))`. Consome um valor.
-  - Os dois valores vêm logo depois do trecho de início, em cada tentativa (ordem do ADR
-    0013).
-  - Antes da entrada, trechos sem rota; na posição dela, um `route-entry` do tipo; depois,
-    trechos `route` do tipo; na chegada, `finish` com `route` do tipo.
+  - *Revisão 1h4c.* Com `m` = número de trechos do meio, posições de 1 a `m`:
+    - comprimento da rota `L = 2 + floor(v × 4)` (2 a 5 trechos do meio, contando o
+      `route-entry`, os `route` e o `route-exit`). Consome um valor;
+    - posição do `route-entry`: `p = 3 + floor(v × (m − L − 1))`, de 3 a `m − L + 1` (pelo
+      menos 2 trechos sem rota antes). Consome um valor;
+    - se `p + L − 1 < m`: posições `p + 1` a `p + L − 2` são `route` do tipo (nenhum com
+      `L` = 2), a `p + L − 1` é `route-exit` do tipo, as seguintes (pelo menos 1) são sem
+      rota e a chegada é um `finish` sem rota;
+    - se `p + L − 1 = m`: posições `p + 1` a `m` são `route` do tipo e a chegada é `finish`
+      com `route` do tipo.
+  - Os três valores (tipo, comprimento, posição) vêm logo depois do trecho de início, em cada
+    tentativa (ordem do ADR 0013).
   - Janela e pesos de dificuldade: como no ADR 0013.
 - **Composição da biblioteca** (o build confere):
   - Para cada tier `t` e cada tipo liberado nele, a janela de `t` tem pelo menos 1
-    `route-entry` e 2 `route` do tipo.
-  - Há pelo menos 1 `finish` de cada tipo.
+    `route-entry`, 2 `route` e 1 `route-exit` (*revisão 1h4c*) do tipo.
+  - Há pelo menos 1 `finish` de cada tipo e 1 `finish` sem rota (*revisão 1h4c*).
+  - Falta na composição faz o build falhar com o tier, o tipo, a janela e quantos faltam.
 - **Validador por rota:** além do validador do ADR 0013, toda fase gerada passa por estes
   testes:
   1. a principal sozinha (sem posições na zona) chega à bandeira;
   2. de toda posição da zona alcançável a partir do início, a bandeira é alcançável sem
-     sair da zona;
-  3. os pontos de entrada são 1 ou 2;
+     sair da zona; *revisão 1h4c:* na fase com `route-exit`, uma posição do ponto de saída
+     é alcançável sem sair da zona;
+  3. os pontos de entrada são 1 ou 2 (só os do `route-entry`, *revisão 1h4c*);
   4. de toda posição da principal alcançável a partir do início e à direita da primeira
-     coluna do primeiro ponto de entrada, uma posição de entrada é alcançável pela
-     principal (quem cai volta andando);
+     coluna do primeiro ponto de entrada (*revisão 1h4c:* e à esquerda da primeira coluna
+     do ponto de saída, se houver), uma posição de entrada é alcançável pela principal
+     (quem cai volta andando);
   5. sem beco: de toda posição alcançável, a bandeira é alcançável.
 
   - **Posição de entrada:** posição da principal com um movimento (andar, sair da borda ou
@@ -133,7 +159,8 @@ Este ADR substitui a seção "Caminhos alternativos" do ADR 0013 (revisão de 20
   - A zona do túnel vai até a linha 14 em toda coluna dele (o build confere).
 - **Recompensa e perigo variáveis:**
   - O que se conta, das colunas da primeira coluna do primeiro ponto de entrada até a da
-    bandeira, dentro e fora da zona (pela célula do spawn ou do tile): moedas, gema,
+    bandeira (*revisão 1h4c:* ou até a última coluna da zona, na fase com `route-exit`),
+    dentro e fora da zona (pela célula do spawn ou do tile): moedas, gema,
     inimigos ativos e tiles de espinho.
   - A zona **paga mais** se tem a gema ou mais moedas que a principal. A zona tem **menos
     perigo** se inimigos ativos mais espinhos dentro dela são menos que fora.
@@ -144,12 +171,27 @@ Este ADR substitui a seção "Caminhos alternativos" do ADR 0013 (revisão de 20
 ## Casos-limite
 - Fase 5 (tier 1) → rota `high`; o sorteio do tipo consome um valor. Fase 11 (tier 2) →
   `high` ou `tunnel`.
-- `m` = 8 (fase 10) → entrada na posição 1 a 4; `m` = 9 (fase 13) → 1 a 5; `m` = 16 (fase
-  100) → 1 a 8.
-- Entrada na posição 4 com `m` = 8 → posições 1 a 3 sem rota, 4 `route-entry`, 5 a 8
-  `route`, chegada `finish` com `route`, todos do mesmo tipo.
+- *Revisão 1h4c* (substitui os casos de posição de 1 a `ceil(m / 2)`):
+  - `m` = 8, `L` = 5 → entrada 3 ou 4. Entrada 4 → 1 a 3 sem rota, 4 `route-entry`, 5 a 8
+    `route`, `finish` com `route`. Entrada 3 → 1 e 2 sem rota, 3 `route-entry`, 4 a 6
+    `route`, 7 `route-exit`, 8 sem rota, `finish` sem rota.
+  - `m` = 8, `L` = 2 → entrada 3 a 7. Entrada 7 → 7 `route-entry`, 8 `route`, `finish` com
+    `route`. Entrada 3 → 3 `route-entry`, 4 `route-exit`, 5 a 8 sem rota.
+  - `m` = 16 (fase 100), `L` = 3 → entrada 3 a 14. Entrada 13 → 13 `route-entry`, 14
+    `route`, 15 `route-exit`, 16 sem rota. Entrada 14 → 15 e 16 `route`, `finish` com
+    `route`.
+  - `v` = 0 nos dois sorteios → `L` = 2, entrada 3; nunca entrada na 1 ou na 2.
+  - `route-exit` com `route` ou com `finish` → build falha com o arquivo; `route-exit` sem
+    ponto de saída → o teste da biblioteca falha.
+  - Zona do `route-exit` alto sem descida para a principal → teste 2 falha. Descida de 4
+    linhas sem volta na principal entre a entrada e a saída → teste 4 falha; a mesma descida
+    depois da saída → aceita (o teste 5 cobre).
+  - Principal que cai de volta na zona do túnel no `route-exit` → aceita, e o teste 3 conta
+    só os pontos do `route-entry`.
 - Janela do tier 2 sem `route-entry` `tunnel` → build falha com o tier e o tipo; janela do
-  tier 1 com um só `route` `high` → falha; sem `finish` `tunnel` → falha.
+  tier 1 com um só `route` `high` → falha; sem `finish` `tunnel` → falha. *Revisão 1h4c:*
+  janela do tier 6 sem `route-exit` `tunnel` → falha; biblioteca sem `finish` sem rota →
+  falha.
 - Tags `start` e `route`, `route-entry` e `route`, `route-entry` e `finish`, `route` sem
   `routeKind`, `routeKind` sem tag de rota, `routeKind: "Tunnel"` → build falha com o
   arquivo.

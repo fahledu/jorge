@@ -37,6 +37,27 @@ const ROUTE_TIERS: readonly { kind: RouteKind; minTier: number }[] = [
 ];
 /** Fewest `route` chunks of a kind in the window of a tier (ADR 0016). */
 const MIN_ROUTE_CHUNKS = 2;
+/** Route length in middle chunks, entry and exit included (ADR 0016, revision 1h4c). */
+const ROUTE_LENGTH = { min: 2, spread: 4 } as const;
+/** Middle chunks without a route before the entry (revision 1h4c). */
+const BEFORE_ENTRY = 2;
+/** Most uses of one middle chunk in a level (ADR 0013, R1). */
+const MAX_USES = 2;
+/** Length of the runs of middle chunks no two levels share (ADR 0013, R2). */
+const RUN = 3;
+
+/**
+ * What the levels planned before this one used (ADR 0013, revision 1h4c): the runs of 3
+ * middle chunks (R2) and the first middle chunk of each level of the tier (R3').
+ */
+export interface LevelHistory {
+  runs: Set<string>;
+  firsts: Map<number, Set<string>>;
+}
+
+export function emptyHistory(): LevelHistory {
+  return { runs: new Set(), firsts: new Map() };
+}
 
 export interface LibraryChunk {
   /** File name without `.tmj`. */
@@ -52,6 +73,8 @@ export type GeneratedLevel =
       seed: number;
       tier: number;
       routeKind: RouteKind;
+      /** First column of the `route-exit` chunk, or null when the route reaches the flag. */
+      exitFrom: number | null;
     }
   | { ok: false; error: string };
 
@@ -71,6 +94,7 @@ export function generateLevel(
   levelNumber: number,
   library: readonly LibraryChunk[],
   themeTable: Partial<Record<Theme, ReadonlyMap<number, number>>> = THEME_TILES,
+  history: LevelHistory = emptyHistory(),
 ): GeneratedLevel {
   const tier = tierOf(levelNumber);
   const where = `level ${levelNumber} (tier ${tier})`;
@@ -78,7 +102,9 @@ export function generateLevel(
   const middles: Candidate[] = [];
   const entries = new Map<RouteKind, Candidate[]>();
   const routes = new Map<RouteKind, Candidate[]>();
+  const exits = new Map<RouteKind, Candidate[]>();
   const finishes = new Map<RouteKind, Candidate[]>();
+  const plainFinishes: Candidate[] = [];
   const add = (into: Map<RouteKind, Candidate[]>, kind: RouteKind, c: Candidate): void => {
     const list = into.get(kind);
     if (list === undefined) into.set(kind, [c]);
@@ -102,10 +128,12 @@ export function generateLevel(
     }
     if (isStart) starts.push(candidate);
     else if (routeKind === null) {
-      // A finish without a route is never drawn: every generated level has one (ADR 0016).
-      if (!isFinish) middles.push(candidate);
+      // A finish without a route ends a level whose route came back (revision 1h4c).
+      if (isFinish) plainFinishes.push(candidate);
+      else middles.push(candidate);
     } else if (isFinish) add(finishes, routeKind, candidate);
     else if (tags.includes("route-entry")) add(entries, routeKind, candidate);
+    else if (tags.includes("route-exit")) add(exits, routeKind, candidate);
     else add(routes, routeKind, candidate);
   }
   if (starts.length === 0) return { ok: false, error: `${where}: no chunk with the "start" tag` };
@@ -134,7 +162,18 @@ export function generateLevel(
           `with ${windowText}; found ${entryCount} and ${routeCount}`,
       };
     }
+    const exitCount = inRange(exits.get(kind) ?? []).length;
+    if (exitCount < 1) {
+      return {
+        ok: false,
+        error: `${where}: the ${kind} route needs 1 route-exit with ${windowText}; found 0 (1 missing)`,
+      };
+    }
   }
+  if (plainFinishes.length === 0) {
+    return { ok: false, error: `${where}: no "finish" chunk without a route (1 missing)` };
+  }
+  const firstsOfTier = history.firsts.get(tier) ?? new Set<string>();
 
   const seed = levelSeed(levelNumber);
   const random = createPrng(seed);
@@ -144,37 +183,73 @@ export function generateLevel(
 
   let chosen: Candidate[] | null = null;
   let kind: RouteKind = "high";
+  let exitAt: number | null = null;
   let failure = "";
   for (let attempt = 0; attempt < MAX_ATTEMPTS && chosen === null; attempt += 1) {
     const start = starts[Math.floor(random() * starts.length)] as Candidate; // index < length
-    // The kind and the position of the entry: one value each, always (ADR 0016).
+    // Kind, length and entry of the route: one value each, always (ADR 0016, revision 1h4c).
     kind = kinds[Math.floor(random() * kinds.length)] as RouteKind; // index < length
-    const entryAt = 1 + Math.floor(random() * Math.ceil(count / 2));
+    const length = ROUTE_LENGTH.min + Math.floor(random() * ROUTE_LENGTH.spread);
+    const entryAt = BEFORE_ENTRY + 1 + Math.floor(random() * (count - length - 1));
+    const lastOfRoute = entryAt + length - 1;
+    exitAt = lastOfRoute < count ? lastOfRoute : null;
     const sequence = [start];
+    const uses = new Map<string, number>();
+    const runs = new Set<string>();
     let previous = start;
     let stuck = false;
     for (let position = 1; position <= count + 1; position += 1) {
       const isFinish = position === count + 1;
       const pool = isFinish
-        ? (finishes.get(kind) ?? [])
-        : position < entryAt
+        ? exitAt === null
+          ? (finishes.get(kind) ?? [])
+          : plainFinishes
+        : position < entryAt || (exitAt !== null && position > exitAt)
           ? inWindow
-          : inRange((position === entryAt ? entries : routes).get(kind) ?? []);
-      const options = pool.filter((c) => fits(c, previous));
+          : inRange(
+              (position === entryAt ? entries : position === exitAt ? exits : routes).get(kind) ??
+                [],
+            );
+      const runOf = (c: Candidate): string =>
+        [...sequence.slice(-(RUN - 1)).map((x) => x.name), c.name].join(",");
+      const options = pool.filter(
+        (c) =>
+          fits(c, previous) &&
+          (isFinish ||
+            ((uses.get(c.name) ?? 0) < MAX_USES &&
+              (position < RUN || (!history.runs.has(runOf(c)) && !runs.has(runOf(c)))) &&
+              (position !== 1 || !firstsOfTier.has(c.name)))),
+      );
       if (options.length === 0) {
         failure =
           `${where}: no chunk fits ${isFinish ? "the finish" : `middle position ${position}`} ` +
-          `of the ${kind} route after ${previous.name} (exitRow ${previous.exitRow})`;
+          `of the ${kind} route after ${previous.name} (exitRow ${previous.exitRow}), ` +
+          `${pool.filter((c) => fits(c, previous)).length} fit but repeat a chunk or a run of ${RUN}`;
         stuck = true;
         break;
       }
       const next = isFinish ? pickEqual(options, random()) : pickWeighted(options, tier, random());
+      if (!isFinish) {
+        uses.set(next.name, (uses.get(next.name) ?? 0) + 1);
+        if (position >= RUN) runs.add(runOf(next));
+      }
       sequence.push(next);
       previous = next;
     }
     if (!stuck) chosen = sequence;
   }
   if (chosen === null) return { ok: false, error: `${failure}, after ${MAX_ATTEMPTS} attempts` };
+  // What the next levels must not repeat (R2, R3').
+  const middleNames = chosen.slice(1, -1).map((c) => c.name);
+  for (let i = 0; i + RUN <= middleNames.length; i += 1) {
+    history.runs.add(middleNames.slice(i, i + RUN).join(","));
+  }
+  history.firsts.set(tier, new Set([...firstsOfTier, middleNames[0] ?? ""]));
+  let exitFrom: number | null = null;
+  if (exitAt !== null) {
+    exitFrom = 0;
+    for (const c of chosen.slice(0, exitAt)) exitFrom += c.map.width;
+  }
 
   const map = join(chosen.map((c) => c.map));
   map.routes = shiftedRoutes(chosen.map((c) => c.map));
@@ -185,7 +260,34 @@ export function generateLevel(
     return { ok: false, error: `${where}: ${error instanceof Error ? error.message : error}` };
   }
   map.spawns = activeSpawns(chosen, levelNumber, tier, random);
-  return { ok: true, map, chunks: chosen.map((c) => c.name), seed, tier, routeKind: kind };
+  return {
+    ok: true,
+    map,
+    chunks: chosen.map((c) => c.name),
+    seed,
+    tier,
+    routeKind: kind,
+    exitFrom,
+  };
+}
+
+/**
+ * Levels 1 to `last` in order, each one with the history of the ones before it (ADR 0013,
+ * revision 1h4c): what the build writes and `levels:check` compares. The manual ones are
+ * skipped and stay out of the history.
+ */
+export function generateLevels(
+  library: readonly LibraryChunk[],
+  last: number,
+  manual: ReadonlySet<number> = new Set([1]),
+  themeTable: Partial<Record<Theme, ReadonlyMap<number, number>>> = THEME_TILES,
+): Map<number, GeneratedLevel> {
+  const history = emptyHistory();
+  const levels = new Map<number, GeneratedLevel>();
+  for (let n = 1; n <= last; n += 1) {
+    if (!manual.has(n)) levels.set(n, generateLevel(n, library, themeTable, history));
+  }
+  return levels;
 }
 
 /** The rectangles of every chunk, shifted by its offset, in chunk order and then by id. */

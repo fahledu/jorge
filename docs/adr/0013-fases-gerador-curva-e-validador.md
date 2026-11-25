@@ -47,6 +47,14 @@
   validador, com os números medidos por `springLaunch()`. Com a física de hoje a mola não atravessa um vão plano maior que o do pulo
   comum (ver "Descartado"); o que só ela vence é a altura. O `generatorVersion` não muda (o
   validador não altera a saída; os trechos são dados).
+- Revisão: 2026-11-25 (plano `docs/plans/1h4c-rotas-variadas.md`, aprovado pelo dono; ele viu
+  as fases 10 e 19 quase iguais e pediu que a estrutura de uma fase não se repita em outra):
+  - ordem do sorteio com o comprimento da rota (ADR 0016) e a chegada sem rota;
+  - novo: as fases geradas são planejadas em ordem, com o histórico das anteriores;
+  - novo: não repetição (no máximo 2 vezes o mesmo trecho por fase; nenhuma sequência de 3
+    trechos do meio repetida; começo diferente no bloco).
+  A regra dos 2 primeiros trechos totalmente distintos no bloco entra no 1h4d, com o conteúdo
+  que ela pede. Muda a saída: `generatorVersion` vai a 6.
 
 ## Contexto
 O ADR 0005 decidiu gerar as 100 fases no build a partir de trechos do Tiled, com semente
@@ -100,9 +108,10 @@ editado: este ADR o substitui por inteiro. O que não está marcado como novo re
   `` `${SEED_BASE}:${n}` ``, com `SEED_BASE = "jorge"`. **PRNG:** mulberry32 sobre essa
   semente, valores em [0, 1). Nada de `Math.random` (ADR 0004).
 - **Ordem do sorteio** (*novo*): uma sequência por fase, consumida nesta ordem: trecho de
-  início, tipo da rota alternativa e posição do ponto de entrada (ADR 0016), trechos do
-  meio um a um, trecho de chegada, escolha dos inimigos ativos, escolha dos corações
-  ativos e, por fim, a do item secreto (ADR 0014). Cada
+  início, tipo da rota alternativa, comprimento da rota (*revisão 1h4c*) e posição do trecho
+  de entrada (ADR 0016), trechos do meio um a um, trecho de chegada (entre os `finish` do tipo
+  se a rota vai até a bandeira, entre os `finish` sem rota se não; ADR 0016), escolha dos
+  inimigos ativos, escolha dos corações ativos e, por fim, a do item secreto (ADR 0014). Cada
   sorteio de trecho consome um valor, mesmo com um candidato só. Os candidatos ficam em
   ordem de nome do arquivo.
 - **Curva:** `tier(n) = ceil(n / 10)` (1 a 10).
@@ -161,6 +170,28 @@ editado: este ADR o substitui por inteiro. O que não está marcado como novo re
   até 20 vezes; esgotado, o build falha com a fase, o tier, a posição e o `exitRow`.
   Janela sem nenhum trecho (antes do encaixe) falha na hora, com a fase e o tier.
   Consequência: cada janela precisa de pelo menos 2 trechos do meio distintos.
+- **Não repetição** (*revisão 1h4c*). "Trecho do meio" aqui inclui os de rota
+  (`route-entry`, `route`, `route-exit`, ADR 0016); início e chegada ficam fora. Só fases
+  geradas; a fase 1 (manual) fica fora do histórico e não muda.
+  - **R1:** o mesmo trecho no máximo 2 vezes por fase.
+  - **R2:** nenhuma sequência de 3 trechos do meio seguidos (na ordem) aparece duas vezes,
+    nem entre duas fases geradas nem dentro da mesma fase.
+  - **R3'** (começo diferente no bloco de 10): o trecho da 1ª posição do meio é diferente
+    do da 1ª posição de todas as outras fases geradas do mesmo bloco, e o par ordenado
+    (1ª, 2ª) também. A regra mais forte (nenhum trecho das posições 1 e 2 repetido nas
+    posições 1 e 2 de outra fase do bloco) entra no 1h4d, por outra revisão.
+  - **Como o gerador garante:** o build planeja as fases geradas em ordem, de 2 a 100, numa
+    passada só; o histórico (sequências de 3 já usadas, trechos da 1ª posição e pares do
+    bloco) é dado puro passado de uma fase à seguinte. Em cada posição, os candidatos são os
+    do encaixe acima que também passam por R1, R2 e R3'. Filtrar não muda quantos valores o
+    sorteio consome. Posição sem candidato recomeça a fase como no encaixe (até 20 vezes,
+    sorteando de novo tipo, comprimento e posição da rota). `levels:check` refaz a mesma
+    passada. Consequência aceita: mudar o plano de uma fase pode mudar as seguintes.
+  - **Biblioteca curta:** antes de sortear, para cada tier, se a janela não tem trechos sem
+    rota que encaixam depois de um início em número igual ao de fases geradas do bloco (9 no
+    tier 1, 10 nos outros), o build falha com o tier, a janela e quantos faltam. Tentativas
+    esgotadas por R1 a R3' falham com a fase, o tier, a posição, o tipo da rota, quantos
+    candidatos cada regra tirou e a janela de dificuldade.
 - **Bordas na junção** (*novo*): nas duas colunas de cada junção, os tiles das famílias de
   borda da tabela de `src/domain/tiles.ts` (grama do topo, terra, plataforma; a paleta está
   em `levels/README.md`) são trocados pela variante que a vizinhança na mesma linha pede:
@@ -313,6 +344,17 @@ rota): ADR 0016. A tag `alt` (rota alta dentro de um trecho) não existe mais: t
 - Fase manual `levels/manual/007.tmj` com bandeira inalcançável → build falha.
 - Arquivo de fase gerada editado à mão (um byte) → `levels:check` falha nomeando o arquivo.
 - Trecho com a tag `alt` (ou `Alt`) → build falha (tag desconhecida).
+- *Revisão 1h4c, não repetição:*
+  - posição 7 em que o único candidato é `high-1c` e ele já apareceu 2 vezes na fase → sai
+    dos candidatos; sem outro, nova tentativa;
+  - a fase 10 usou `high-2 high-1c high-1b`; na fase 19, depois de `high-2 high-1c`, o
+    `high-1b` sai dos candidatos; o mesmo vale para a repetição dentro da fase;
+  - a fase 12 começa por `meadow` → nenhuma outra de 11 a 20 começa por ele; a 21 pode;
+    `meadow` na 2ª posição da fase 14 → aceito (R3');
+  - janela do tier 1 com 8 trechos sem rota que encaixam depois do início → o build falha
+    com "9 ... found 8 (1 missing)";
+  - 20 tentativas esgotadas → erro com a fase, a posição e a contagem por regra;
+  - fase 1 → fora do histórico, `contentHash` `75fcce77239d9109`.
 
 ## Descartado
 - **Gerar em tempo de execução com semente fixa:** a fase muda sem aparecer no diff; o
@@ -327,6 +369,9 @@ rota): ADR 0016. A tag `alt` (rota alta dentro de um trecho) não existe mais: t
 - **Permitir o mesmo trecho seguido quando a janela só tem um:** fase repetida é o que a
   hipótese do MVP quer evitar; melhor exigir 2 por janela.
 - **Sortear de novo a fase que falha no validador:** esconderia um trecho ruim.
+- **Fase que repete trecho rejeitada inteira e sorteada com semente derivada** (revisão
+  1h4c): gasta tentativas, muda o sentido da propriedade `seed` e o erro não diz o que falta;
+  o filtro de candidatos com histórico, no padrão do encaixe, resolve.
 - **Mola ignorada pelo validador, só como atalho a um pilar com moedas** (revisão 1h4):
   na fase 34 o dono passou de um chão ao outro sem ela; a mola sem utilidade. Substituída
   pela travessia com mola (revisão 1h4b2).

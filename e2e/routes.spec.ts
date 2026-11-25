@@ -216,3 +216,36 @@ test("waits for a spike-timed on the tunnel floor to go down and walks past it",
   expect(await page.evaluate(() => window.__jorgeTest?.state().hearts), `level ${n}`).toBe(3);
   expect((await feet(page)).row).toBe(12);
 });
+
+test("walks the high band of a route-exit to its end and drops to the main route", async ({
+  page,
+}) => {
+  // A level whose high route comes back (revision 1h4c): the band ends inside a route-exit.
+  let found: { n: number; end: number } | null = null;
+  for (let n = 2; n <= 100 && found === null; n += 1) {
+    const level = read(n);
+    if (!/high-exit-/.test(chunksOf(level)) || !/,finish$/.test(chunksOf(level))) continue;
+    const terrain = terrainOf(level);
+    const zone = level.layers.find((l) => l.name === "routes")?.objects ?? [];
+    const end = Math.max(...zone.map((o) => (o.x + o.width) / TILE)) - 1;
+    // The band is on row 6 under the last zone column, free over it.
+    if ((terrain[6 * level.width + end] ?? 0) !== 0 && (terrain[5 * level.width + end] ?? 0) === 0)
+      found = { n, end };
+  }
+  if (found === null) throw new Error("no level with a high route-exit");
+  const { n, end } = found;
+  await page.evaluate((levelNumber) => window.__jorgeTest?.openLevel(levelNumber), n);
+  await page.evaluate(() => window.__jorgeTest?.freezeEnemies(true));
+  await page.evaluate((c) => window.__jorgeTest?.placePlayer(c, 5), end - 2);
+  await expect
+    .poll(async () => (await page.evaluate(() => window.__jorgeTest?.player()))?.onGround)
+    .toBe(true);
+  await page.keyboard.down("ArrowRight");
+  await expect.poll(async () => (await feet(page)).col).toBeGreaterThanOrEqual(end + 2);
+  await page.keyboard.up("ArrowRight");
+  await expect
+    .poll(async () => (await page.evaluate(() => window.__jorgeTest?.player()))?.onGround)
+    .toBe(true);
+  expect((await feet(page)).row, `level ${n}`).toBe(11);
+  expect(await page.evaluate(() => window.__jorgeTest?.state().status)).toBe("playing");
+});

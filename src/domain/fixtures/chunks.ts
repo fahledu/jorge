@@ -75,8 +75,8 @@ export function makeChunk(name: string, spec: ChunkSpec = {}): LibraryChunk {
 }
 
 /**
- * Route chunks for every tier (ADR 0016): per difficulty, one `route-entry` and two `route`
- * chunks of `high` (1 to 10) and of `tunnel` (2 to 10), and one finish of each kind. Flat
+ * Route chunks for every tier (ADR 0016): per difficulty, one `route-entry`, two `route` and one `route-exit`
+ * chunks of `high` (1 to 10) and of `tunnel` (2 to 10), one finish of each kind and one without a route. Flat
  * ground on `ground`, so they fit after any chunk the tests use.
  */
 export function routeSet(ground = 12): LibraryChunk[] {
@@ -92,10 +92,12 @@ export function routeSet(ground = 12): LibraryChunk[] {
         makeChunk(`${letter}${d}e`, { ...spec, tags: ["route-entry"] }),
         makeChunk(`${letter}${d}a`, { ...spec, tags: ["route"] }),
         makeChunk(`${letter}${d}b`, { ...spec, tags: ["route"] }),
+        makeChunk(`${letter}${d}x`, { ...spec, tags: ["route-exit"] }),
       );
     }
     set.push(makeChunk(`finish-${kind}`, { ...flat, tags: ["finish", "route"], routeKind: kind }));
   }
+  set.push(makeChunk("finish", { ...flat, tags: ["finish"] }));
   return set;
 }
 

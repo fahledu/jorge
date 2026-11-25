@@ -12,7 +12,7 @@ const START = makeChunk("start", { tags: ["start"] });
 /** Route chunks on row 12 and, for the tests of the joins, on row 14. */
 const ROUTES = routeSet();
 const ROUTES_14 = routeSet(14);
-const ROUTE_NAMES = new Set(ROUTES.map((c) => c.name));
+const ROUTE_NAMES = new Set(ROUTES.filter((c) => c.map.chunk?.routeKind).map((c) => c.name));
 /** Middle chunks before the point of entry, the only ones the tests of plain chunks see. */
 const plain = (level: ReturnType<typeof ok>): string[] =>
   middles(level).filter((name) => !ROUTE_NAMES.has(name));
@@ -48,7 +48,10 @@ describe("generateLevel", () => {
   it("starts with the start chunk and ends with the finish of the route kind", () => {
     const level = ok(generateLevel(42, fullLibrary()));
     expect(level.chunks[0]).toBe("start");
-    expect(level.chunks.at(-1)).toBe(`finish-${level.routeKind}`);
+    // With a route-exit the finish has no route; otherwise it is the one of the kind (1h4c).
+    expect(level.chunks.at(-1)).toBe(
+      level.exitFrom === null ? `finish-${level.routeKind}` : "finish",
+    );
     expect(level.tier).toBe(5);
   });
 
@@ -86,13 +89,11 @@ describe("generateLevel", () => {
     expect(seen).toEqual(new Set(["step", "low"]));
   });
 
-  it("draws only the two difficulty-8 chunks on tier 10 when nothing else is in the difficulty range", () => {
-    const library = [
-      START,
-      ...ROUTES,
-      makeChunk("a", { difficulty: 8 }),
-      makeChunk("b", { difficulty: 8 }),
-    ];
+  it("draws only the difficulty-8 chunks on tier 10 when nothing else is in the difficulty range", () => {
+    // Eight of them: a level of tier 10 has up to 14 middle chunks off the route, each used
+    // twice at most (R1, revision 1h4c).
+    const eight = ["a", "b", "c", "d", "e", "f", "g", "h"];
+    const library = [START, ...ROUTES, ...eight.map((name) => makeChunk(name, { difficulty: 8 }))];
     const seen = new Set<string>();
     for (let n = 91; n <= 100; n += 1) {
       const drawn = plain(ok(generateLevel(n, library)));
@@ -101,7 +102,7 @@ describe("generateLevel", () => {
         if (i > 0) expect(name).not.toBe(drawn[i - 1]);
       });
     }
-    expect(seen).toEqual(new Set(["a", "b"]));
+    for (const name of seen) expect(eight).toContain(name);
   });
 
   it("fails naming the position and the route when no chunk fits, after 20 attempts", () => {
@@ -248,7 +249,8 @@ describe("alternative route (ADR 0016)", () => {
     const random = createPrng(levelSeed(n));
     random(); // start chunk
     random(); // kind
-    return 1 + Math.floor(random() * Math.ceil(middleChunkCount(n) / 2));
+    const length = 2 + Math.floor(random() * 4);
+    return 3 + Math.floor(random() * (middleChunkCount(n) - length - 1));
   };
   const kindOf = (name: string): string => (name.startsWith("t") ? "tunnel" : "high");
 
@@ -260,37 +262,35 @@ describe("alternative route (ADR 0016)", () => {
     }
   });
 
-  it("puts the entry on position 1 to 4 with 8 middles, 1 to 5 with 9, 1 to 8 with 16", () => {
-    const limit = (m: number): number => Math.ceil(m / 2);
-    const seen = new Map<number, Set<number>>();
+  it("puts the entry after 2 chunks off the route and the route 2 to 5 long (revision 1h4c)", () => {
     for (let n = 1; n <= 100; n += 1) {
       const level = ok(generateLevel(n, fullLibrary()));
-      const m = middles(level).length;
-      const p = middles(level).findIndex((name) => /e$/.test(name)) + 1;
-      expect(p).toBeGreaterThanOrEqual(1);
-      expect(p).toBeLessThanOrEqual(limit(m));
-      const set = seen.get(m) ?? new Set<number>();
-      set.add(p);
-      seen.set(m, set);
+      const inner = middles(level);
+      const p = inner.findIndex((name) => /e$/.test(name)) + 1;
+      const exit = inner.findIndex((name) => /x$/.test(name)) + 1;
+      const last = exit > 0 ? exit : inner.length;
+      expect(p, `level ${n}`).toBeGreaterThanOrEqual(3);
+      expect(last - p + 1, `level ${n}`).toBeGreaterThanOrEqual(2);
+      expect(last - p + 1, `level ${n}`).toBeLessThanOrEqual(5);
+      if (exit > 0) expect(exit, `level ${n}`).toBeLessThan(inner.length);
     }
-    expect(limit(8)).toBe(4);
-    expect(limit(9)).toBe(5);
-    expect(limit(16)).toBe(8);
     expect(middleChunkCount(100)).toBe(16);
   });
 
-  it("goes plain, entry, route chunks and finish, all of the same kind", () => {
+  it("goes plain, entry, route chunks, then exit and plain or the finish, of one kind", () => {
     for (let n = 1; n <= 100; n += 1) {
       const level = ok(generateLevel(n, fullLibrary()));
       const inner = middles(level);
       const p = inner.findIndex((name) => /e$/.test(name));
+      const x = inner.findIndex((name) => /x$/.test(name));
       inner.forEach((name, i) => {
-        if (i < p) expect(name, `level ${n}`).toMatch(/^m/);
+        if (i < p || (x >= 0 && i > x)) expect(name, `level ${n}`).toMatch(/^m/);
         else if (i === p) expect(name).toMatch(/^[ht]\d+e$/);
+        else if (i === x) expect(name).toMatch(/^[ht]\d+x$/);
         else expect(name).toMatch(/^[ht]\d+[ab]$/);
-        if (i >= p) expect(kindOf(name)).toBe(level.routeKind);
+        if (i >= p && (x < 0 || i <= x)) expect(kindOf(name)).toBe(level.routeKind);
       });
-      expect(level.chunks.at(-1)).toBe(`finish-${level.routeKind}`);
+      expect(level.chunks.at(-1)).toBe(x >= 0 ? "finish" : `finish-${level.routeKind}`);
       if (n <= 10) expect(level.routeKind).toBe("high");
     }
     const kinds = new Set(

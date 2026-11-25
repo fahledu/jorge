@@ -6,9 +6,10 @@ resolvida. Questão resolvida sai daqui e vai para um ADR ou plano. O histórico
 
 - **Última atualização:** 2026-11-25
 - **Fase:** Fase 1 (MVP).
-- **Próximo passo:** item **1h4c** (rotas variadas): revisão dos ADRs 0016, 0012 e 0013 pelo
-  architect, pelo plano `docs/plans/1h4-ajuste-da-curva.md`. Depois 1h4d–f, 1k-a e o deploy de
-  prévia 1l-a.
+- **Próximo passo:** item **1h4d** (conteúdo): a folga de trechos do plano
+  `docs/plans/1h4c-rotas-variadas.md` (20 trechos com a R3 fraca, 47 com a R3 completa, que entra
+  por revisão do ADR 0013 no começo dele) e o resto do conteúdo do plano-mãe; rodada curta do
+  dono. Depois 1h4e, 1h4f, 1k-a e o deploy de prévia 1l-a.
 
 ## Feito
 
@@ -218,6 +219,15 @@ resolvida. Questão resolvida sai daqui e vai para um ADR ou plano. O histórico
   corrida, nenhum inimigo no arco, passa só com a mola) e E2E da travessia. Junto, correções do
   1h4b vistas pelo dono: poça de lava afundada no chão (era um bloco sobre ele) e espinho do
   `fire-pit` longe da aterrissagem.
+- 1h4c: rotas variadas e fases que não se repetem (plano `1h4c-rotas-variadas.md`, pedido do
+  dono: fases 10 e 19 quase iguais). Rota de 2 a 5 trechos, entrada depois de 2 sem rota, saída
+  por `route-exit` (tag nova) ou até a bandeira, com `finish` sem rota de volta; testes 2, 3 e 4
+  do ADR 0016 até a saída (`exitFrom`); o gerador planeja as fases em ordem
+  (`generateLevels`) com histórico: R1 (no máximo 2 vezes o mesmo trecho por fase), R2 (nenhuma
+  sequência de 3 repetida) e a R3 fraca (primeiro trecho do meio diferente no bloco);
+  `generatorVersion` 6. 7 trechos novos (`high-exit-2/6/10`, `tunnel-exit-2/6/10`, `finish`);
+  `scripts/variety.test.ts`; E2E da saída alta. A faixa do ADR 0016 caiu para 34 (a zona mais
+  curta paga menos): saíram as moedas da principal de `high-3` a `high-8` postas no 1h4b.
 
 ## Limites aceitos
 

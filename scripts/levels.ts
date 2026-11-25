@@ -6,7 +6,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { enemiesInArcs } from "../src/domain/arc.ts";
 import { flyersOutOfReach } from "../src/domain/enemies.ts";
-import { generateLevel, type LibraryChunk } from "../src/domain/generator.ts";
+import { generateLevels, type LibraryChunk } from "../src/domain/generator.ts";
 import { lavaShapeErrors } from "../src/domain/lava.ts";
 import {
   buildGeneratedLevel,
@@ -209,6 +209,8 @@ export function planLevels(root: string): LevelPlan {
     });
   };
 
+  // All generated levels in one pass, each with the history of the ones before (1h4c).
+  const generatedLevels = generateLevels(library, LEVEL_COUNT, new Set(manual.keys()));
   for (let n = 1; n <= LEVEL_COUNT; n += 1) {
     const manualMap = manual.get(n);
     let map: TmjMap;
@@ -241,7 +243,8 @@ export function planLevels(root: string): LevelPlan {
           expansion,
         }).json;
       } else {
-        const generated = generateLevel(n, library);
+        const generated = generatedLevels.get(n);
+        if (generated === undefined) return fail(`level ${n}: not generated`);
         if (!generated.ok) return fail(generated.error);
         map = generated.map;
         label = `level ${n} (chunks ${generated.chunks.join(", ")})`;
@@ -267,6 +270,7 @@ export function planLevels(root: string): LevelPlan {
           flag,
           zone,
           spawns: map.spawns,
+          ...(generated.exitFrom === null ? {} : { exitFrom: generated.exitFrom }),
         });
         if (!routes.ok) {
           const chunk = chunkAt(generated.chunks, routes.col);

@@ -7,7 +7,6 @@ import { describe, expect, it } from "vitest";
 import { jumpArcs } from "../src/domain/arc.ts";
 import { difficultyWindow } from "../src/domain/curve.ts";
 import { isSolid } from "../src/domain/enemies.ts";
-import { generateLevel } from "../src/domain/generator.ts";
 import { jumpReach } from "../src/domain/physics.ts";
 import { checkReachable, validatorReach } from "../src/domain/reach.ts";
 import { entryPointsOf, zoneMask } from "../src/domain/routes.ts";
@@ -115,11 +114,11 @@ describe("chunk library", () => {
       expect(byDifficulty(d), `difficulty ${d}`).toHaveLength(counts[d - 1] as number);
   });
 
-  it("has 3 start chunks, a finish chunk of each route kind, 16 to 48 columns wide", () => {
+  it("has 3 start chunks, a finish chunk of each route kind and one without, 16 to 48 wide", () => {
     expect(chunks.filter(({ map }) => chunkOf(map).tags.includes("start"))).toHaveLength(3);
     expect(ofRoute("high", "finish").map((c) => c.name)).toEqual(["finish-high"]);
     expect(ofRoute("tunnel", "finish").map((c) => c.name)).toEqual(["finish-tunnel"]);
-    expect(chunks.filter(({ map }) => chunkOf(map).tags.includes("finish"))).toHaveLength(2);
+    expect(chunks.filter(({ map }) => chunkOf(map).tags.includes("finish"))).toHaveLength(3);
     for (const { name, map } of chunks) {
       expect(map.width, name).toBeGreaterThanOrEqual(16);
       expect(map.width, name).toBeLessThanOrEqual(48);
@@ -303,7 +302,7 @@ describe("chunk library", () => {
     }
   });
 
-  it("passes into the zone only in a route-entry, by 1 or 2 points of entry", () => {
+  it("passes into the zone only in a route-entry, by 1 or 2 points, and back in a route-exit", () => {
     for (const { name, map } of routeChunks) {
       const zone = zoneMask(map.width, map.routes);
       const flag = map.spawns.find((s) => s.type === "flag")?.col;
@@ -311,6 +310,7 @@ describe("chunk library", () => {
       if (chunkOf(map).tags.includes("route-entry")) {
         expect(points, name).toBeGreaterThanOrEqual(1);
         expect(points, name).toBeLessThanOrEqual(2);
+      } else if (chunkOf(map).tags.includes("route-exit")) {
       } else {
         expect(points, name).toBe(0);
       }
@@ -527,16 +527,5 @@ describe("chunk library", () => {
         `${name}: crossed without the spring`,
       ).toBe(false);
     }
-  });
-
-  it("gives the levels 2 to 10 different middle chunks from one level to the next", () => {
-    const library = chunks;
-    const middleOf = (n: number): string => {
-      const made = generateLevel(n, library);
-      if (!made.ok) throw new Error(made.error);
-      return made.chunks.slice(1, -1).join(",");
-    };
-    for (let n = 2; n < 10; n += 1)
-      expect(middleOf(n), `levels ${n} and ${n + 1}`).not.toBe(middleOf(n + 1));
   });
 });

@@ -4,7 +4,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { generateLevel, type LibraryChunk } from "../src/domain/generator.ts";
+import { generateLevels, type LibraryChunk } from "../src/domain/generator.ts";
 import { parseTmj } from "../src/domain/tmj.ts";
 import { parseTsx } from "../src/domain/tsx.ts";
 
@@ -33,9 +33,10 @@ const MOVING: ReadonlySet<string> = new Set([
   "fireball",
 ]);
 
+const generated = generateLevels(library, 100);
 const levels = Array.from({ length: 99 }, (_, i) => {
   const n = i + 2;
-  const made = generateLevel(n, library);
+  const made = generated.get(n) as NonNullable<ReturnType<typeof generated.get>>; // 2 to 100
   if (!made.ok) throw new Error(made.error);
   // Index of the chunk of each column: 0 is the start, the last one the finish.
   const starts: number[] = [];

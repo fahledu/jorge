@@ -252,18 +252,24 @@ ao chão. O item foi dividido em 1h4a a 1h4f (mais o 1h4b2, mola como caminho). 
 - **Escopo:** rota alternativa com saída (`route-exit`, que devolve a zona à principal) ou
   até a bandeira, de 2 a 5 trechos do meio, com posição e comprimento sorteados, pelo menos 2
   trechos do meio antes da entrada e 1 depois da saída; testes 2 e 4 e recompensa e perigo até
-  a saída; `generatorVersion` 6; trechos `route-exit` mínimos para a composição da biblioteca.
+  a saída; não repetição de trechos entre e dentro das fases (pedido do dono, fases 10 e 19);
+  `generatorVersion` 6; trechos `route-exit` e `finish` sem rota mínimos para a composição.
+  Plano: `docs/plans/1h4c-rotas-variadas.md` (aprovado, 2026-11-25).
 - **ADRs:** 0016, 0012, 0013.
-- **Depende de:** 1h4a; revisão do ADR 0016 do 1h4c aceita.
-- **Pronto quando:** os casos-limite do ADR 0016 revisto passam; as 100 fases passam no
-  `levels:check` e no E2E, e a 001 fica igual.
+- **Depende de:** 1h4a; plano do 1h4c e revisões dos ADRs 0013, 0016 e 0012 aceitos (feito,
+  2026-11-25).
+- **Pronto quando:** os casos-limite dos ADRs 0013 e 0016 revistos passam; nenhuma fase gerada
+  repete um trecho mais de 2 vezes nem uma sequência de 3 trechos de outra; as 100 fases
+  passam no `levels:check` e no E2E, e a 001 fica igual.
 
 ### 1h4d. Conteúdo
 - **Escopo:** trechos refeitos e novos com as regras do 1h4a a 1h4c: principal sob a faixa e
   túnel com desafio a cada 10 colunas ou menos, dificuldades 1 e 2 para nota 3, sequências de
   plataformas que caem, escadas de blocos com voador vertical sobre os degraus, poços e poças
   de lava com bola de fogo, `workshop` e `foundry` com 2 tipos, travessias com mola (1h4b2), 3
-  formas de entrada por tipo de rota; tabela de `levels/README.md`; E2E ajustados.
+  formas de entrada por tipo de rota; a folga de trechos da tabela do plano do 1h4c (e, se o
+  dono aprovar, a regra dos 2 primeiros trechos diferentes no bloco); tabela de
+  `levels/README.md`; E2E ajustados.
 - **ADRs:** 0012, 0013, 0016, 0017.
 - **Depende de:** 1h4b, 1h4b2, 1h4c.
 - **Pronto quando:** as conferências da biblioteca e das fases geradas passam; o dono joga as
@@ -469,6 +475,7 @@ sai desta lista, e o descartado também.
 - Bola de fogo em poça rasa de lava (fora de escopo do plano 1h4b)
 - Lava animada, com ondas e brilho (fora de escopo do plano 1h4b)
 - Lava que sobe ou desce durante a fase (fora de escopo do plano 1h4b)
+- Medida de semelhança entre fases inteiras de blocos diferentes (proporção de trechos em comum) (fora de escopo do plano 1h4c)
 - Ranking global top 100 do desafio no servidor, com pódio dos 3 melhores: exige
   pontuação conferível (nota do ADR 0014), moderação de apelido e LGPD, `connect-src` na
   CSP (ADR 0011) e integração com a plataforma fahledu; detalhe na Fase 2 (fora do MVP)

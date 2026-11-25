@@ -55,6 +55,9 @@ export function checkRouteChunk(map: TmjMap): RouteChunkError[] {
   const edges: { col: number; zoned: boolean }[] = [];
   if (chunk.tags.includes("route-entry")) {
     edges.push({ col: 0, zoned: false }, { col: width - 1, zoned: true });
+  } else if (chunk.tags.includes("route-exit")) {
+    // The route comes back to the main one (revision 1h4c): the right edge has no zone.
+    edges.push({ col: 0, zoned: true }, { col: width - 1, zoned: false });
   } else if (chunk.tags.includes("finish")) {
     edges.push({ col: 0, zoned: true });
   } else {
@@ -65,8 +68,10 @@ export function checkRouteChunk(map: TmjMap): RouteChunkError[] {
     for (let row = 0; row < MAP_HEIGHT; row += 1) {
       const inZone = zone[at(col, row)] === 1;
       if (!zoned) {
-        if (inZone)
-          errors.push({ col, row, message: "the left edge of a route-entry has no zone" });
+        if (inZone) {
+          const side = col === 0 ? "left edge of a route-entry" : "right edge of a route-exit";
+          errors.push({ col, row, message: `the ${side} has no zone` });
+        }
         continue;
       }
       const gid = terrain[at(col, row)] ?? 0;
@@ -127,6 +132,11 @@ export interface RoutesInput {
   zone: Uint8Array;
   /** Spawns of the map: its platforms enter the validator's terrain (ADR 0017). */
   spawns?: readonly Spawn[];
+  /**
+   * First column of the `route-exit` chunk, when the route comes back to the main one before
+   * the flag (revision 1h4c): tests 2, 3 and 4 stop there.
+   */
+  exitFrom?: number;
 }
 
 /** Columns of one point of entry: neighbouring columns with an entry position. */
@@ -291,14 +301,29 @@ export function checkRoutes(input: RoutesInput, reach = validatorReach()): Route
     return { ok: false, test: 1, col: farthest };
   }
 
-  // 2. From every place of the zone, the flag without leaving the zone.
-  const zoneToFlag = search(goals, previous, (key) => inZone(key) || isGoal(key));
+  // 2. From every place of the zone, the flag without leaving the zone; with an exit, the
+  // point of exit: a place of the zone in the route-exit chunk with a move to the main route.
+  const exitFrom = input.exitFrom;
+  const exitKeys =
+    exitFrom === undefined
+      ? []
+      : order.filter(
+          (key) => inZone(key) && colOf(key) >= exitFrom && (next.get(key) ?? []).some(inMain),
+        );
+  if (exitFrom !== undefined && exitKeys.length === 0) return { ok: false, test: 2, col: exitFrom };
+  const zoneToFlag = search([...goals, ...exitKeys], previous, (key) => inZone(key) || isGoal(key));
   const test2 = leftmost((key) => inZone(key) && zoneToFlag[key] !== 1);
   if (test2 !== null) return { ok: false, test: 2, col: test2 };
 
   // 3. One or two points of entry.
+  // Going back into the zone in the route-exit chunk is no point of entry (revision 1h4c).
+  const beforeExit = (key: number): boolean => exitFrom === undefined || colOf(key) < exitFrom;
   const entryKeys = order.filter(
-    (key) => inMain(key) && colOf(key) !== flagCell.col && (next.get(key) ?? []).some(inZone),
+    (key) =>
+      inMain(key) &&
+      colOf(key) !== flagCell.col &&
+      beforeExit(key) &&
+      (next.get(key) ?? []).some(inZone),
   );
   const entries = groupColumns(entryKeys.map(colOf));
   if (entries.length < 1 || entries.length > 2) {
@@ -313,7 +338,9 @@ export function checkRoutes(input: RoutesInput, reach = validatorReach()): Route
   // column of the first point of entry, an entry position by the main route.
   const firstCol = (entries[0] as EntryPoint).first; // 1 or 2 entries
   const backToEntry = search(entryKeys, previous, inMain);
-  const test4 = leftmost((key) => inMain(key) && colOf(key) > firstCol && backToEntry[key] !== 1);
+  const test4 = leftmost(
+    (key) => inMain(key) && colOf(key) > firstCol && beforeExit(key) && backToEntry[key] !== 1,
+  );
   if (test4 !== null) return { ok: false, test: 4, col: test4 };
 
   // 5. No dead end: from every place, the flag.

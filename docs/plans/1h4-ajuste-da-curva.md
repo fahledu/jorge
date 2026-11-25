@@ -523,7 +523,8 @@ um aviso acessível ao ativar: no plano do 1h4e, com o `docs/DESIGN.md`.
 4d. **qa:** E2E numa fase gerada com travessia: correr segurando a direita → pousa no alto;
     soltar a direita no ar → cai no vão.
 
-**1h4c. Rotas variadas** (se a decisão 11 passar; senão, só a entrada sorteada mais adiante)
+**1h4c. Rotas variadas** (decisão 11 aprovada; detalhe, não repetição de trechos e conta de
+trechos em `docs/plans/1h4c-rotas-variadas.md`, aprovado em 2026-11-25)
 7. **architect:** revisões dos ADRs 0016, 0012 e 0013.
 8. **game:** sorteio de comprimento e posição, `route-exit`, testes 2 e 4, `GENERATOR_VERSION`
    6; trechos `route-exit` mínimos para a composição.

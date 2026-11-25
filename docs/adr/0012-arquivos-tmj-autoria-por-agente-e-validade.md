@@ -20,6 +20,8 @@
   fogo que passa na passagem com espera (ADR 0017).
 - Revisão: 2026-11-25 (plano 1h4, item 1h4b2, aceita pelo dono): arco da travessia
   com mola (ADR 0013, molas).
+- Revisão: 2026-11-25 (plano `docs/plans/1h4c-rotas-variadas.md`, aprovado pelo dono): tag
+  `route-exit` com `routeKind` e camada `routes`, e o `finish` sem rota de volta (ADR 0016).
 
 ## Contexto
 O ADR 0005 define as camadas e as propriedades de trechos e fases manuais, mas supunha
@@ -57,7 +59,10 @@ não muda nenhuma decisão dele.
   `type: "route"` (sem `point`; `x`, `y`, `width` e `height` múltiplos de 18, dentro do
   mapa); a união é a zona da rota alternativa (ADR 0016). Só em trecho com `routeKind`; em
   fase manual ou em trecho sem `routeKind` falha o build. Na fase gerada, a camada só sai
-  se houver zona.
+  se houver zona. *Revisão 1h4c:* vale também para o `route-exit` (tag do ADR 0016, com
+  `routeKind` e a camada `routes`, sem `start` nem `flag`); o `finish` sem `routeKind` não
+  tem a camada. O arco por rota (abaixo) confere o `route-exit` e a junção dele com o trecho
+  sem rota seguinte, como as demais.
 - **Tileset:** um só, externo, `firstgid: 1`, `source` relativo ao arquivo apontando
   para `assets/kenney/Tiled/tileset-tiles.tsx`. GID 0 é vazio; os demais vão de 1 a
   `tilecount` do `.tsx` (180). Bits de espelhar e girar não são aceitos.

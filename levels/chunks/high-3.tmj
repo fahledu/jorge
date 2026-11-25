@@ -157,72 +157,12 @@
           "type": "coin",
           "visible": true,
           "width": 0,
-          "x": 315,
-          "y": 189
-        },
-        {
-          "height": 0,
-          "id": 9,
-          "name": "",
-          "point": true,
-          "rotation": 0,
-          "type": "coin",
-          "visible": true,
-          "width": 0,
-          "x": 333,
-          "y": 189
-        },
-        {
-          "height": 0,
-          "id": 10,
-          "name": "",
-          "point": true,
-          "rotation": 0,
-          "type": "coin",
-          "visible": true,
-          "width": 0,
-          "x": 351,
-          "y": 189
-        },
-        {
-          "height": 0,
-          "id": 11,
-          "name": "",
-          "point": true,
-          "rotation": 0,
-          "type": "coin",
-          "visible": true,
-          "width": 0,
-          "x": 369,
-          "y": 189
-        },
-        {
-          "height": 0,
-          "id": 12,
-          "name": "",
-          "point": true,
-          "rotation": 0,
-          "type": "coin",
-          "visible": true,
-          "width": 0,
-          "x": 387,
-          "y": 189
-        },
-        {
-          "height": 0,
-          "id": 13,
-          "name": "",
-          "point": true,
-          "rotation": 0,
-          "type": "coin",
-          "visible": true,
-          "width": 0,
           "x": 513,
           "y": 189
         },
         {
           "height": 0,
-          "id": 14,
+          "id": 9,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -234,7 +174,7 @@
         },
         {
           "height": 0,
-          "id": 15,
+          "id": 10,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -258,7 +198,7 @@
       "objects": [
         {
           "height": 126,
-          "id": 16,
+          "id": 11,
           "name": "",
           "rotation": 0,
           "type": "route",
@@ -276,7 +216,7 @@
     }
   ],
   "nextlayerid": 5,
-  "nextobjectid": 17,
+  "nextobjectid": 12,
   "orientation": "orthogonal",
   "properties": [
     {

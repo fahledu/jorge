@@ -172,8 +172,12 @@ Trechos com espinhos que se mexem (1h3b, ADR 0017):
 ## Trechos de rota (1h2)
 
 Toda fase gerada tem uma rota alternativa, alta (`high`) ou túnel (`tunnel`, a partir da
-fase 11), do ponto de entrada até a bandeira (ADR 0016): antes da entrada, trechos sem rota;
-na entrada, um `route-entry`; depois, trechos `route`; no fim, o `finish` do mesmo tipo.
+fase 11), de 2 a 5 trechos (ADR 0016, revisão 1h4c): pelo menos 2 trechos sem rota antes da
+entrada; na entrada, um `route-entry`; depois, trechos `route`; e então um `route-exit`, que
+devolve à principal, seguido de trechos sem rota e do `finish` sem rota, ou, se a rota chega
+ao fim, o `finish` do mesmo tipo. O gerador planeja as fases em ordem e não repete: nenhum
+trecho mais de 2 vezes por fase, nenhuma sequência de 3 trechos entre fases, e o primeiro
+trecho do meio diferente em cada fase do bloco (ADR 0013).
 Nas colunas de borda as faixas são fixas: `high` com a rota de baixo no chão da linha 12 e a
 faixa alta na linha 6; `tunnel` com a rota de cima na linha 9 e o piso do túnel na linha 13.
 
@@ -186,6 +190,9 @@ faixa alta na linha 6; `tunnel` com a rota de cima na linha 9 e o piso do túnel
 | `finish-high` | chegada | 12 → 12 | a faixa acaba antes da bandeira; quem está nela cai na coluna da bandeira |
 | `tunnel-entry-2`, `-5`, `-8` | 2, 5, 8 | 12 → 9 | degrau, um buraco que mata e, depois da placa de seta, o buraco do túnel |
 | `tunnel-2a`, `-2b`, `-2c`, `tunnel-3` a `tunnel-10` | 2 a 10 | 9 → 9 | em cima, espinhos, blocos e inimigos (2a a 2c: móvel sobre os espinhos); no túnel, um andador e, da dificuldade 4 em diante, um espinho periódico no piso (passagem com espera, ADR 0017) |
+| `high-exit-2`, `-6`, `-10` | 2, 6, 10 | 12 → 12 | saída (1h4c): a faixa acaba na coluna 16 e quem está nela cai na principal; espinhos sob a faixa, andador depois (e voador da 6 em diante) |
+| `tunnel-exit-2`, `-6`, `-10` | 2, 6, 10 | 9 → 9 | saída (1h4c): o teto abre nas colunas 14 e 15 e dois degraus sobem à principal; andador no túnel (e espinho do teto da 6 em diante) |
+| `finish` | chegada | 12 → 12 | chegada sem rota (1h4c): chão, dois espinhos, a bandeira |
 | `finish-tunnel` | chegada | 9 → 10 | bandeira no piso do túnel; quem vem por cima cai nela e volta por um degrau à direita |
 
 Os trechos de rota foram desenhados por um script fora do repositório e gravados pelo

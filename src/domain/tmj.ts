@@ -102,7 +102,7 @@ const SPAWN_PROPERTIES: Partial<
 export const ROUTE_KINDS = ["high", "tunnel"] as const;
 export type RouteKind = (typeof ROUTE_KINDS)[number];
 /** Tags a chunk may carry, alone or in the combinations of ADR 0016. */
-const KNOWN_TAGS: readonly string[] = ["start", "finish", "route-entry", "route"];
+const KNOWN_TAGS: readonly string[] = ["start", "finish", "route-entry", "route", "route-exit"];
 
 export interface ChunkProperties {
   difficulty: number;
@@ -506,7 +506,7 @@ export function parseTmj(json: unknown, opts: ParseOptions): TmjResult {
 
 /**
  * `routeKind` and the route tags go together, in the combinations of ADR 0016: `route-entry`
- * alone, `route` alone, or `finish` with `route`.
+ * alone, `route` alone, `route-exit` alone (revision 1h4c), or `finish` with `route`.
  */
 function readRouteKind(
   prop: Property | undefined,
@@ -514,7 +514,7 @@ function readRouteKind(
   fail: (message: string) => void,
 ): RouteKind | null {
   const has = (tag: string): boolean => tags.includes(tag);
-  const isRoute = has("route-entry") || has("route");
+  const isRoute = has("route-entry") || has("route") || has("route-exit");
   const allowed =
     !isRoute ||
     (tags.length === 1 && isRoute) ||
@@ -529,7 +529,7 @@ function readRouteKind(
     fail(`map property "routeKind" must be ${ROUTE_KINDS.join(" or ")}`);
     return null;
   }
-  if (!isRoute) fail('"routeKind" needs the tag route-entry or route');
+  if (!isRoute) fail('"routeKind" needs the tag route-entry, route or route-exit');
   return prop.value as RouteKind; // checked against ROUTE_KINDS just above
 }
 
