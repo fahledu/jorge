@@ -33,23 +33,27 @@ describe("lava (plan 1h4b)", () => {
     expect(isLava(SPIKE)).toBe(false);
   });
 
-  it("accepts a pit with lava on rows 13 and 14 and a pool on the ground", () => {
+  it("accepts a pit with lava on rows 13 and 14 and a pool sunk into the ground", () => {
     expect(lavaShapeErrors(draw(["##...##", "##~~~##", "##~~~##"]))).toEqual([]);
-    expect(lavaShapeErrors(draw(["#.~...#", "#######", "#######"]))).toEqual([]);
+    expect(lavaShapeErrors(draw([".......", "##~~###", "#######"]))).toEqual([]);
+  });
+
+  it("rejects a pool standing on top of the ground", () => {
+    expect(lavaShapeErrors(draw(["#.~...#", "#######", "#######"])).length).toBeGreaterThan(0);
   });
 
   it("rejects lava only on row 14, a pool of 2 rows, lava in the air and a low bank", () => {
     expect(lavaShapeErrors(draw(["##...##", "##...##", "##~~~##"])).length).toBeGreaterThan(0);
-    expect(lavaShapeErrors(draw(["#.~..", "#.~..", "#####"])).length).toBeGreaterThan(0);
+    expect(lavaShapeErrors(draw([".....", "#~###", "#~###", "#####"])).length).toBeGreaterThan(0);
     expect(lavaShapeErrors(draw(["..~..", ".....", "#####"])).length).toBeGreaterThan(0);
     const tooLow = draw(["#~~~#", "#~~~#"]);
     expect(lavaShapeErrors(tooLow).some((e) => e.message.includes("bank"))).toBe(true);
   });
 
   it("lets the validator jump 1 pool between floors, and 3 spikes and pools in a row", () => {
-    expect(checkReachable(draw([".S..~..F.", "#########"]))).toEqual({ ok: true });
-    expect(checkReachable(draw([".S..^~^.F.", "##########"]))).toEqual({ ok: true });
-    expect(checkReachable(draw([".S.^^~~..F.", "###########"])).ok).toBe(false);
+    expect(checkReachable(draw([".S.....F.", "####~####", "#########"]))).toEqual({ ok: true });
+    expect(checkReachable(draw([".S..^..F.", "#####~~##", "#########"]))).toEqual({ ok: true });
+    expect(checkReachable(draw([".S.^.....F.", "####~~~####", "###########"])).ok).toBe(false);
   });
 
   it("kills from the top of the drawn liquid on a surface cell, the whole cell below", () => {
@@ -67,7 +71,7 @@ describe("lava (plan 1h4b)", () => {
   });
 
   it("counts a pool as one spike of danger and a pit as none (ADR 0016)", () => {
-    const map = draw(["#.~.~~", "######"].map((l) => l));
+    const map = draw(["......", "##~#~~", "######"]);
     const zone = new Uint8Array(map.width * MAP_HEIGHT).fill(1);
     expect(routeTally({ ...map, zone }, 0, map.width - 1).zone.danger).toBe(3);
     const pit = draw(["#....#", "#~~~~#", "#~~~~#"]);

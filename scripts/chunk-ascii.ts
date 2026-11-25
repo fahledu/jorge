@@ -307,7 +307,9 @@ export function fromAscii(text: string): Drawing {
       const left = solidAt(col - 1, row);
       const right = solidAt(col + 1, row);
       const variant = !left && !right ? 0 : !left ? 1 : !right ? 3 : 2;
-      const family = char === "=" ? PLATFORM : row > 0 && solidAt(col, row - 1) ? DIRT : GRASS;
+      // Under ground or lava (plan 1h4b), dirt; under air, grass.
+      const covered = row > 0 && (solidAt(col, row - 1) || cellAt("terrain", col, row - 1) === "~");
+      const family = char === "=" ? PLATFORM : covered ? DIRT : GRASS;
       terrain[at] = family[variant] as number; // variant 0 to 3
     }
   }

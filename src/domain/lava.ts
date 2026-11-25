@@ -28,7 +28,8 @@ interface TerrainMap {
 }
 
 /**
- * Lava that is neither a pool (1 row on solid ground, free above) nor a pit (a column with no
+ * Lava that is neither a pool (1 row sunk into the ground: solid below, free above, ground or
+ * lava each side) nor a pit (a column with no
  * solid cell, lava on rows 13 and 14 only, banks with ground on row 12 or above).
  */
 export function lavaShapeErrors(map: TerrainMap): LavaShapeError[] {
@@ -55,7 +56,14 @@ export function lavaShapeErrors(map: TerrainMap): LavaShapeError[] {
   for (let col = 0; col < width; col += 1) {
     for (let row = 0; row < MAP_HEIGHT; row += 1) {
       if (!isLava(gid(col, row))) continue;
-      const pool = isSolid(gid(col, row + 1)) && gid(col, row - 1) === 0 && row + 1 < MAP_HEIGHT;
+      // A pool is sunk into the ground: solid below, free above, ground or lava each side.
+      const side = (c: number): boolean => isSolid(gid(c, row)) || isLava(gid(c, row));
+      const pool =
+        row + 1 < MAP_HEIGHT &&
+        isSolid(gid(col, row + 1)) &&
+        gid(col, row - 1) === 0 &&
+        side(col - 1) &&
+        side(col + 1);
       if (pool) continue;
       const pitColumn =
         !columnSolid(col) &&

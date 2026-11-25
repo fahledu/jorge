@@ -77,17 +77,13 @@ test.afterEach(() => {
 });
 
 test("walking into a pool of lava shows 'Ops! Você caiu na lava.'", async ({ page }) => {
-  // A pool on the feet row with 2 free cells of ground left of it.
+  // A pool sunk into the ground (row r), with 2 cells of ground left of it and air above.
   const { n, found } = find((level, at) => {
     for (let c = 2; c < level.width; c += 1) {
       for (let r = 1; r < 14; r += 1) {
         if (at(c, r) !== LAVA || at(c, r + 1) === LAVA || at(c, r + 1) === 0) continue;
-        if (
-          [1, 2].every(
-            (d) => at(c - d, r) === 0 && at(c - d, r + 1) > 0 && at(c - d, r + 1) !== LAVA,
-          )
-        )
-          return { col: c, row: r };
+        const ground = (x: number) => at(x, r) > 0 && at(x, r) !== LAVA && at(x, r - 1) === 0;
+        if (ground(c - 1) && ground(c - 2)) return { col: c, row: r - 1 };
       }
     }
     return null;
