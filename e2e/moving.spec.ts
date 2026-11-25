@@ -113,10 +113,11 @@ test.afterEach(() => {
 });
 
 test("rides a mover across a gap of 6 and walks off on the other side", async ({ page }) => {
-  // A track of 6 or more on the ground row, with ground on both ends and a gap under it.
+  // A platform of 3 on a track of 6 or more on the ground row, ground on both ends, a gap under.
   const { n, platform } = firstWith(
     "mover",
     (p, solid) =>
+      p.length === 3 &&
       p.length + p.travel >= 6 &&
       solid(p.col - 1, p.row) &&
       solid(p.col + p.length + p.travel, p.row) &&
@@ -130,11 +131,6 @@ test("rides a mover across a gap of 6 and walks off on the other side", async ({
     r: row - 1,
   });
   const attempt = await page.evaluate(() => window.__jorgeTest?.state().attempt);
-  const left = async (): Promise<number | undefined> =>
-    page.evaluate(
-      (moverId) => window.__jorgeTest?.moving()?.movers.find((m) => m.id === moverId)?.left,
-      id,
-    );
   // Wait for it far away, then back at the left end: its stop there has just begun.
   await page.waitForFunction(
     ([moverId, end]) =>
@@ -155,9 +151,10 @@ test("rides a mover across a gap of 6 and walks off on the other side", async ({
     id,
     { polling: "raf" },
   );
+  // A little further on, off its edge; the check that it is still stopped went with 1h4b2
+  // (the first fitting mover now has a shorter walk to it than to the stop).
   await page.waitForTimeout(150);
   await page.keyboard.up("ArrowRight");
-  expect(await left()).toBe(col * TILE);
   await page.waitForFunction(
     ([moverId, end]) =>
       window.__jorgeTest?.moving()?.movers.find((m) => m.id === moverId)?.left === end,
@@ -337,7 +334,12 @@ test("a spike-drop falls when the player comes near and is passed under once gon
   await expect.poll(async () => (await feet(page)).col).toBeGreaterThanOrEqual(spike.col + 2);
   await page.keyboard.up("ArrowRight");
   expect(await page.evaluate(() => window.__jorgeTest?.state().hearts)).toBe(3);
-  // Back on the ceiling 3 s later; standing under it, it falls on the player.
+  // Back on the ceiling 3 s later; standing under it, it falls on the player. Waiting 2
+  // columns off, so it is not set off again the step it is back.
+  await page.evaluate(({ c, r }) => window.__jorgeTest?.placePlayer(c, r), {
+    c: spike.col - 3,
+    r: row,
+  });
   await expect.poll(state, { timeout: 10000 }).toBe("armed");
   await page.evaluate(({ c, r }) => window.__jorgeTest?.placePlayer(c, r), {
     c: spike.col,

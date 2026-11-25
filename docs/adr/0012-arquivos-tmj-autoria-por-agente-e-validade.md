@@ -18,6 +18,8 @@
 - Revisão: 2026-11-25 (plano `docs/plans/1h4b-lava-e-bola-de-fogo.md`, aprovado pelo dono):
   lava na camada `terrain` (poço e poça), spawn `fireball` e a exceção do arco para a bola de
   fogo que passa na passagem com espera (ADR 0017).
+- Revisão: 2026-11-25 (plano 1h4, item 1h4b2, aceita pelo dono): arco da travessia
+  com mola (ADR 0013, molas).
 
 ## Contexto
 O ADR 0005 define as camadas e as propriedades de trechos e fases manuais, mas supunha
@@ -105,6 +107,11 @@ não muda nenhuma decisão dele.
     espera (ADR 0017) fica fora desta conferência; a que não cumpre faz o build falhar pela
     regra de lá. Qualquer outro inimigo continua proibido no arco, inclusive no poço com bola.
     A lava não muda a definição de vão (não é sólida).
+  - **Arco da mola** (*revisão 1h4b2*): numa travessia com mola (ADR 0013), da mola
+    em `(c, r)` ao pouso em `(c', r')`, o arco são as colunas de `c` a `c'`, das linhas
+    `r − folga da mola` (ADR 0013, 8 linhas) até `r`, somado ao arco do vão. Nenhuma
+    célula do trilho de um inimigo fica nele, e a exceção da bola de fogo não vale. Conferido
+    como o arco do vão, com o arquivo, o id do spawn e a coluna.
 - **Início e bandeira:** fase manual tem exatamente um `start` e um `flag`. Trecho só
   tem `start` se tiver a tag `start`, e só tem `flag` se tiver a tag `finish` (um de
   cada); os demais trechos não têm nenhum.
@@ -213,6 +220,10 @@ as expansões da Kenney (ADR 0008) não trazem `.tsx`.
 - Poço de 3 com `fireball` no meio e chão de espera dos dois lados (ADR 0017) → aceito no
   arco; a mesma bola sem chão de espera → build falha com o arquivo e a coluna; voador no
   arco desse poço → build falha.
+- *Revisão 1h4b2:* travessia com mola em (10, 11) e pouso em (13, 6): andador com
+  trilho que chega à coluna 13 na linha 6 → build falha; voador na coluna 11, linha 4 → falha
+  (folga da mola); andador no topo do paredão separado do pouso por um bloco, trilho da
+  coluna 15 em diante → aceito.
 - `fireball` com uma célula sólida 5 linhas acima da superfície, ou sobre uma poça → build
   falha.
 

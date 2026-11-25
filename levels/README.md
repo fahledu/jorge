@@ -136,10 +136,12 @@ espinho; início e chegada não têm (o build confere, ADR 0013, "Corações"). 
 | `crown` | 10 | 12 → 12 | sim | andador, espinhoso, voador |
 | `abyss` | 10 | 12 → 12 | não | espinhoso, voador vertical |
 
-Molas (1h4a, ADR 0013): `bluff`, `canopy`, `brink`, `sawtooth`, `drop`, `gantry`, `ridge`, `mesa`,
-`pylons`, `stilts`, `kiln` e `crown` têm uma mola ao pé de um pilar de 5 linhas com moedas em
-cima, entre dois degraus de 3: pelos degraus se chega ao topo pulando; a mola é atalho. `pits` e
-`gaps` ganharam uma plataforma móvel sobre um vão de 4, e `high-2` numa abertura da faixa.
+Molas (1h4b2, ADR 0013): `bluff`, `canopy`, `brink`, `sawtooth`, `drop`, `gantry`, `ridge`, `mesa`,
+`pylons`, `stilts`, `kiln` e `crown` têm uma travessia com mola: 2 colunas de chão para a corrida,
+a mola, um buraco de 2 colunas e um paredão de 2 colunas com o topo 5 linhas acima (moedas em
+cima). O pulo não sobe o paredão; a mola, sim, e o validador conta com ela (sobe até 6 linhas,
+alcance de 5 a 3 colunas conforme a altura, `springLaunch` em `physics.ts`). `pits` e `gaps`
+ganharam uma plataforma móvel sobre um vão de 4, e `high-2` numa abertura da faixa.
 
 Trechos com plataformas (1h3, ADR 0017):
 

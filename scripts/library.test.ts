@@ -8,7 +8,7 @@ import { jumpArcs } from "../src/domain/arc.ts";
 import { difficultyWindow } from "../src/domain/curve.ts";
 import { isSolid } from "../src/domain/enemies.ts";
 import { generateLevel } from "../src/domain/generator.ts";
-import { springRise } from "../src/domain/physics.ts";
+import { jumpReach } from "../src/domain/physics.ts";
 import { checkReachable, validatorReach } from "../src/domain/reach.ts";
 import { entryPointsOf, zoneMask } from "../src/domain/routes.ts";
 import { parseTmj, type RouteKind, type Spawn, type TmjMap } from "../src/domain/tmj.ts";
@@ -427,30 +427,64 @@ describe("chunk library", () => {
     expect(over).toEqual([]);
   });
 
-  it("puts each spring at the foot of a pillar 5 or 6 rows up, coins on top, off a route (ADR 0013)", () => {
-    const highest = Math.floor(springRise().heightTiles) - 1;
-    const springs = chunks.flatMap(({ name, map }) =>
-      map.spawns.filter((s) => s.type === "spring").map((s) => ({ name, map, s })),
-    );
-    for (const { name, map, s } of springs) {
-      const solidAt = (col: number, row: number) =>
-        isSolid(map.terrain[row * map.width + col] ?? 0);
+  it("makes every spring a crossing: run-up, landing 5 or 6 rows up, only with it (ADR 0013)", () => {
+    const { spring, headroomRows } = { ...validatorReach(), headroomRows: 0 };
+    if (spring === undefined) throw new Error("no spring limits");
+    const lowest = Math.floor(jumpReach().heightTiles) + 1;
+    for (const { name, map } of chunks) {
+      const springs = map.spawns.filter((s) => s.type === "spring");
+      if (springs.length === 0) continue;
       expect(chunkOf(map).routeKind, `${name}: spring in a route chunk`).toBe(null);
-      expect(s.col > 0 && s.col < map.width - 1, `${name}: spring on an edge column`).toBe(true);
-      const ground = s.row + 1;
-      const pillar = [s.col - 1, s.col + 1].find((col) => {
-        let top = ground;
-        while (top > 0 && solidAt(col, top - 1)) top -= 1;
-        const rise = ground - top;
-        const joined = Array.from({ length: ground - top + 1 }, (_, k) =>
-          solidAt(col, top + k),
-        ).every(Boolean);
-        const coin = map.spawns.some(
-          (c) => c.type === "coin" && c.col === col && c.row === top - 1,
-        );
-        return joined && coin && rise >= 5 && rise <= highest;
-      });
-      expect(pillar, `${name}: spring at column ${s.col} without its pillar`).toBeDefined();
+      const at = (c: number, r: number) => map.terrain[r * map.width + c] ?? 0;
+      const standing = (c: number, r: number) =>
+        c >= 0 && c < map.width && at(c, r) === 0 && at(c, r - 1) === 0 && isSolid(at(c, r + 1));
+      for (const s of springs) {
+        expect(s.minTier, `${name}: spring with minTier`).toBeUndefined();
+        expect(isSolid(at(s.col, s.row + 1)), `${name}: spring not on solid ground`).toBe(true);
+        // A landing 5 or 6 rows up, 3 columns away or more, within the measured reach.
+        const landings: { col: number; dir: number }[] = [];
+        for (let k = lowest; k <= spring.rise; k += 1) {
+          for (let dist = 3; dist <= (spring.cols[k] ?? 0); dist += 1) {
+            for (const dir of [-1, 1]) {
+              if (standing(s.col + dir * dist, s.row - k))
+                landings.push({ col: s.col + dir * dist, dir });
+            }
+          }
+        }
+        expect(
+          landings.length,
+          `${name}: spring at column ${s.col} has no landing`,
+        ).toBeGreaterThan(0);
+        // The run-up: 2 standing columns on the side away from the landing.
+        const back = -(landings[0]?.dir ?? 1);
+        for (const d of [1, 2]) {
+          expect(standing(s.col + back * d, s.row), `${name}: no run-up at ${s.col}`).toBe(true);
+        }
+        // No enemy trail over the launch: the columns from the spring to the landing.
+        const from = Math.min(s.col, landings[0]?.col ?? s.col);
+        const to = Math.max(s.col, landings[0]?.col ?? s.col);
+        const top = s.row - (spring.headroomRows + headroomRows);
+        for (const e of map.spawns) {
+          if (!["walker", "flyer", "spiky", "flyer-v"].includes(e.type)) continue;
+          const inside = e.col >= from && e.col <= to && e.row >= top && e.row <= s.row;
+          expect(inside, `${name}: enemy ${e.id} over the spring's launch`).toBe(false);
+        }
+      }
+      // The chunk is crossed with the springs and not without them.
+      const { entryRow, exitRow } = chunkOf(map);
+      const cross = (spawns: readonly Spawn[]) =>
+        checkReachable({
+          width: map.width,
+          terrain: map.terrain,
+          start: { x: 9, y: (entryRow - 1) * 18 + 9 },
+          flag: { x: (map.width - 1) * 18 + 9, y: (exitRow - 1) * 18 + 9 },
+          spawns,
+        }).ok;
+      expect(cross(map.spawns), `${name}: not crossed with the spring`).toBe(true);
+      expect(
+        cross(map.spawns.filter((s) => s.type !== "spring")),
+        `${name}: crossed without the spring`,
+      ).toBe(false);
     }
   });
 

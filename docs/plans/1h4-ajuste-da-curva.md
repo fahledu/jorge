@@ -27,6 +27,18 @@ nomes próprios do Jorge).
 
 ## Decisões pendentes
 
+**Resolvida (2026-11-25, mola como caminho, item 1h4b2):** depois da fase 34 o dono pediu "um
+vão longo que precise usar a mola". As revisões 1h4b2 dos ADRs 0013 e 0012 foram **aceitas**
+(2026-11-25), com os números medidos por `springLaunch()`:
+- *Aprovado pelo dono:* **travessia com paredão** (ADR 0013, molas): a mola na borda de um vão
+  de 2 colunas (poço sem fundo ou de lava), pouso 5 ou 6 linhas acima. Sem mudar a física.
+- *Descartado:* vão plano longo com impulso horizontal da mola. Com a
+  física de hoje a mola não atravessa na mesma altura mais que o pulo comum (5 colunas vazias
+  nos dois casos, 6 no pulo com o coyote), porque ela lança 13 px antes da célula; o vão plano
+  pede mudar a física da mola (ADR 0014), o pouso de toda mola e o E2E da fase 1.
+- O pilar com moedas e a mola de atalho saem dos 12 trechos (`bluff` a `crown`); o pilar pode
+  ficar como terreno, sem mola, se o trecho quiser as moedas no alto pelos degraus.
+
 Resolvidas (2026-11-25): o dono aprovou todas as suposições recomendadas e respondeu às
 perguntas (abaixo). As revisões do 1h4a foram escritas nos ADRs 0012, 0013, 0016 e 0017
 (revisão de 2026-11-25); as dos outros subitens entram no começo de cada um (1h4b: 0012,
@@ -255,8 +267,8 @@ controle. As fases 1, 10, 50 e 100 ficam fixadas em teste depois da rodada final
   do caminho esperando ou pisando os voadores.
 - Dada uma fase com espinho no piso do túnel, quando o dono passa por ele (pulo baixo ou
   esperando, decisão 6), então segue sem dano.
-- Dada uma fase gerada com mola, quando o dono pula nela, então chega às moedas no alto; e a
-  bandeira continua alcançável sem a mola.
+- Dada uma fase gerada com mola (1h4b2), quando o dono corre para ela segurando a direita,
+  então passa o vão e pousa no alto do paredão; sem a mola não há como passar.
 - Dada uma fase de 51 a 100 com ponto de controle (decisão 12), quando o dono morre depois
   dele, então recomeça nele.
 - Dadas as fases 1, 10, 50 e 100, quando o dono as joga pelo roteiro, então chega à bandeira
@@ -270,7 +282,8 @@ controle. As fases 1, 10, 50 e 100 ficam fixadas em teste depois da rodada final
 - Mecânicas deixadas para depois (lista em "Mecânicas do gênero avaliadas"); as novas foram
   copiadas para o "Para depois".
 - Duas rotas alternativas na mesma fase. *Copiado para "Para depois".*
-- Mola como caminho obrigatório (o validador continua a ignorá-la, ADR 0013). *Copiado.*
+- ~~Mola como caminho obrigatório~~: entrou no 1h4b2 (pedido do dono, fase 34); saiu do
+  "Para depois".
 - Mudar o tutorial (fase 1) ou pôr nele os elementos novos (já no "Para depois" para
   plataformas e rotas).
 - Alívio no começo do bloco (continua descartado, ADR 0013).
@@ -289,7 +302,7 @@ Ordenadas por ganho sobre custo. "Validador" diz como a fase continua sempre con
 |---|---|---|---|---|
 | Sequência de plataformas que caem, pulando de uma para outra | **1h4d** | baixo (só trechos) | nenhum (0017 já cobre) | `faller` sólido para atravessar (0017) |
 | Escada de plataformas estreitas com voador no caminho | **1h4d** | baixo | nenhum (decisões 5 e 10) | pulo comum; voador ignorado, fora do arco do vão |
-| Mola para alcançar moedas, gema ou coração | **1h4a/1h4d** | baixo | 0013 (molas, versão aprovada) | ignorada; bandeira sem ela |
+| Mola como caminho: vão com paredão do outro lado | **1h4b2/1h4d** | baixo a médio | 0013 e 0012 (revisões 1h4b2, aceitas) | lançamento só da célula da mola, limites de `springLaunch()` |
 | Lava (poço e poça) | **1h4b** | médio (sprite derivado, tile novo, morte) | 0012, 0013, 0014 | poço = vão; poça = espinho |
 | Bola de fogo que salta da lava | **1h4b** | médio (entidade no `domain`, como o `spike-timed`) | 0017 (passagem com espera), 0012 (exceção do arco) | ausente se a janela e o chão de espera passarem no build |
 | Ponto de controle na fase longa | **1h4e** (decisão 12) | médio (tentativa, save, desafio) | 0014, 0007, 0013, 0016 | o validador confere também do ponto à bandeira |
@@ -351,9 +364,10 @@ Números de `physics.ts` seguem a lógica do validador (ADR 0013: limite abaixo 
   livre de 1 coluna de cada lado; alcance por `f` medido em `physics.ts` com teto. Casos
   escritos com a medida (1 espinho com chão dos dois lados → aceita; 2 seguidos → rejeita;
   espinho na linha `r − 1` → rejeita).
-- **Molas** (como na versão aprovada): mola em trecho sem rota, ao pé de pilar ligado ao chão,
-  topo de 5 a `floor(springRise().heightTiles) − 1` linhas acima; 25 das 99 fases com mola.
-  Casos: pilar de 4 ou 7 → reprova, 5 e 6 → aceita; 24 fases → falha, 25 → passa.
+- **Molas** (aplicada no 1h4a; *substituída pela revisão 1h4b2, aceita*): era mola ao pé de
+  um pilar com moedas, ignorada pelo validador. Passa a travessia com mola (regra, limites de
+  `springLaunch()`, lançamento no validador e casos no ADR 0013, arco no ADR 0012); 25 das 99
+  fases com mola continua.
 - **Lava** (1h4b): no modelo, célula de lava não é chão nem passagem (como espinho); a queda
   que termina nela não dá posição. Poça de lava sobre chão conta como espinho no "até 3
   seguidos".
@@ -439,7 +453,8 @@ Sem save nem banco. Muda a saída do build (99 fases, `generatorVersion` 5 no 1h
   - sequências de 3 a 5 `faller` (desde a dificuldade 3), escadas de blocos com `flyer-v`
     (desde a 5), poços e poças de lava (lava desde a 3, bola de fogo desde a 5, propostas);
   - `workshop` e `foundry` com 2 tipos cada (decisão 7);
-  - molas em 6 trechos sem rota (dificuldades 1, 2, 3, 4, 6 e 8);
+  - travessias com mola (1h4b2) em trechos sem rota de dificuldades espalhadas, no lugar dos
+    12 pilares de mola;
   - entradas de rota em 3 formas por tipo e `route-exit` de cada tipo (1h4c).
 - Mais perigo na principal e no túnel mexe na faixa "zona com menos perigo em 25 fases ou
   mais" (ADR 0016): corrige-se o conteúdo, não a faixa.
@@ -460,7 +475,8 @@ um aviso acessível ao ativar: no plano do 1h4e, com o `docs/DESIGN.md`.
 
 - `src/domain/curve.test.ts`: janela, pesos e densidade (casos do ADR 0013 acima).
 - `scripts/library.test.ts`: reta máxima (10 aceita, 11 falha, início isento); voador
-  vertical (casos do ADR 0012 acima); 3 tipos de elemento por trecho → falha; pilar da mola;
+  vertical (casos do ADR 0012 acima); 3 tipos de elemento por trecho → falha; travessia com
+  mola (casos do ADR 0013, 1h4b2);
   espinho no túnel aceito; contagens por dificuldade com os trechos novos.
 - `physics.test.ts` e teste do validador: pulo sob teto com folga 2 e 4; E2E que passa por
   cima de um espinho sob a faixa alta e que passa o `spike-timed` do piso do túnel esperando
@@ -493,6 +509,19 @@ um aviso acessível ao ativar: no plano do 1h4e, com o `docs/DESIGN.md`.
    bola de fogo em `moving.ts`, cena, prévia e conversor ASCII; passagem com espera no build.
 6. **qa:** E2E (morrer na lava, passar o poço esperando a bola) e testes da passagem com
    espera.
+
+**1h4b2. Mola como caminho** (aprovado pelo dono em 2026-11-25)
+4a. **architect:** revisões 1h4b2 dos ADRs 0013 e 0012, aceitas, com os números medidos
+    (feito).
+4b. **game:** `springLaunch()` em `physics.ts` (contrato no ADR 0013) com teste
+    (`heightTiles` igual a `springRise`, `reachTiles` decrescente em `k`, `colunasMola(5)` ≥ 3);
+    `standingMoves` recebe as células das molas ativas (de `validatorTerrain`, pelos spawns) e
+    acrescenta o lançamento; casos do validador do ADR 0013; travessia no teste da biblioteca
+    e arco da mola no build (ADR 0012).
+4c. **game:** os 12 trechos do pilar viram travessias (o pilar sai ou fica sem mola), pelo
+    `levels:ascii`/`levels:draw`; `levels/README.md`; 25 das 99 fases com mola.
+4d. **qa:** E2E numa fase gerada com travessia: correr segurando a direita → pousa no alto;
+    soltar a direita no ar → cai no vão.
 
 **1h4c. Rotas variadas** (se a decisão 11 passar; senão, só a entrada sorteada mais adiante)
 7. **architect:** revisões dos ADRs 0016, 0012 e 0013.

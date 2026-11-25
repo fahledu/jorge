@@ -89,7 +89,7 @@ export function checkRouteChunk(map: TmjMap): RouteChunkError[] {
     }
   }
 
-  const moves = standingMoves(width, terrain, validatorReach(), ground.platforms);
+  const moves = standingMoves(width, terrain, validatorReach(), ground.platforms, ground.springs);
   for (let row = 0; row < MAP_HEIGHT - 1; row += 1) {
     for (let col = 0; col < width; col += 1) {
       if (zone[at(col, row)] === 1 && moves.standing(col, row) && zone[at(col, row + 1)] !== 1) {
@@ -165,7 +165,13 @@ export function entryPointsOf(
   spawns: readonly Spawn[] = [],
 ): EntryPoint[] {
   const ground = validatorTerrain(width, rawTerrain, spawns, zone);
-  const moves = standingMoves(width, ground.terrain, validatorReach(), ground.platforms);
+  const moves = standingMoves(
+    width,
+    ground.terrain,
+    validatorReach(),
+    ground.platforms,
+    ground.springs,
+  );
   const cols: number[] = [];
   for (let key = 0; key < width * MAP_HEIGHT; key += 1) {
     const c = key % width;
@@ -183,7 +189,7 @@ export function entryPointsOf(
 export function checkRoutes(input: RoutesInput, reach = validatorReach()): RoutesResult {
   const { width, zone } = input;
   const ground = validatorTerrain(width, input.terrain, input.spawns, zone);
-  const moves = standingMoves(width, ground.terrain, reach, ground.platforms);
+  const moves = standingMoves(width, ground.terrain, reach, ground.platforms, ground.springs);
   const startCell = cellOf(input.start);
   const flagCell = cellOf(input.flag);
   const startRow = moves.fall(startCell.col, startCell.row);
@@ -229,7 +235,13 @@ export function checkRoutes(input: RoutesInput, reach = validatorReach()): Route
   expand();
   const extendThroughFallers = (): void => {
     if (!ground.platforms.includes(PLATFORM_CELL.faller)) return;
-    const without = standingMoves(width, ground.withoutFallers, reach, ground.platforms);
+    const without = standingMoves(
+      width,
+      ground.withoutFallers,
+      reach,
+      ground.platforms,
+      ground.springs,
+    );
     for (let i = 0; i < order.length; i += 1) {
       const key = order[i] as number; // i < length
       const c = colOf(key);

@@ -209,6 +209,15 @@ resolvida. Questão resolvida sai daqui e vai para um ADR ou plano. O histórico
   (a zona voltava a pagar mais em 71 fases). E2E da poça, do poço e da espera pela bola. Desvios
   do plano: corpo da lava do tile 73, não do 53 (borda escura); a caixa da bola é a do sprite
   (8 × 9 px), conferida no teste dos assets.
+- 1h4b2: a mola vira caminho (pedido do dono na fase 34: a mola do pilar era inútil). Medida:
+  com a física de hoje a mola não passa um vão plano maior que o do pulo (os dois cruzam ~5
+  colunas), só sobe mais (7,27 contra 4,48 tiles); o dono escolheu a travessia com paredão.
+  `springLaunch()` em `physics.ts` (subida 6 no validador, folga 8, alcance 5, 5, 4, 4, 4, 3, 3
+  colunas por linha subida), lançamento no `standingMoves` só da célula da mola; os 12 trechos
+  refeitos (corrida de 2, mola, buraco de 2, paredão de 5 linhas), teste da biblioteca (pouso,
+  corrida, nenhum inimigo no arco, passa só com a mola) e E2E da travessia. Junto, correções do
+  1h4b vistas pelo dono: poça de lava afundada no chão (era um bloco sobre ele) e espinho do
+  `fire-pit` longe da aterrissagem.
 
 ## Limites aceitos
 

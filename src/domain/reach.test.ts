@@ -33,6 +33,17 @@ function draw(lines: string[]) {
         ...(mover ? { travel: cells - 2 } : {}),
       });
     }
+    // `M` a spring on its feet cell (revision 1h4b2).
+    for (const one of line.matchAll(/M/g)) {
+      spawns.push({
+        id: spawns.length + 1,
+        type: "spring",
+        x: one.index * 18 + 9,
+        y: row * 18 + 9,
+        col: one.index,
+        row,
+      });
+    }
     // `T` a spike-timed, `D` a spike-drop, each on one empty cell (ADR 0017).
     for (const one of line.matchAll(/[TD]/g)) {
       spawns.push({
@@ -65,6 +76,43 @@ describe("validatorReach", () => {
   it("under a ceiling allows 1, 1 and 2 columns with 2, 3 and 4 free rows (ADR 0013)", () => {
     const { underCeiling } = validatorReach();
     expect([2, 3, 4].map((f) => underCeiling?.[f])).toEqual([1, 1, 2]);
+  });
+});
+
+describe("spring launch (ADR 0013, revision 1h4b2)", () => {
+  it("climbs 6 rows with 8 free over the feet, 5, 5, 4, 4, 4, 3 and 3 columns by rows climbed", () => {
+    expect(validatorReach().spring).toEqual({
+      rise: 6,
+      headroomRows: 8,
+      cols: [5, 5, 4, 4, 4, 3, 3],
+    });
+  });
+
+  // Ground on row 12, the spring at (10, 11), columns 11 and 12 empty to the bottom, a wall
+  // at column 13 with its top on row `top`; the flag on top of the wall.
+  const wall = (top: number, spring = true) => {
+    const rows: string[] = [];
+    for (let row = 0; row < 15; row += 1) {
+      let line = "";
+      for (let col = 0; col < 17; col += 1) {
+        if (col === 13 || col === 14 || col === 15 || col === 16) line += row >= top ? "#" : ".";
+        else if (col >= 11) line += ".";
+        else if (row >= 12) line += "#";
+        else if (row === 11 && col === 10 && spring) line += "M";
+        else if (row === 11 && col === 7) line += "S";
+        else line += ".";
+      }
+      if (row === top - 1) line = `${line.slice(0, 15)}F.`;
+      rows.push(line);
+    }
+    return rows;
+  };
+
+  it("crosses a gap of 2 up a wall 5 or 6 rows high only with the spring", () => {
+    expect(draw(wall(7))).toEqual({ ok: true });
+    expect(draw(wall(6))).toEqual({ ok: true });
+    expect(draw(wall(7, false)).ok).toBe(false);
+    expect(draw(wall(5)).ok).toBe(false);
   });
 });
 

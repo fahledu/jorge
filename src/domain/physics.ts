@@ -156,3 +156,57 @@ export function springRise(): { heightTiles: number } {
 export function isBelowMap(bodyTop: number): boolean {
   return bodyTop >= MAP_HEIGHT * TILE_SIZE;
 }
+
+export interface SpringLaunch {
+  heightTiles: number;
+  /**
+   * Index `k`: how far right of the spring's cell the body's right edge is, in tiles, when
+   * the feet come back down to `k` tiles over the spring's ground (null if they never reach
+   * that height). The basis of the validator's spring limits (ADR 0013, revision 1h4b2).
+   */
+  reachTiles: (number | null)[];
+}
+
+/**
+ * A spring launch running right (plan 1h4b2), stepped like `simulateJump`: the body touches
+ * the spring's box 1 px into its cell, leaves the ground at `SPRING_SPEED` and keeps running.
+ */
+export function springLaunch(): SpringLaunch {
+  const dt = STEP_MS / 1000;
+  const run = { left: false, right: true };
+  // The step it lands on the spring: running, on the ground, not rising.
+  let control = stepMovement(
+    initialMovement(),
+    { ...run, jump: false, jumpPressed: false, onGround: true, vy: 0 },
+    STEP_MS,
+  );
+  let vx = control.vx;
+  let vy = -SPRING_SPEED;
+  let y = 0; // feet over the spring's ground, negative upwards
+  let right = 1; // body's right edge, px from the left of the spring's cell
+  let top = 0;
+  const trace: { right: number; y: number }[] = [];
+  for (let steps = 0; steps < PHYSICS_FPS * 10 && !(y >= 0 && vy > 0); steps += 1) {
+    vy = Math.min(vy + GRAVITY * dt, MAX_FALL_SPEED);
+    y += vy * dt;
+    right += vx * dt;
+    top = Math.max(top, -y);
+    trace.push({ right, y });
+    control = stepMovement(
+      control.state,
+      { ...run, jump: false, jumpPressed: false, onGround: false, vy },
+      STEP_MS,
+    );
+    vx = control.vx;
+  }
+  const heightTiles = top / TILE_SIZE;
+  const reachTiles: (number | null)[] = [];
+  for (let k = 0; k <= Math.floor(heightTiles); k += 1) {
+    // The last step the feet are still at or above `k` tiles, on the way down.
+    const peak = trace.findIndex((p) => -p.y === top);
+    const down = trace.slice(peak).filter((p) => -p.y >= k * TILE_SIZE);
+    const last = down[down.length - 1];
+    reachTiles.push(last === undefined ? null : (last.right - TILE_SIZE) / TILE_SIZE);
+  }
+  return { heightTiles, reachTiles };
+}

@@ -41,6 +41,12 @@
 - Revisão: 2026-11-25 (plano `docs/plans/1h4b-lava-e-bola-de-fogo.md`, aprovado pelo dono):
   lava no modelo do validador, na reta máxima e nas dificuldades mínimas; a bola de fogo
   (ADR 0017) na reta máxima. O `generatorVersion` não muda (só dados novos).
+- Revisão: 2026-11-25 (plano 1h4, item 1h4b2, aceita pelo dono; pedido dele depois de jogar
+  a fase 34: "essa mola não tem utilidade"). A mola passa a ser caminho: travessia com mola
+  (vão de 2 com paredão de 5 ou 6 linhas) nos trechos e o movimento de lançamento no
+  validador, com os números medidos por `springLaunch()`. Com a física de hoje a mola não atravessa um vão plano maior que o do pulo
+  comum (ver "Descartado"); o que só ela vence é a altura. O `generatorVersion` não muda (o
+  validador não altera a saída; os trechos são dados).
 
 ## Contexto
 O ADR 0005 decidiu gerar as 100 fases no build a partir de trechos do Tiled, com semente
@@ -122,12 +128,22 @@ editado: este ADR o substitui por inteiro. O que não está marcado como novo re
     trecho (conta mesmo que a densidade o desligue: a conta é do trecho, determinística).
     O trecho de início fica isento. Por quê 10: cerca de 1,6 s correndo (`physics.ts`).
     Conferido pelo teste da biblioteca, com o arquivo, a rota e a primeira coluna da reta.
-  - **Molas** (*revisão 1h4*): mola num trecho do meio sem rota, ao pé de um pilar ligado ao
-    chão (sem bloco suspenso), com moedas em cima, fora das colunas de borda. O topo do pilar
-    fica de `floor(jumpReach().heightTiles) + 1` (5) a `floor(springRise().heightTiles) − 1`
-    linhas acima do chão da mola: o pulo não alcança, a mola alcança com folga. Pelo menos 25
-    das 99 fases geradas têm uma mola ativa (conferido sobre as fases geradas). A mola nunca é
-    caminho: o validador a ignora (abaixo).
+  - **Molas** (*revisão 1h4b2*; substitui o pilar com moedas do 1h4): todo `spring`
+    de trecho do meio é uma **travessia com mola**, conferida pelo teste da biblioteca, com o
+    arquivo e a coluna:
+    - trecho do meio sem rota (sem `routeKind`, ADR 0016); a mola sem `minTier`;
+    - a mola na célula dos pés `(c, r)`, sobre terreno sólido (nem plataforma do ADR 0017, nem
+      espinho, nem lava), na borda de um vão (ADR 0012) que começa em `c + 1` (ou em `c − 1`,
+      espelhado); o vão pode ser poço sem fundo ou de lava, sem bola de fogo;
+    - do lado oposto ao vão, as 2 colunas antes da mola são posições em pé na linha `r`, sem
+      espinho, lava nem mola: o jogador chega andando e é lançado no ponto medido (abaixo);
+    - do outro lado, o pouso `(c', r')` em pé com subida `k = r − r'` de
+      `floor(jumpReach().heightTiles) + 1` (5; o pulo real sobe 4,48) até a subida da mola do
+      validador (6), e `3 ≤ |c' − c| ≤ colunasMola(k)` (vão de pelo menos 2 colunas). Subida
+      `k` com `colunasMola(k) < 3` não dá travessia;
+    - o trecho passa no validador com o lançamento da mola e não passa sem ele.
+    Pelo menos 25 das 99 fases geradas têm uma mola ativa (conferido sobre as fases geradas).
+    A fase 1 (manual) fica como está, com a mola opcional dela.
   - Andador liberado desde o tier 1, voador desde o 3 (espinhoso e voador vertical:
     ADR 0014).
   - *Revisão 1h4b:* lava (ADR 0012) só em trecho de dificuldade 3 ou mais; bola de fogo
@@ -175,6 +191,20 @@ editado: este ADR o substitui por inteiro. O que não está marcado como novo re
   `floor(jumpReach().heightTiles) − 1` = 3 linhas; vão `floor(jumpReach().gapTiles) − 1` =
   3 tiles; *novo:* folga acima da cabeça `ceil(heightTiles + altura do corpo / 18) − 1` =
   5 linhas acima da linha dos pés.
+- *Revisão 1h4b2:* **limites da mola**, de `springLaunch()` em `physics.ts`, que simula
+  como `simulateJump`: lançamento por `springBounce(RUN_SPEED)` (sem corte, sem pulo no ar),
+  correndo, a partir do ponto em que o corpo, chegando andando, toca a `springBox` (borda
+  esquerda do corpo `PLAYER_BODY.width − 1` = 13 px antes da célula da mola; o pior caso, que
+  dá menos alcance). Devolve `heightTiles` (a mesma subida de `springRise`) e
+  `reachTiles[k]`, para `k` de 0 a `floor(heightTiles)`: quanto a borda direita do corpo
+  passou da borda direita da célula da mola, em tiles, no passo em que os pés descem até `k`
+  tiles acima do chão da mola. Limites: subida da mola `floor(heightTiles) − 1`; folga da mola
+  `ceil(heightTiles + altura do corpo / 18) − 1` linhas acima da linha dos pés;
+  `colunasMola(k) = floor(reachTiles[k])` (pouso em `c'` com `|c' − c| ≤ colunasMola(k)`, ou
+  seja, até `colunasMola(k) − 1` colunas vazias, a mesma margem de `floor − 1` dos outros
+  limites). *Medido no 1h4b2:* `heightTiles` 7,27, subida 6, folga 8; `reachTiles` 5,47,
+  5,17, 4,86, 4,56, 4,25, 3,84, 3,44 e 2,72 para `k` = 0 a 7; `colunasMola` 5, 5, 4, 4, 4, 3
+  e 3 para `k` = 0 a 6.
 - **Modelo** (*novo*): célula sólida = tile que não é espinho; espinho não é chão nem
   passagem; esquerda, direita e cima do mapa são parede (como os limites do mundo); abaixo
   do mapa é queda. Posição em pé `(c, r)`: `(c, r)` e `(c, r − 1)` livres (nem sólidas
@@ -200,10 +230,17 @@ editado: este ADR o substitui por inteiro. O que não está marcado como novo re
     e 3,87 com 4; alcance 1, 1 e 2. Só a folga 4 (sob a faixa alta) ganha o pulo sob teto.
     No túnel (`f` = 2) vale o plano B: o `spike-timed` no piso pela passagem com espera (ADR
     0017); o espinho fixo no piso do túnel continua reprovado.
+  - *revisão 1h4b2:* **lançamento da mola**, só de `(c, r)` com um `spring` ativo
+    na célula dos pés: para `(c', r')` em pé com `1 ≤ |c' − c| ≤ colunasMola(max(0, r − r'))`
+    e `r − r' ≤` subida da mola (descer, qualquer valor), se estão livres as células das
+    colunas de `c` a `c'` das linhas `r − folga da mola` até `r − 1`, e as da coluna `c'` da
+    linha `r − folga da mola` até `r'`. Os outros movimentos da célula da mola continuam.
+    Entram só as molas ativas da fase (na de trecho, todas); vale em todo uso do grafo de
+    movimentos, inclusive nos testes por rota do ADR 0016.
 - Início: da célula do `start`, cai reto até a primeira posição em pé. Bandeira alcançada:
   posição em pé na coluna do `flag`, na linha dele ou uma acima.
-- Inimigos ignorados (podem ser pisados ou evitados); molas ignoradas (a bandeira tem de
-  ser alcançável só com o pulo).
+- Inimigos ignorados (podem ser pisados ou evitados). Molas: só pelo lançamento acima
+  (*revisão 1h4b2*; antes, ignoradas).
 - Fase gerada passa também pelos testes por rota do ADR 0016; plataformas e espinho
   periódico seguem o modelo do ADR 0017.
 
@@ -231,7 +268,21 @@ rota): ADR 0016. A tag `alt` (rota alta dentro de um trecho) não existe mais: t
   rejeita; 2 e 1 → aceita. Poça no piso do túnel → os testes por rota falham. Lava num
   trecho de dificuldade 2, ou bola de fogo num de 4 → o teste da biblioteca falha. Coluna
   com lava conta como desafio na reta máxima.
-- Bandeira numa plataforma alcançável só pela mola → rejeita.
+- Bandeira numa plataforma alcançável só pela mola → aceita se o lançamento a alcança
+  (*revisão 1h4b2*; antes, rejeita); sem o spawn `spring` → rejeita.
+- *Revisão 1h4b2, com os números medidos:* chão na
+  linha 12, mola em (10, 11), colunas 11 e 12 vazias até o fundo, paredão na coluna 13 com
+  topo sólido na linha 7 (pés na 6, `k` = 5), linhas 3 a 10 livres nas colunas 10 a 12 →
+  aceita; sem a mola → rejeita; a mesma mola com `minTier` acima do tier (desligada) → o
+  build falha. Paredão na 14 (vão de 3) → rejeita. Topo na linha 6 (`k` = 6) na coluna 13 →
+  aceita; na linha 5 (`k` = 7) → rejeita. Bloco sólido na linha 3 da coluna 11 → rejeita
+  (folga 8); na linha 2 → aceita. Na mesma linha, pouso na coluna 15 (4 vazias) → aceita; na
+  16 (5 vazias) → rejeita. Lava no fundo do vão em vez de poço sem fundo → o mesmo resultado.
+- *Revisão 1h4b2, teste da biblioteca:* pouso 4 linhas acima da mola → falha (o
+  pulo comum sobe 4,48); só 1 coluna em pé antes da mola, ou espinho nela → falha; mola sobre
+  `mover` ou `faller`, ou não na borda do vão → falha; mola com `minTier`, ou em trecho de
+  rota → falha; trecho que passa no validador sem o lançamento → falha; bola de fogo no poço
+  da travessia → falha.
 - `start` sobre um vão aberto até o fundo → rejeita.
 - Biblioteca sem trecho de dificuldade 9 ou 10 e com dois de 8 → o tier 10 sorteia só os
   de 8, alternando; com um só de 8 → o build falha no segundo trecho do meio, com a fase,
@@ -243,9 +294,8 @@ rota): ADR 0016. A tag `alt` (rota alta dentro de um trecho) não existe mais: t
 - Reta de 10 colunas sem desafio na principal → aceita; de 11 → o teste da biblioteca falha
   com o arquivo e a coluna; de 11 na zona do túnel → falha; trecho de início com 15 → aceita.
   Degrau de 1 linha não interrompe a reta; de 2 interrompe.
-- Pilar de mola com topo 4 linhas acima do chão da mola → reprova (o pulo alcança 4,48);
-  5 e 6 → aceita; 7 → reprova. Mola em trecho de rota → reprova. 24 fases com mola → falha;
-  25 → passa.
+- 24 fases com mola → falha; 25 → passa. (Os casos do pilar de mola saem com a revisão
+  1h4b2.)
 - Pulo sob teto, pés na linha 12 e teto sólido na 9 (`f` = 2), 1 espinho fixo com chão dos
   dois lados → rejeita (`alcanceSobTeto(2)` = 1); com `f` = 3 → rejeita (1). Sob a faixa
   alta (`f` = 4), 1 espinho com chão dos dois lados → aceita (2); 2 espinhos seguidos →
@@ -277,7 +327,16 @@ rota): ADR 0016. A tag `alt` (rota alta dentro de um trecho) não existe mais: t
 - **Permitir o mesmo trecho seguido quando a janela só tem um:** fase repetida é o que a
   hipótese do MVP quer evitar; melhor exigir 2 por janela.
 - **Sortear de novo a fase que falha no validador:** esconderia um trecho ruim.
-- **Mola como salto no validador:** cada trecho teria de garantir o pouso; fica fora até
-  um trecho do 1h precisar.
+- **Mola ignorada pelo validador, só como atalho a um pilar com moedas** (revisão 1h4):
+  na fase 34 o dono passou de um chão ao outro sem ela; a mola sem utilidade. Substituída
+  pela travessia com mola (revisão 1h4b2).
+- **Vão plano que só a mola atravessa** (o pedido literal do dono): a mola lança 13 px antes
+  da célula dela, e o corpo vai até cerca de 6,47 tiles da borda esquerda da célula (5
+  colunas vazias se a mola estiver na borda); o pulo comum, saindo da beira do chão, cobre
+  4,99 tiles mais a largura do corpo (5 colunas vazias, 6 com o coyote). Na mesma altura a
+  mola não vence o pulo; só a subida (7,27 contra 4,48) a separa.
+- **Impulso horizontal da mola** (mais `vx` no ar depois de lançar, para o vão plano longo):
+  muda a física da mola (ADR 0014, "Mola: pulo alto"), o pouso de toda mola e o E2E da fase
+  1; só se o dono preferir o vão plano à travessia com paredão.
 - **Rota alta dentro de um trecho** (tag `alt`, revisão de 2026-11-20): curta, sempre
   igual, e o validador aceitava a rota baixa bloqueada; substituída pelo ADR 0016.

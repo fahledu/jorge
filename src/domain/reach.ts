@@ -4,7 +4,7 @@
 import { isSolid, isSpike } from "./enemies.ts";
 import { cellOf } from "./geometry.ts";
 import { waitingPassageCells } from "./passage.ts";
-import { ceilingJumpGap, jumpReach, PLAYER_BODY } from "./physics.ts";
+import { ceilingJumpGap, jumpReach, PLAYER_BODY, springLaunch } from "./physics.ts";
 import { gidOf, SPIKE_TILES } from "./tiles.ts";
 import { MAP_HEIGHT, platformCells, type Spawn, TILE_SIZE } from "./tmj.ts";
 
@@ -20,6 +20,11 @@ export interface ValidatorReach {
    * (index 2 to 4; ADR 0013, pulo sob teto). Below 2, the move does not exist.
    */
   underCeiling?: readonly number[];
+  /**
+   * The spring's launch (ADR 0013, revision 1h4b2): rows it may climb, free rows it needs
+   * over the feet, and by rows climbed `k` the most columns to the landing.
+   */
+  spring?: { rise: number; headroomRows: number; cols: readonly number[] };
 }
 
 /** Fewest and most free rows above the feet that make a jump under a ceiling (ADR 0013). */
@@ -35,11 +40,20 @@ export function validatorReach(): ValidatorReach {
   for (let f = CEILING_CLEARANCE.min; f <= CEILING_CLEARANCE.max; f += 1) {
     underCeiling[f] = Math.floor(ceilingJumpGap(f)) - 1;
   }
+  const launch = springLaunch();
+  const springRiseRows = Math.floor(launch.heightTiles) - 1;
   return {
     rise: Math.floor(heightTiles) - 1,
     gap: Math.floor(gapTiles) - 1,
     headroomRows: Math.ceil(heightTiles + PLAYER_BODY.height / TILE_SIZE) - 1,
     underCeiling,
+    spring: {
+      rise: springRiseRows,
+      headroomRows: Math.ceil(launch.heightTiles + PLAYER_BODY.height / TILE_SIZE) - 1,
+      cols: launch.reachTiles
+        .slice(0, springRiseRows + 1)
+        .map((tiles) => (tiles === null ? 0 : Math.floor(tiles))),
+    },
   };
 }
 
@@ -66,6 +80,8 @@ export interface ValidatorTerrain {
   platforms: Uint8Array;
   /** The same terrain with no `faller`: where falling through one leads (ADR 0017). */
   withoutFallers: number[];
+  /** Feet cells (`row × width + col`) with a spring: where a launch starts (revision 1h4b2). */
+  springs: Set<number>;
 }
 
 /**
@@ -103,7 +119,10 @@ export function validatorTerrain(
     solid[at] = SPIKE_GID;
     withoutFallers[at] = SPIKE_GID;
   }
-  return { terrain: solid, platforms, withoutFallers };
+  const springs = new Set(
+    spawns.filter((s) => s.type === "spring").map((s) => s.row * width + s.col),
+  );
+  return { terrain: solid, platforms, withoutFallers, springs };
 }
 
 /** The spike tile, standing in for a `spike-timed` or a `spike-drop` (ADR 0017). */
@@ -135,6 +154,7 @@ export function standingMoves(
   terrain: readonly number[],
   reach = validatorReach(),
   platforms?: Uint8Array,
+  springs?: ReadonlySet<number>,
 ): StandingMoves {
   const gid = (c: number, r: number): number => terrain[r * width + c] ?? 0;
   // Left, right and top of the map are walls; below the map is a fall.
@@ -162,9 +182,15 @@ export function standingMoves(
    * the headroom down to the take-off row in every column, and the landing column down to
    * the landing (ADR 0013). A ceiling between the two rows blocks the jump.
    */
-  const clearJump = (c: number, r: number, target: number, landing: number): boolean => {
+  const clearJump = (
+    c: number,
+    r: number,
+    target: number,
+    landing: number,
+    headroom = reach.headroomRows,
+  ): boolean => {
     const step = target >= c ? 1 : -1;
-    const top = r - reach.headroomRows;
+    const top = r - headroom;
     const arcBottom = r - 1;
     for (let col = c; col !== target + step; col += step) {
       const bottom = col === target ? landing : arcBottom;
@@ -203,6 +229,26 @@ export function standingMoves(
       }
     }
     for (const dir of [-1, 1]) ceilingJumps(c, r, dir, visit);
+    if (springs?.has(key)) springLaunches(c, r, visit);
+  };
+
+  /**
+   * Spring launch (ADR 0013, revision 1h4b2): from the spring's cell to a standing place up
+   * to `spring.rise` rows higher (or any lower), `cols[k]` columns away at most for `k` rows
+   * climbed, with the arc free up to the spring's headroom.
+   */
+  const springLaunches = (c: number, r: number, visit: (c: number, r: number) => void): void => {
+    const spring = reach.spring;
+    if (spring === undefined) return;
+    for (let landing = Math.max(0, r - spring.rise); landing < MAP_HEIGHT; landing += 1) {
+      const most = spring.cols[Math.max(0, r - landing)] ?? 0;
+      for (let dist = 1; dist <= most; dist += 1) {
+        for (const target of [c - dist, c + dist]) {
+          if (target < 0 || target >= width || !standing(target, landing)) continue;
+          if (clearJump(c, r, target, landing, spring.headroomRows)) visit(target, landing);
+        }
+      }
+    }
   };
 
   /** Free rows above the feet row at (c, r), counted up to the most a ceiling jump uses. */
@@ -249,7 +295,7 @@ export function standingMoves(
 export function checkReachable(input: ReachInput, reach = validatorReach()): ReachResult {
   const { width } = input;
   const ground = validatorTerrain(width, input.terrain, input.spawns, input.zone);
-  const moves = standingMoves(width, ground.terrain, reach, ground.platforms);
+  const moves = standingMoves(width, ground.terrain, reach, ground.platforms, ground.springs);
   const startCell = cellOf(input.start);
   const flagCell = cellOf(input.flag);
   const startRow = moves.fall(startCell.col, startCell.row);

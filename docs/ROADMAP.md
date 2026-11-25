@@ -206,7 +206,7 @@ que terminou").
 ### 1h4. Dificuldade e variedade das fases
 A rodada de diagnóstico (2026-11-25) mostrou que o problema era o conteúdo, não só a curva:
 principal sob a rota e túnel quase vazios, rotas sempre iguais, voador vertical que não chega
-ao chão. O item foi dividido em 1h4a a 1h4f. Plano (todos os subitens):
+ao chão. O item foi dividido em 1h4a a 1h4f (mais o 1h4b2, mola como caminho). Plano (todos os subitens):
 `docs/plans/1h4-ajuste-da-curva.md`. A rodada de diagnóstico, feita, está no registro do
 `docs/ROTEIRO-TESTE.md`.
 
@@ -236,6 +236,18 @@ ao chão. O item foi dividido em 1h4a a 1h4f. Plano (todos os subitens):
   (unidade); E2E morre na lava e passa o poço esperando a bola descer; o dono aprovou a
   aparência.
 
+### 1h4b2. Mola como caminho
+- **Escopo:** pedido do dono depois da fase 34 (a mola não tinha utilidade): `springLaunch()`
+  em `physics.ts` medida e os números escritos no ADR 0013; lançamento da mola no grafo do
+  validador; conferência da travessia com mola no teste da biblioteca e do arco da mola no
+  build; os 12 trechos com pilar de mola trocados por travessias (ou outros, até as 25 fases
+  passarem); E2E da travessia.
+- **ADRs:** 0013, 0012.
+- **Depende de:** 1h4b; revisões do 1h4b2 aceitas pelo dono (2026-11-25, aprovado).
+- **Pronto quando:** os casos-limite das revisões 1h4b2 dos ADRs 0012 e 0013 passam; o E2E
+  corre para a mola segurando a direita e pousa no paredão, e sem segurar cai no vão; 25 das 99
+  fases com mola; as 100 fases passam no `levels:check` e a 001 fica igual.
+
 ### 1h4c. Rotas variadas
 - **Escopo:** rota alternativa com saída (`route-exit`, que devolve a zona à principal) ou
   até a bandeira, de 2 a 5 trechos do meio, com posição e comprimento sorteados, pelo menos 2
@@ -250,10 +262,10 @@ ao chão. O item foi dividido em 1h4a a 1h4f. Plano (todos os subitens):
 - **Escopo:** trechos refeitos e novos com as regras do 1h4a a 1h4c: principal sob a faixa e
   túnel com desafio a cada 10 colunas ou menos, dificuldades 1 e 2 para nota 3, sequências de
   plataformas que caem, escadas de blocos com voador vertical sobre os degraus, poços e poças
-  de lava com bola de fogo, `workshop` e `foundry` com 2 tipos, molas em 6 trechos, 3 formas
-  de entrada por tipo de rota; tabela de `levels/README.md`; E2E ajustados.
+  de lava com bola de fogo, `workshop` e `foundry` com 2 tipos, travessias com mola (1h4b2), 3
+  formas de entrada por tipo de rota; tabela de `levels/README.md`; E2E ajustados.
 - **ADRs:** 0012, 0013, 0016, 0017.
-- **Depende de:** 1h4b, 1h4c.
+- **Depende de:** 1h4b, 1h4b2, 1h4c.
 - **Pronto quando:** as conferências da biblioteca e das fases geradas passam; o dono joga as
   fases 2, 50 e 100 e a nota de cada trecho fica a até 0,5 do alvo do plano (fora do alvo
   volta ao conteúdo uma vez).
@@ -454,7 +466,6 @@ sai desta lista, e o descartado também.
 - Esteira (fora de escopo do plano 1h4)
 - Corda ou cipó para subir (fora de escopo do plano 1h4)
 - Duas rotas alternativas na mesma fase (fora de escopo do plano 1h4)
-- Mola como caminho obrigatório, conferida pelo validador (fora de escopo do plano 1h4)
 - Bola de fogo em poça rasa de lava (fora de escopo do plano 1h4b)
 - Lava animada, com ondas e brilho (fora de escopo do plano 1h4b)
 - Lava que sobe ou desce durante a fase (fora de escopo do plano 1h4b)
