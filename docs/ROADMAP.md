@@ -203,21 +203,112 @@ que terminou").
   espinho periódico levantado e não abaixado, e passa sob um espinho do teto depois de ele
   cair; o dono joga uma fase com os quatro elementos até a bandeira.
 
-### 1h4. Ajuste da curva
-- **Escopo:** as rodadas à mão sobre o conteúdo final (rodada de diagnóstico com ficha, e
-  rodada final), números da curva e faixas de recompensa e perigo ajustados (mudança vai
-  para os ADRs 0013, 0014 ou 0016), hashes das fases 1, 10, 50 e 100 fixados em teste.
-- **ADRs:** 0013, 0014, 0016.
+### 1h4. Dificuldade e variedade das fases
+A rodada de diagnóstico (2026-11-25) mostrou que o problema era o conteúdo, não só a curva:
+principal sob a rota e túnel quase vazios, rotas sempre iguais, voador vertical que não chega
+ao chão. O item foi dividido em 1h4a a 1h4f. Plano (todos os subitens):
+`docs/plans/1h4-ajuste-da-curva.md`. A rodada de diagnóstico, feita, está no registro do
+`docs/ROTEIRO-TESTE.md`.
+
+### 1h4a. Regras e correções
+- **Escopo:** curva nova (janela até `tier + 1`, densidade), reta máxima de 10 colunas,
+  molas nas fases geradas, pulo sob teto no validador (medido em `physics.ts` e por E2E),
+  voador vertical ao alcance (e os trechos que ele reprovar corrigidos), espinho no túnel e
+  sob a faixa alta, no máximo 2 tipos de elemento que se mexe por trecho, testes de
+  frequência e de molas sobre as fases geradas; `generatorVersion` 5; tabela de notas-alvo
+  nova no roteiro. Só o conteúdo mínimo para as conferências passarem.
+- **ADRs:** 0013, 0012, 0016, 0017.
 - **Depende de:** 1h3b.
-- **Pronto quando:** fases 1, 10, 50 e 100 jogadas à mão até a bandeira pelo roteiro,
-  pelas duas rotas onde houver; as 100 fases regeneradas passam no `levels:check`.
+- **Pronto quando:** os casos-limite das revisões de 2026-11-25 dos ADRs 0012, 0013, 0016 e
+  0017 passam; E2E passa por cima de um espinho sob teto com folga 2 (ou o plano B do plano
+  1h4 entra) e 4; as 100 fases passam no `levels:check` e a 001 fica igual.
+
+### 1h4b. Lava e bola de fogo
+- **Escopo:** plano curto do subitem (números da bola de fogo, nome do spawn, tile da lava)
+  e revisões dos ADRs; sprites derivados do pack em `assets/own/` por script reproduzível,
+  com `SOURCE.md` e teste de hashes, aparência aprovada pelo dono por captura antes de
+  entrar; lava no terreno (poço e poça; encostar mata), bola de fogo no `domain` em passo
+  fixo; regra da passagem com espera (exceção do arco para a bola de fogo); conversor ASCII,
+  prévia e cena.
+- **ADRs:** 0017, 0012, 0013, 0014, 0015, 0008.
+- **Depende de:** 1h4a; revisões do 1h4b aceitas.
+- **Pronto quando:** casos-limite da bola de fogo e da passagem com espera passam
+  (unidade); E2E morre na lava e passa o poço esperando a bola descer; o dono aprovou a
+  aparência.
+
+### 1h4c. Rotas variadas
+- **Escopo:** rota alternativa com saída (`route-exit`, que devolve a zona à principal) ou
+  até a bandeira, de 2 a 5 trechos do meio, com posição e comprimento sorteados, pelo menos 2
+  trechos do meio antes da entrada e 1 depois da saída; testes 2 e 4 e recompensa e perigo até
+  a saída; `generatorVersion` 6; trechos `route-exit` mínimos para a composição da biblioteca.
+- **ADRs:** 0016, 0012, 0013.
+- **Depende de:** 1h4a; revisão do ADR 0016 do 1h4c aceita.
+- **Pronto quando:** os casos-limite do ADR 0016 revisto passam; as 100 fases passam no
+  `levels:check` e no E2E, e a 001 fica igual.
+
+### 1h4d. Conteúdo
+- **Escopo:** trechos refeitos e novos com as regras do 1h4a a 1h4c: principal sob a faixa e
+  túnel com desafio a cada 10 colunas ou menos, dificuldades 1 e 2 para nota 3, sequências de
+  plataformas que caem, escadas de blocos com voador vertical sobre os degraus, poços e poças
+  de lava com bola de fogo, `workshop` e `foundry` com 2 tipos, molas em 6 trechos, 3 formas
+  de entrada por tipo de rota; tabela de `levels/README.md`; E2E ajustados.
+- **ADRs:** 0012, 0013, 0016, 0017.
+- **Depende de:** 1h4b, 1h4c.
+- **Pronto quando:** as conferências da biblioteca e das fases geradas passam; o dono joga as
+  fases 2, 50 e 100 e a nota de cada trecho fica a até 0,5 do alvo do plano (fora do alvo
+  volta ao conteúdo uma vez).
+
+### 1h4e. Ponto de controle
+- **Escopo:** ponto de controle no meio das fases geradas (morrer depois dele recomeça ali),
+  com plano próprio (tentativa, pontos, relógio, desafio, save, posição no gerador, validador,
+  sprite e aviso acessível).
+- **ADRs:** 0014, 0007, 0013, 0016, 0009.
+- **Depende de:** 1h4d; plano do 1h4e e revisão do ADR 0014 aceitos.
+- **Pronto quando:** definido no plano do 1h4e; no mínimo, o dono morre depois do ponto numa
+  fase de 51 a 100 e recomeça nele.
+
+### 1h4f. Rodada final e hashes
+- **Escopo:** rodada final do dono pela ficha nas fases da tabela de notas-alvo do plano e
+  em 1, 10, 50 e 100 pelas duas rotas, mais uma com lava, uma com escada e uma com mola;
+  registro; hashes das fases 1, 10, 50 e 100 fixados em teste.
+- **ADRs:** 0013, 0016, 0010.
+- **Depende de:** 1h4e.
+- **Pronto quando:** as notas ficam no alvo do plano (ou o dono decide fechar depois de uma
+  volta ao 1h4d); fases 1, 10, 50 e 100 jogadas até a bandeira pelas duas rotas; as 100
+  passam no `levels:check`; hashes fixados.
+
+### 1k-a. Toque mínimo
+- **Escopo:** pedido para a prévia (os testadores jogam no computador e no celular). Botões
+  esquerda, direita, pular e pausa no DOM, com vários toques ao mesmo tempo, em `auto`
+  (`pointer: coarse` ou primeiro toque); aviso "Gire o aparelho" com pausa; ajuste de escala
+  abaixo de 2× conferido em 844×390; tela cheia na pausa e na seleção de fase da prévia; E2E no
+  perfil de celular do Playwright. Sem a configuração que força os botões (é do 1k-b).
+- **ADRs:** 0009, 0010.
+- **Depende de:** 1h4f.
+- **Pronto quando:** num celular real em paisagem, a fase 1 vai até a bandeira só pelo toque;
+  segurar esquerda e tocar em pular valem juntos; girar para retrato pausa; fase 50 com média
+  de 55 fps ou mais nele (pelo `pnpm dev` na rede local).
+
+### 1l-a. Deploy de prévia
+- **Escopo:** a infra completa do 1l (Dockerfile, `Caddyfile` com headers e cache, compose,
+  `jorge.caddy`, workflow de deploy, monitoramento, `docs/OPERACAO.md`, Dependabot das
+  imagens, HSTS só na borda, atalho `jorge-dc`), no domínio final, com o build de prévia:
+  seleção de fase simples (as 100 abertas), aviso "Versão de teste", nada gravado no
+  navegador; `scripts/check-dist.ts` confere que o build final não leva nada disso. Revisões
+  dos ADRs 0011 e 0007 (plano 1h4, decisão 14) no começo.
+- **ADRs:** 0011, 0007, 0009, 0010.
+- **Depende de:** 1k-a; nota de handoff aceita na plataforma; revisões dos ADRs 0011 e 0007
+  aceitas.
+- **Pronto quando:** deploy de um SHA pelo workflow e volta para o anterior pelo
+  `docs/OPERACAO.md`; headers e CSP conferidos no domínio; num notebook e num celular, a
+  seleção de fase abre a fase 50 e ela vai até a bandeira; nada gravado no `localStorage`.
 
 ### 1i. Save, progresso e recordes
 - **Escopo:** `storage` com o formato, schema, migração, mescla e tratamento de save
   ilegível, de versão nova e de armazenamento indisponível; fase liberada e recordes por
   fase (pontos, tempo, inimigos, moedas, `contentHash` da fase, conclusões); apagar progresso; "Novo recorde!" no fim da fase. Só o modo livre; a partida do desafio,
   o top 10 e `storySeen` entram no formato no 1i2 e no 1j2, ainda na versão 1 (nada
-  publicado antes do 1l, ADR 0014).
+  publicado antes do 1l-b: a prévia do 1l-a não grava nada; ADR 0014).
 - **ADRs:** 0004, 0006, 0007.
 - **Depende de:** 1f.
 - **Pronto quando:** os casos-limite do ADR 0007 passam (unidade, com fixture da
@@ -267,30 +358,23 @@ que terminou").
   fecham e ela não volta ao recarregar; abre de novo pelo menu; axe sem violações; lida
   pelo Narrador do começo ao fim.
 
-### 1k. Controles de toque e celular
-- **Escopo:** botões de toque (vários toques ao mesmo tempo), detecção e configuração,
-  aviso de girar o aparelho, tela cheia, ajuste de escala abaixo de 2×; E2E no perfil de
-  dispositivo celular do Playwright; desempenho medido.
-- **ADRs:** 0009, 0010.
-- **Depende de:** 1j2.
-- **Pronto quando:** os casos-limite de controle do ADR 0009 vistos num celular real;
-  fase 50 com média de 55 fps ou mais nele.
+### 1k-b. Toque completo
+- **Escopo:** o que o 1k-a deixou: configuração que força os controles de toque ligados ou
+  desligados (ADR 0007), tela cheia no título, casos-limite de controle do ADR 0009 com os
+  menus completos.
+- **ADRs:** 0009, 0007, 0010.
+- **Depende de:** 1j2, 1k-a.
+- **Pronto quando:** os casos-limite de controle do ADR 0009 vistos num celular real, com os
+  menus; fase 50 com média de 55 fps ou mais nele.
 
-### 1l. Deploy em produção
-- **Escopo:** Dockerfile, `Caddyfile` com headers e cache, compose, `jorge.caddy`, workflow de deploy, monitoramento, nota de handoff para a plataforma
-  (orçamento de memória, nomes, DNS), `docs/OPERACAO.md` (deploy, voltar versão,
-  onde ver logs e alertas, e o registro de que não há backup porque não há dado no
-  servidor, ADR 0011); ecossistemas `docker` e `docker-compose` no
-  `.github/dependabot.yml`, no formato pedido pela plataforma (handoff da plataforma,
-  "Pedido 2026-11-21: Dependabot também para as imagens Docker"), com a imagem do
-  `node` fixada igual em todo lugar; HSTS só no `jorge.caddy`, com o smoke conferindo
-  exatamente um `Strict-Transport-Security` com o valor do ADR 0011; atalho `jorge-dc`
-  (nunca `dc`) no `docs/OPERACAO.md`.
-- **ADRs:** 0011.
-- **Depende de:** 1k, 1h4; nota de handoff aceita na plataforma.
-- **Pronto quando:** deploy de um SHA feito pelo workflow e voltado para o SHA anterior
-  pelo procedimento do `docs/OPERACAO.md`; headers e CSP conferidos no domínio; o
-  critério "MVP entregue quando" cumprido.
+### 1l-b. Deploy da versão final
+- **Escopo:** troca a prévia pela versão final no mesmo domínio e infra do 1l-a: build sem a
+  seleção de fase da prévia nem o aviso, com o save, os modos e os menus; primeira versão
+  publicada do save (fixture da versão 1, ADR 0007); `docs/OPERACAO.md` atualizado.
+- **ADRs:** 0011, 0007, 0010.
+- **Depende de:** 1k-b, 1l-a.
+- **Pronto quando:** deploy de um SHA pelo workflow e volta para o anterior; headers e CSP
+  conferidos no domínio; o critério "MVP entregue quando" cumprido.
 
 ## Fase 2 (proposta): ranking global e save na nuvem
 
@@ -362,6 +446,15 @@ sai desta lista, e o descartado também.
 - Recorde e resumo da fase dizendo por qual rota o jogador foi (fora de escopo do plano 1h2)
 - Plataformas e espinho periódico apresentados no tutorial (fase 1 manual) (fora de escopo do plano 1h3)
 - Inimigo andando sobre plataforma móvel ou que cai (fora de escopo do plano 1h3)
+- Nível de dificuldade escolhido pelo jogador (fácil, normal, difícil) (fora de escopo do plano 1h4)
+- Plataforma que some e volta em ciclo (fora de escopo do plano 1h4)
+- Parede ou teto que esmaga em ciclo (fora de escopo do plano 1h4)
+- Obstáculo que rola na direção do jogador, como pedra ou barril (fora de escopo do plano 1h4)
+- Bloco que quebra ou solta item quando batido por baixo (fora de escopo do plano 1h4)
+- Esteira (fora de escopo do plano 1h4)
+- Corda ou cipó para subir (fora de escopo do plano 1h4)
+- Duas rotas alternativas na mesma fase (fora de escopo do plano 1h4)
+- Mola como caminho obrigatório, conferida pelo validador (fora de escopo do plano 1h4)
 - Ranking global top 100 do desafio no servidor, com pódio dos 3 melhores: exige
   pontuação conferível (nota do ADR 0014), moderação de apelido e LGPD, `connect-src` na
   CSP (ADR 0011) e integração com a plataforma fahledu; detalhe na Fase 2 (fora do MVP)

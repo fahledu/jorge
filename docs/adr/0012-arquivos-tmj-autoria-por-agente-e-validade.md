@@ -12,6 +12,9 @@
   da principal sob a faixa alta nem o buraco sobre o túnel.
 - Revisão: 2026-11-24 (plano 1h3), spawn `spike-drop` (ADR 0017) e as propriedades de
   objeto dos spawns do ADR 0017.
+- Revisão: 2026-11-25 (plano 1h4, item 1h4a), o voador vertical alcança quem anda embaixo
+  dele. Na rodada de diagnóstico, o da fase 100 (coluna 27) nascia na linha 5 e descia só até
+  a 8, com o chão na 13: parado embaixo, nunca pegava.
 
 ## Contexto
 O ADR 0005 define as camadas e as propriedades de trechos e fases manuais, mas supunha
@@ -67,6 +70,12 @@ não muda nenhuma decisão dele.
 - **Spawn de inimigo:** a célula de um `walker`, `spiky`, `flyer` ou `flyer-v` não é
   sólida nem espinho, e a célula abaixo de um `walker` ou `spiky` é sólida (espinho não
   conta). Vale para fases manuais e trechos.
+- **Voador vertical ao alcance** (*revisão 1h4*): seja `g` a primeira linha abaixo do spawn
+  de um `flyer-v`, na coluna dele, com célula sólida que não é espinho. A última célula do
+  trilho (o trilho calculado do terreno, `patrolSpan`) fica na linha `g − 2` ou abaixo dela:
+  a linha da cabeça de quem está em pé ali. Coluna sem `g` (vão até o fundo) → falha. O build
+  confere trechos e fases manuais e falha com o arquivo, o id do spawn e a coluna. O alcance do
+  voador não muda: o trecho põe o spawn mais baixo.
 - **Inimigo fora do arco de salto:** um inimigo sobre o vão transforma o salto obrigatório
   em dano quase certo.
   - **Vão:** sequência de colunas sem célula sólida que não seja espinho (cair nela é
@@ -156,6 +165,10 @@ as expansões da Kenney (ADR 0008) não trazem `.tsx`.
   build falha com arquivo, camada, coluna e linha. `walker` sobre chão → aceito.
 - `spiky` com a célula de baixo vazia, ou `flyer-v` dentro de terreno → build falha;
   `secret` com `minTier: 3` → aceito.
+- `flyer-v` com chão na linha 13 (alcance de 3 células): spawn na linha 5 (trilho até a 8) →
+  build falha; na 7 (até a 10) → falha; na 8 (até a 11) → aceito; na 11 (até a 12, para antes
+  do chão) → aceito. Na zona da faixa alta, com o chão da faixa na linha 6: trilho até a 4 →
+  aceito; até a 3 → falha. Sobre um vão até o fundo → falha.
 - Voador com trilho de 6 tiles passando 2 linhas acima de um vão de 3 → build falha.
 - O mesmo voador 6 linhas acima dos pés das bordas → aceito.
 - Voador sobre um poço de espinhos sem chão → build falha (espinho não é chão).

@@ -134,6 +134,53 @@ sobrar tempo, fase **55** (espinho periódico, e espinho do teto também sob a f
   coluna. Na prévia (`pnpm levels:preview levels/generated/NNN.json`), o periódico aparece
   levantado com um `T` e o do teto virado com um `D` e a coluna da queda tracejada.
 
+## Ajuste da curva (item 1h4)
+
+Duas rodadas pelo `pnpm dev` com `?fase=N`, no notebook com teclado. Plano:
+`docs/plans/1h4-ajuste-da-curva.md`.
+
+- **Diagnóstica** (antes de mexer no código): fases **20, 50, 63 e 100**.
+- **Final** (item 1h4f): as fases da tabela abaixo e **1, 10, 50 e 100** pelas duas rotas,
+  mais uma com lava, uma com escada e uma com mola.
+
+Jogue cada fase até a bandeira, sem forçar morte, como um jogador jogaria. Preencha uma ficha
+por fase e copie o resumo para o registro abaixo.
+
+**Nota de dificuldade:** 1 = muito fácil, passei sem prestar atenção; 2 = fácil, pede um pouco
+de atenção; 3 = na medida, morri algumas vezes; 4 = difícil, várias tentativas; 5 = difícil
+demais, quase desisti.
+
+Alvos revistos depois da rodada diagnóstica (decisão 2 do plano); a fase 1, tutorial, fica
+fora. Vale meio ponto (3,5).
+
+| Fase | 2 | 10 | 20 | 31 | 50 | 63 | 80 | 100 |
+|---|---|---|---|---|---|---|---|---|
+| Nota-alvo | 3 | 3 | 3,5 | 3,5 | 4 | 4 | 4,5 | 4,5 |
+
+A nota vale por trecho da fase (antes da bifurcação, principal depois dela e rota
+alternativa): cada um a até 0,5 do alvo, a alternativa igual ou acima da principal. Nenhum
+trecho abaixo de 3, nenhuma nota 5, e a nota não cai mais de 0,5 de uma fase para a seguinte
+da tabela.
+
+**Ficha (uma por fase):**
+
+```
+Fase:
+Concluiu? (sim/não)        Tentativas:        Tempo da que concluiu:
+Mortes por causa: buraco __  inimigo __  espinho fixo __  espinho que se mexe __  plataforma __
+Nota de dificuldade (1 a 5):
+Rota usada: principal / alta / túnel
+Coração: pegou? (sim/não)  valeu o risco? (sim/não/fácil demais)
+Plataformas e espinhos que se mexem: espalhados ou juntos? em que parte da fase?
+Espinho do teto acertou alguma vez? (sim/não)
+Alguma volta à entrada da rota pareceu longa? (coluna)
+Fps médio em 30 s (só 50 e 100):
+Observações (com a coluna, se der):
+```
+
+O fps aparece no canto da tela no `pnpm dev`. A coluna é a posição em tiles: pela prévia
+`pnpm levels:preview levels/generated/NNN.json`, ou pelo `window.__jorgeTest` no build e2e.
+
 ## Registro
 
 | Data | Item | Aparelho e navegador | Fase | Concluiu? | Fps médio (30 s) | Observações |
@@ -143,3 +190,7 @@ sobrar tempo, fase **55** (espinho periódico, e espinho do teto também sob a f
 | 2026-11-19 | 1e | Notebook, Edge (Chromium), monitor de 120 Hz | 1 (180 tiles) | sim, cerca de 4 vezes | 118 | Pisão e morte testados em todos os inimigos (mortes forçadas de propósito). Tamanho da fase 1 melhor. |
 | 2026-11-20 | 1g | Notebook (navegador não anotado) | 2, 10, 50, 70 e 100 | 2, 10 e 50 sim; 70 não | 117 na fase 100 (119 em 30 s) | Todas as fases com a mesma cara (fundo, terreno, inimigos, espinhos): variedade pedida ao roadmap. Pedido também: limite de vidas com game over e vida extra persistente. |
 | 2026-11-24 | 1h3 | Notebook (navegador não anotado) | 21 | sim | — | A tábua levou e a nuvem tremeu e caiu; nada estranho na carona. Dúvida se os vãos do `crumble` (5 e 6 colunas) dariam para pular sem as plataformas: não dão (o pulo alcança 4,99 tiles). |
+| 2026-11-25 | 1h4 (diagnóstica) | Notebook (navegador não anotado) | 20 | sim, pelas duas rotas | — | Nota 3 (alvo 3), entre 3 e 3,5: rota de baixo 2 (mais fácil que o alvo), rota alta 3. |
+| 2026-11-25 | 1h4 (diagnóstica) | Notebook (navegador não anotado) | 50 | sim, pelas duas rotas | 121 (120,9 em 30 s) | Antes da bifurcação: nota 1. Depois: por baixo (túnel) nota 1, por cima (principal) nota 3 (alvo 3 a 4). Uma primeira passada (nota 0, só andando, sem ver dois caminhos) foi desconsiderada pelo dono; ao voltar para medir o fps, a fase estava diferente (provável fase errada ou cache; nada mudou no código nem nas fases). |
+| 2026-11-25 | 1h4 (diagnóstica) | Notebook (navegador não anotado) | 63 | sim, pelas duas rotas | — | Antes da bifurcação: nota 3. Depois: rota de baixo nota 1, quase nada (um inimigo só e o resto uma reta); rota alta nota 3, quase 4 (alvo 4). |
+| 2026-11-25 | 1h4 (diagnóstica) | Notebook (navegador não anotado) | 100 | sim, pelas duas rotas | 120 (118,6 em 30 s) | Antes da bifurcação: nota 3. Depois: rota de baixo nota 2, rota alta nota 4 (alvo 4 a 5). O que sobe e desce logo no começo (voador vertical da coluna 27) não chega ao chão: parado embaixo, não pega; visto também em outra fase. |

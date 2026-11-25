@@ -7,6 +7,10 @@
   combinações de tags, só o `route-entry` tem passagem para a zona, valores consumidos no
   sorteio, definição de ponto de entrada, testes 2 e 4 sobre posições alcançáveis, contagem
   de recompensa e perigo, casos-limite.
+- Revisão: 2026-11-25 (plano 1h4, item 1h4a, pedido do dono): o túnel aceita espinho, e
+  obstáculo da principal sob a faixa alta pode ficar fora da abertura, os dois pelo pulo sob
+  teto do ADR 0013. Na rodada de diagnóstico a principal sob a faixa e o túnel tiveram nota 1
+  a 2: quase vazios. A rota com saída e a posição variável entram no 1h4c, por outra revisão.
 
 ## Contexto
 Na rodada 1 do 1h, o dono jogou até a fase 31 e achou o seguinte. As rotas altas de cada
@@ -48,7 +52,8 @@ Este ADR substitui a seção "Caminhos alternativos" do ADR 0013 (revisão de 20
     - Pés na linha 5 deixam acima da alternativa as 5 linhas de folga do pulo (ADR 0013).
     - Chão na linha 6 fica fora da cabeça de quem anda por baixo. Pular, não: sob o chão
       da alternativa a principal não tem a folga do pulo, então obstáculo da principal fica
-      onde a faixa alta tem abertura (o validador confere pelo teste 1).
+      onde a faixa alta tem abertura (o validador confere pelo teste 1). *Revisão 1h4:* ou
+      sob a faixa, se o pulo sob teto (ADR 0013, folga de 4 linhas) passar por cima dele.
   - `tunnel`: chão da principal na linha 9 (pés na 8), que é o teto do túnel; túnel livre
     nas linhas 10 a 12; piso do túnel na linha 13 (pés na 12).
     - Com o chão da principal na linha 12, o túnel não cabe nas 15 linhas. Por isso a
@@ -109,8 +114,11 @@ Este ADR substitui a seção "Caminhos alternativos" do ADR 0013 (revisão de 20
 - **Túnel:**
   - Entra-se caindo por um buraco da principal sobre o túnel. Os demais buracos perto dele
     vão até o fundo (morte).
-  - No túnel, o validador só anda, porque a folga do pulo não cabe. Por isso o túnel não
-    tem vão nem espinho.
+  - No túnel a folga do pulo comum não cabe. Por isso o túnel não tem vão. *Revisão 1h4
+    (pedido do dono):* espinho pode, de qualquer tipo (fixo, `spike-timed`, `spike-drop`,
+    ADR 0017), na zona do túnel e na principal sobre ele, desde que o validador passe: o
+    `spike-drop` no teto do túnel, andando por baixo; o espinho no piso, pelo pulo sob teto
+    (ADR 0013, folga de 2 linhas). Plataforma continua fora do túnel.
   - Inimigos no túnel: só andador e voador (o espinhoso seria dano certo).
   - A zona do túnel vai até a linha 14 em toda coluna dele (o build confere).
 - **Recompensa e perigo variáveis:**
@@ -149,8 +157,12 @@ Este ADR substitui a seção "Caminhos alternativos" do ADR 0013 (revisão de 20
 - Alternativa que só toca a principal na coluna da bandeira → aceita.
 - Pés na linha 8 ao lado de um buraco da principal sobre o túnel → sair da borda leva aos
   pés na linha 12, dentro da zona.
-- Túnel com um tile de espinho, um vão ou um `spiky` → o teste da biblioteca falha com o
-  arquivo.
+- Túnel com um vão ou um `spiky` → o teste da biblioteca falha com o arquivo (*revisão
+  1h4*). Túnel com 1 tile de espinho no piso, com chão dos dois lados → aceito se o pulo sob
+  teto passar; com 2 espinhos seguidos no piso → o validador falha. `spike-drop` no teto do
+  túnel (linha 10), com as linhas 11 e 12 livres e o piso na 13 → aceito.
+- Espinho na principal sob a faixa alta, longe de abertura, com chão dos dois lados → aceito
+  se o pulo sob teto com folga 4 passar; 2 seguidos → teste 1 falha.
 - Fase com 3 moedas na zona, 5 fora e a gema fora → não paga mais; gema na zona → paga mais.
 - 40 fases em que a zona paga mais → passa; 39 ou 70 → falha. 25 com menos perigo → passa;
   24 → falha.

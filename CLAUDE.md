@@ -103,7 +103,7 @@ pnpm audit --prod --audit-level high         # auditoria de dependências
 2. Cada agente altera só a sua área; `.claude/` só com o usuário; segredo real só em `.env.local`, que agente só toca com a sua confirmação; chave privada e `.ssh` ninguém lê; push, ssh, disparo de workflow e publicação pedem confirmação; contornar hook por shell é proibido. (ADR 0002)
 3. Versões fixadas e conferidas; versão nova só depois de 7 dias publicada; script de instalação só de pacote aprovado. (ADR 0003)
 4. Um pacote, `src/{domain,game,ui,storage}`; `domain` puro (sem Phaser, DOM, `Math.random` nem `Date.now`); `game` e `ui` falam por eventos; constantes de física no `domain`. (ADR 0004)
-5. Fases geradas no build a partir de trechos do Tiled com semente fixa, versionadas no git; curva por grupos de 10; validador de alcance faz o build falhar; rotas alternativas contínuas até a bandeira; cada fase tem `contentHash`; um tema a cada 10 fases (10 temas, só terreno, decoração e fundo
+5. Fases geradas no build a partir de trechos do Tiled com semente fixa, versionadas no git; curva por grupos de 10, com janela até um tier acima; no máximo 10 colunas seguidas sem desafio; validador de alcance faz o build falhar; rotas alternativas contínuas até a bandeira; cada fase tem `contentHash`; um tema a cada 10 fases (10 temas, só terreno, decoração e fundo
    mudam). (ADR 0013, ADR 0015, ADR 0016)
 6. 3 corações; modo livre com tentativas ilimitadas, pontos só com a fase concluída e total = soma do melhor de cada fase; modo desafio com partida desde a fase 1, vidas, vida extra que não volta e game over. (ADR 0014)
 7. Um save por navegador, sem dado pessoal (exceto o apelido do top 10, só local); recordes pessoais; schema versionado com migração; mescla entre abas; save corrompido preservado. (ADR 0007)
@@ -111,7 +111,7 @@ pnpm audit --prod --audit-level high         # auditoria de dependências
 9. Menus em HTML sobre o canvas, WCAG 2.2 AA; resolução 480×270 em escala inteira; teclado e toque com os mesmos comandos; opção de reduzir efeitos; pt-BR. (ADR 0009)
 10. `domain` com cobertura ≥ 95%; `levels:check` no CI; E2E com axe e sem violação de CSP. (ADR 0010)
 11. Caddy estático na VM da plataforma fahledu, sem cookie nem rastreio, CSP estrita, deploy manual por SHA. (ADR 0011)
-12. Trechos e fases manuais escritos por agente no subconjunto do Tiled conferido pelo build; nenhum inimigo no arco de um salto obrigatório. (ADR 0012)
+12. Trechos e fases manuais escritos por agente no subconjunto do Tiled conferido pelo build; nenhum inimigo no arco de um salto obrigatório; o trilho do voador vertical chega à altura da cabeça de quem anda embaixo. (ADR 0012)
 13. Plataforma móvel, plataforma que cai, espinho periódico e espinho que cai do teto no `domain`, em passo fixo e sem Arcade; no validador o espinho é sempre fixo. (ADR 0017)
 
 Antes de mexer numa área, leia o ADR dela.

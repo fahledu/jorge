@@ -25,6 +25,17 @@
     gerador ativa `1 + floor((tier − 1) / 3)` deles (1 nos tiers 1 a 3, 4 no 10), longe do
     início. Novo passo na ordem do sorteio.
   Janela, pesos e ausência de alívio não mudam. Muda a saída: `generatorVersion` vai a 3.
+- Revisão: 2026-11-25 (plano 1h4, item 1h4a, depois da rodada de diagnóstico do dono: a
+  principal sob a rota e o túnel ficaram com nota 1 a 2, quase vazios, e 2, 10 e 31 fáceis
+  demais):
+  - janela: era `[max(1, tier − 2), tier]`, passa a ir até `min(10, tier + 1)`, com peso 1
+    para `tier + 1`;
+  - densidade: era `0,5 + 0,4 × (n − 1) / 99`, passa a `0,8 + 0,2 × (n − 1) / 99` (o fps da
+    fase 100 foi medido: 120);
+  - novo: reta máxima de 10 colunas sem desafio por trecho;
+  - novo: molas nas fases geradas (pilar e frequência);
+  - novo: pulo sob teto no validador.
+  Muda a saída: `generatorVersion` vai a 5 (o 1h2 já subiu para 4).
 
 ## Contexto
 O ADR 0005 decidiu gerar as 100 fases no build a partir de trechos do Tiled, com semente
@@ -84,17 +95,33 @@ editado: este ADR o substitui por inteiro. O que não está marcado como novo re
   sorteio de trecho consome um valor, mesmo com um candidato só. Os candidatos ficam em
   ordem de nome do arquivo.
 - **Curva:** `tier(n) = ceil(n / 10)` (1 a 10).
-  - Trechos do meio com `difficulty` em `[max(1, tier − 2), tier]`. *Novo:* peso 3 para
-    `difficulty = tier`, 2 para `tier − 1`, 1 para `tier − 2`; sorteio pela soma
-    acumulada dos pesos dos candidatos.
+  - Trechos do meio com `difficulty` em `[max(1, tier − 2), min(10, tier + 1)]`
+    (*revisão 1h4*). Peso 3 para `difficulty = tier`, 2 para `tier − 1`, 1 para `tier − 2` e
+    1 para `tier + 1`; sorteio pela soma acumulada dos pesos dos candidatos. Espiar um tier
+    acima traz cada elemento um bloco antes, sem mudar as dificuldades mínimas (ADR 0017).
   - Número de trechos do meio: `8 + floor((n − 1) / 12)` (8 nas fases 2 a 12, 16 na fase
     100), mais o de início e o de chegada. Com a largura média dos trechos (cerca de 25
     tiles na dificuldade 1 e 42 na 8 a 10) e a corrida de cerca de 6 tiles/s
     (`physics.ts`), a fase 10 tem cerca de 230 tiles (perto de 40 s só correndo) e a 100
     cerca de 700. O `targetTimeSeconds` segue a largura (ADR 0014), sem mudança.
-  - Densidade de inimigos: `0,5 + 0,4 × (n − 1) / 99`.
+  - Densidade de inimigos: `0,8 + 0,2 × (n − 1) / 99` (*revisão 1h4*; 0,80 na fase 2, 0,90
+    na 50, 1,0 na 100).
   - Trecho do meio de dificuldade 1 ou 2: pelo menos 2 spawns de andador e um obstáculo
     que pede pulo (vão ou espinho) na rota; conferido pelo teste da biblioteca.
+  - **Reta máxima** (*revisão 1h4*): em todo trecho do meio, de rota e de chegada, nenhuma
+    sequência de mais de 10 colunas seguidas sem desafio, contada separadamente na principal
+    (fora da zona) e na zona da rota (ADR 0016). Coluna com desafio: vão, espinho (fixo ou
+    que se mexe, ADR 0017), plataforma (`mover` ou `faller`), degrau de 2 linhas ou mais (para
+    cima ou para baixo, entre a coluna e a seguinte), ou célula do trilho de um inimigo do
+    trecho (conta mesmo que a densidade o desligue: a conta é do trecho, determinística).
+    O trecho de início fica isento. Por quê 10: cerca de 1,6 s correndo (`physics.ts`).
+    Conferido pelo teste da biblioteca, com o arquivo, a rota e a primeira coluna da reta.
+  - **Molas** (*revisão 1h4*): mola num trecho do meio sem rota, ao pé de um pilar ligado ao
+    chão (sem bloco suspenso), com moedas em cima, fora das colunas de borda. O topo do pilar
+    fica de `floor(jumpReach().heightTiles) + 1` (5) a `floor(springRise().heightTiles) − 1`
+    linhas acima do chão da mola: o pulo não alcança, a mola alcança com folga. Pelo menos 25
+    das 99 fases geradas têm uma mola ativa (conferido sobre as fases geradas). A mola nunca é
+    caminho: o validador a ignora (abaixo).
   - Andador liberado desde o tier 1, voador desde o 3 (espinhoso e voador vertical:
     ADR 0014).
   - *Muda o 0005:* dentro do bloco a dificuldade sobe pela densidade (contínua) e pelo
@@ -148,7 +175,16 @@ editado: este ADR o substitui por inteiro. O que não está marcado como novo re
     até a primeira posição em pé; espinho no caminho ou fim do mapa → nada;
   - pular para `(c', r')` em pé com `|c' − c| ≤ vão + 1` e `r − r' ≤ subida` (descer,
     qualquer valor), se estão livres as células das colunas de `c` a `c'`, das linhas
-    `r − folga` até `r − 1`, e as da coluna `c'` da linha `r − folga` até `r'`.
+    `r − folga` até `r − 1`, e as da coluna `c'` da linha `r − folga` até `r'`;
+  - *revisão 1h4:* **pulo sob teto**, onde o pulo comum não cabe: para `(c', r)` na mesma
+    linha, se para uma folga `f` de 2 a 4 linhas estão livres as linhas `r − f` até `r − 1`
+    de todas as colunas de `c` a `c'`, a linha `r − f − 1` de alguma delas é sólida, e entre
+    `c` e `c'` a linha `r` tem no máximo 1 tile de espinho, com chão em pé (sem espinho) na
+    coluna logo antes e logo depois dele. `|c' − c|` vai até `alcanceSobTeto(f)`:
+    `floor` do vão medido por uma função de `physics.ts` que simula o pulo com teto a `f`
+    linhas acima dos pés (como `jumpReach`), menos 1, como os outros limites. Se a medida não
+    passar de 1 tile de espinho com chão dos dois lados, a folga `f` não ganha o movimento
+    (no túnel, `f` = 2, entra o plano B do plano 1h4, por revisão do ADR 0017).
 - Início: da célula do `start`, cai reto até a primeira posição em pé. Bandeira alcançada:
   posição em pé na coluna do `flag`, na linha dele ou uma acima.
 - Inimigos ignorados (podem ser pisados ou evitados); molas ignoradas (a bandeira tem de
@@ -166,7 +202,9 @@ rota): ADR 0016. A tag `alt` (rota alta dentro de um trecho) não existe mais: t
 - Trocar um tile (ou um spawn) de um trecho → só mudam as fases cujo `chunks` o contém.
 - Fase 1 → tutorial manual; fase 10 → tier 1, 8 trechos do meio; fase 12 → 8; fase 13
   → 9; fase 11 → tier 2; fase 100 → tier 10, 16 trechos do meio, densidade 0,9.
-- Fase 10 com 16 andadores elegíveis (densidade 0,536…) → 9 ativos.
+- Tier 1 → janela {1, 2}, pesos 3 e 1; tier 9 → {7, 8, 9, 10}, pesos 1, 2, 3, 1; tier 10 →
+  {8, 9, 10}, pesos 1, 2, 3.
+- Fase 10 com 16 andadores elegíveis (densidade 0,818…) → 13 ativos.
 - Vão de 4 tiles entre dois chãos na mesma altura → rejeita; vão de 3 → aceita.
 - Degrau de 3 para cima → aceita; de 4 → rejeita. Degrau de 3 com vão de 3 → aceita.
 - Chão na linha 12 (pés na 11), vão de 3 com teto sólido na linha 6 → rejeita; teto na
@@ -182,7 +220,16 @@ rota): ADR 0016. A tag `alt` (rota alta dentro de um trecho) não existe mais: t
 - `exitRow` 12 seguido de `entryRow` 9 → recusado; `entryRow` 10 ou 14 → aceito.
 - Trecho com as tags `start` e `finish` → build falha. Biblioteca sem trecho `finish` →
   build falha na fase 2.
-- Fase 2 com 5 andadores elegíveis (densidade 0,504…) → 3 ativos; fase 100 com 10 → 9.
+- Fase 2 com 5 andadores elegíveis (densidade 0,802…) → 4 ativos; fase 100 com 10 (1,0) → 10.
+- Reta de 10 colunas sem desafio na principal → aceita; de 11 → o teste da biblioteca falha
+  com o arquivo e a coluna; de 11 na zona do túnel → falha; trecho de início com 15 → aceita.
+  Degrau de 1 linha não interrompe a reta; de 2 interrompe.
+- Pilar de mola com topo 4 linhas acima do chão da mola → reprova (o pulo alcança 4,48);
+  5 e 6 → aceita; 7 → reprova. Mola em trecho de rota → reprova. 24 fases com mola → falha;
+  25 → passa.
+- Pulo sob teto, pés na linha 12 e teto sólido na 9 (`f` = 2), 1 espinho com chão dos dois
+  lados → aceita se `alcanceSobTeto(2)` ≥ 2; 2 espinhos seguidos → rejeita; espinho na linha
+  11 → rejeita (a cabeça passa por ele). Mesmo caso sob a faixa alta (`f` = 4) → aceita.
 - Trecho do meio de dificuldade 1 com 1 andador, ou sem vão nem espinho → o teste da
   biblioteca falha com o arquivo.
 - Fase 10 (tier 1, 8 trechos do meio) → 1 coração ativo, entre os trechos 3 a 8; fase 31

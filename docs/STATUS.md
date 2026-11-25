@@ -4,9 +4,11 @@ Ponto de retomada: onde o projeto está, o que vem a seguir e o que está em abe
 Atualize ao fim de cada item do roadmap (`docs/ROADMAP.md`) ou quando uma questão for
 resolvida. Questão resolvida sai daqui e vai para um ADR ou plano. O histórico está no git.
 
-- **Última atualização:** 2026-11-24
+- **Última atualização:** 2026-11-25
 - **Fase:** Fase 1 (MVP).
-- **Próximo passo:** item **1h4** (ajuste da curva): `/feature 1h4`.
+- **Próximo passo:** item **1h4a** (regras e correções), pelo plano aprovado
+  `docs/plans/1h4-ajuste-da-curva.md` (revisões do 1h4a já nos ADRs 0012, 0013, 0016 e 0017).
+  Depois 1h4b–f, 1k-a e o deploy de prévia 1l-a.
 
 ## Feito
 
@@ -205,11 +207,8 @@ resolvida. Questão resolvida sai daqui e vai para um ADR ou plano. O histórico
   bandeira, pisar no espinhoso e no voador vertical, fps da fase 100) não feita:
   conferido só por captura de tela e E2E.
 - O efeito de derrota com reduzir efeitos não tem E2E (só unidade e roteiro).
-- Para o 1h4: o dono achou as fases 2, 10 e 31 fáceis demais mesmo com a densidade nova
-  (mais obstáculos e inimigos); a mola só existe na fase 1; conferir se o coração em lugar
-  difícil ficou bom; fps da fase 100 com 670 tiles e 39 inimigos não medido à mão. Na fase
-  63 as plataformas e os espinhos novos vêm um logo depois do outro: o dono pediu que, nas
-  outras fases, eles fiquem mais espalhados e apareçam mais vezes ao longo da fase.
+- Testadores da prévia (1l-a): se forem as mesmas 5 pessoas do teste da hipótese, elas
+  deixam de "não conhecer o jogo" no teste final; o dono ainda não sabe.
 
 - Confirmar: sem analytics nem rastreio de qualquer tipo (suposição do ADR 0007); a
   hipótese do MVP é medida por teste com 5 pessoas (`docs/ROADMAP.md`).

@@ -6,6 +6,9 @@
   leitura dos testes 4 e 5 com o `faller`, arco, contagem de perigo, ponta do aviso que não
   fere, casos-limite; e, pedido durante o plano, o espinho que cai do teto (`spike-drop`).
   Implementação dividida: plataformas no 1h3, espinhos no 1h3b.
+- Revisão: 2026-11-25 (plano 1h4, item 1h4a): frequência pela fase e no máximo 2 tipos por
+  trecho (pedido do dono na fase 63: os quatro vinham juntos, num trecho só, e nenhuma fase de
+  11 a 20 tinha plataforma); espinhos no túnel (pedido do dono, com o ADR 0016).
 
 ## Contexto
 O dono pediu uma plataforma móvel, em que o vão só se atravessa com ela perto, e uma
@@ -90,8 +93,20 @@ que dependa do Arcade (ADR 0014, "pontuação conferível"), e o validador conse
   cada um como um tile de espinho; plataformas não contam.
 - **Onde aparecem** (*revisão 1h3*, conferido pelo teste da biblioteca): `mover` desde a
   dificuldade 2, `faller` desde a 3, `spike-timed` desde a 4, `spike-drop` desde a 5;
-  nenhum no túnel (ADR 0016); na rota alta, só em trechos `route`. Fase manual sem eles no
-  MVP.
+  na rota alta, só em trechos `route`. Fase manual sem eles no MVP. *Revisão 1h4:* era
+  "nenhum no túnel"; agora `spike-timed` e `spike-drop` podem ficar na zona do túnel e na
+  principal sobre ele, se o validador passar (ADR 0016, "Túnel"); `mover` e `faller`
+  continuam fora do túnel.
+- **Tipos por trecho** (*revisão 1h4*, conferido pelo teste da biblioteca): no máximo 2 dos
+  quatro tipos (`mover`, `faller`, `spike-timed`, `spike-drop`) por trecho, sem distância
+  mínima entre eles (obstáculos combinados são desejados; o espalhamento vem da frequência).
+- **Frequência** (*revisão 1h4*, conferida sobre as fases geradas, como as faixas do ADR
+  0016, com o número achado na mensagem de erro):
+  - fases 11 a 20: pelo menos 5 com `mover` ativo;
+  - fases 21 a 30: pelo menos 7 com algum dos quatro;
+  - fases 31 a 100: pelo menos 63 das 70 com elementos em 2 trechos ou mais, sendo pelo menos
+    um na segunda metade dos trechos do meio.
+  90% e não 100% porque a frequência sai do sorteio dos trechos, não de uma regra do gerador.
 - **Sprites:**
   - O mesmo sprite em todos os temas, porque têm papel no jogo (ADR 0015).
   - Vêm da `tilemap_packed.png` já copiada, sem arquivo novo (ADR 0008).
@@ -203,6 +218,15 @@ Espinhos (1h3b):
 - Passagem com `spike-drop` no teto, andando por baixo → aceita; pulo que precisa atravessar
   a célula dele → rejeita. Sobre a borda de pouso de um vão → aceito no arco.
 - `spike-timed` ou `spike-drop` na zona → conta 1 espinho dentro.
+
+Onde e quantas vezes (1h4):
+- Trecho com `mover` e `spike-timed` → aceito; com `mover`, `faller` e `spike-timed` → o
+  teste da biblioteca falha com o arquivo.
+- `spike-timed` na zona do túnel → aceito (se o validador passar); `mover` ou `faller` na
+  zona do túnel → falha.
+- 4 fases de 11 a 20 com `mover` → falha; 5 → passa. 6 de 21 a 30 → falha; 7 → passa. 62 de
+  70 em 31–100 → falha; 63 → passa. Fase com elementos em 2 trechos, os dois na primeira
+  metade → não conta.
 
 ## Descartado
 - **Espinho periódico como passagem no validador** (esperar que abaixe): exigiria tempo no
