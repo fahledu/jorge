@@ -321,30 +321,6 @@
           "id": 22,
           "name": "",
           "point": true,
-          "properties": [
-            {
-              "name": "length",
-              "type": "int",
-              "value": 2
-            },
-            {
-              "name": "travel",
-              "type": "int",
-              "value": 2
-            }
-          ],
-          "rotation": 0,
-          "type": "mover",
-          "visible": true,
-          "width": 0,
-          "x": 1611,
-          "y": 117
-        },
-        {
-          "height": 0,
-          "id": 23,
-          "name": "",
-          "point": true,
           "rotation": 0,
           "type": "coin",
           "visible": true,
@@ -354,7 +330,7 @@
         },
         {
           "height": 0,
-          "id": 24,
+          "id": 23,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -366,7 +342,7 @@
         },
         {
           "height": 0,
-          "id": 25,
+          "id": 24,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -378,7 +354,7 @@
         },
         {
           "height": 0,
-          "id": 26,
+          "id": 25,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -390,7 +366,7 @@
         },
         {
           "height": 0,
-          "id": 27,
+          "id": 26,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -402,7 +378,7 @@
         },
         {
           "height": 0,
-          "id": 28,
+          "id": 27,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -414,7 +390,7 @@
         },
         {
           "height": 0,
-          "id": 29,
+          "id": 28,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -426,7 +402,7 @@
         },
         {
           "height": 0,
-          "id": 30,
+          "id": 29,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -438,7 +414,7 @@
         },
         {
           "height": 0,
-          "id": 31,
+          "id": 30,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -450,7 +426,7 @@
         },
         {
           "height": 0,
-          "id": 32,
+          "id": 31,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -462,7 +438,7 @@
         },
         {
           "height": 0,
-          "id": 33,
+          "id": 32,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -474,7 +450,7 @@
         },
         {
           "height": 0,
-          "id": 34,
+          "id": 33,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -486,31 +462,7 @@
         },
         {
           "height": 0,
-          "id": 35,
-          "name": "",
-          "point": true,
-          "properties": [
-            {
-              "name": "length",
-              "type": "int",
-              "value": 2
-            },
-            {
-              "name": "travel",
-              "type": "int",
-              "value": 2
-            }
-          ],
-          "rotation": 0,
-          "type": "mover",
-          "visible": true,
-          "width": 0,
-          "x": 2259,
-          "y": 117
-        },
-        {
-          "height": 0,
-          "id": 36,
+          "id": 34,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -522,7 +474,7 @@
         },
         {
           "height": 0,
-          "id": 37,
+          "id": 35,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -534,7 +486,7 @@
         },
         {
           "height": 0,
-          "id": 38,
+          "id": 36,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -546,7 +498,7 @@
         },
         {
           "height": 0,
-          "id": 39,
+          "id": 37,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -558,7 +510,7 @@
         },
         {
           "height": 0,
-          "id": 40,
+          "id": 38,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -570,7 +522,7 @@
         },
         {
           "height": 0,
-          "id": 41,
+          "id": 39,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -582,7 +534,7 @@
         },
         {
           "height": 0,
-          "id": 42,
+          "id": 40,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -594,7 +546,7 @@
         },
         {
           "height": 0,
-          "id": 43,
+          "id": 41,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -606,7 +558,7 @@
         },
         {
           "height": 0,
-          "id": 44,
+          "id": 42,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -618,31 +570,7 @@
         },
         {
           "height": 0,
-          "id": 45,
-          "name": "",
-          "point": true,
-          "properties": [
-            {
-              "name": "length",
-              "type": "int",
-              "value": 2
-            },
-            {
-              "name": "travel",
-              "type": "int",
-              "value": 2
-            }
-          ],
-          "rotation": 0,
-          "type": "mover",
-          "visible": true,
-          "width": 0,
-          "x": 2853,
-          "y": 117
-        },
-        {
-          "height": 0,
-          "id": 46,
+          "id": 43,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -654,7 +582,7 @@
         },
         {
           "height": 0,
-          "id": 47,
+          "id": 44,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -666,7 +594,7 @@
         },
         {
           "height": 0,
-          "id": 48,
+          "id": 45,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -678,7 +606,7 @@
         },
         {
           "height": 0,
-          "id": 49,
+          "id": 46,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -690,7 +618,7 @@
         },
         {
           "height": 0,
-          "id": 50,
+          "id": 47,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -702,7 +630,7 @@
         },
         {
           "height": 0,
-          "id": 51,
+          "id": 48,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -714,7 +642,7 @@
         },
         {
           "height": 0,
-          "id": 52,
+          "id": 49,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -726,7 +654,7 @@
         },
         {
           "height": 0,
-          "id": 53,
+          "id": 50,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -738,7 +666,7 @@
         },
         {
           "height": 0,
-          "id": 54,
+          "id": 51,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -750,7 +678,7 @@
         },
         {
           "height": 0,
-          "id": 55,
+          "id": 52,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -762,7 +690,7 @@
         },
         {
           "height": 0,
-          "id": 56,
+          "id": 53,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -774,31 +702,7 @@
         },
         {
           "height": 0,
-          "id": 57,
-          "name": "",
-          "point": true,
-          "properties": [
-            {
-              "name": "length",
-              "type": "int",
-              "value": 2
-            },
-            {
-              "name": "travel",
-              "type": "int",
-              "value": 2
-            }
-          ],
-          "rotation": 0,
-          "type": "mover",
-          "visible": true,
-          "width": 0,
-          "x": 3447,
-          "y": 117
-        },
-        {
-          "height": 0,
-          "id": 58,
+          "id": 54,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -810,7 +714,7 @@
         },
         {
           "height": 0,
-          "id": 59,
+          "id": 55,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -822,7 +726,7 @@
         },
         {
           "height": 0,
-          "id": 60,
+          "id": 56,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -834,7 +738,7 @@
         },
         {
           "height": 0,
-          "id": 61,
+          "id": 57,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -846,7 +750,7 @@
         },
         {
           "height": 0,
-          "id": 62,
+          "id": 58,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -858,7 +762,7 @@
         },
         {
           "height": 0,
-          "id": 63,
+          "id": 59,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -870,7 +774,7 @@
         },
         {
           "height": 0,
-          "id": 64,
+          "id": 60,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -882,7 +786,7 @@
         },
         {
           "height": 0,
-          "id": 65,
+          "id": 61,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -894,7 +798,7 @@
         },
         {
           "height": 0,
-          "id": 66,
+          "id": 62,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -906,7 +810,7 @@
         },
         {
           "height": 0,
-          "id": 67,
+          "id": 63,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -918,7 +822,7 @@
         },
         {
           "height": 0,
-          "id": 68,
+          "id": 64,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -930,7 +834,7 @@
         },
         {
           "height": 0,
-          "id": 69,
+          "id": 65,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -942,7 +846,7 @@
         },
         {
           "height": 0,
-          "id": 70,
+          "id": 66,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -954,31 +858,7 @@
         },
         {
           "height": 0,
-          "id": 71,
-          "name": "",
-          "point": true,
-          "properties": [
-            {
-              "name": "length",
-              "type": "int",
-              "value": 2
-            },
-            {
-              "name": "travel",
-              "type": "int",
-              "value": 2
-            }
-          ],
-          "rotation": 0,
-          "type": "mover",
-          "visible": true,
-          "width": 0,
-          "x": 4077,
-          "y": 117
-        },
-        {
-          "height": 0,
-          "id": 72,
+          "id": 67,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -990,7 +870,7 @@
         },
         {
           "height": 0,
-          "id": 73,
+          "id": 68,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -1002,7 +882,7 @@
         },
         {
           "height": 0,
-          "id": 74,
+          "id": 69,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -1014,7 +894,7 @@
         },
         {
           "height": 0,
-          "id": 75,
+          "id": 70,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -1026,7 +906,7 @@
         },
         {
           "height": 0,
-          "id": 76,
+          "id": 71,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -1038,7 +918,7 @@
         },
         {
           "height": 0,
-          "id": 77,
+          "id": 72,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -1050,7 +930,7 @@
         },
         {
           "height": 0,
-          "id": 78,
+          "id": 73,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -1062,7 +942,7 @@
         },
         {
           "height": 0,
-          "id": 79,
+          "id": 74,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -1074,7 +954,7 @@
         },
         {
           "height": 0,
-          "id": 80,
+          "id": 75,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -1086,31 +966,7 @@
         },
         {
           "height": 0,
-          "id": 81,
-          "name": "",
-          "point": true,
-          "properties": [
-            {
-              "name": "length",
-              "type": "int",
-              "value": 2
-            },
-            {
-              "name": "travel",
-              "type": "int",
-              "value": 2
-            }
-          ],
-          "rotation": 0,
-          "type": "mover",
-          "visible": true,
-          "width": 0,
-          "x": 4707,
-          "y": 117
-        },
-        {
-          "height": 0,
-          "id": 82,
+          "id": 76,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -1122,7 +978,7 @@
         },
         {
           "height": 0,
-          "id": 83,
+          "id": 77,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -1134,7 +990,7 @@
         },
         {
           "height": 0,
-          "id": 84,
+          "id": 78,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -1146,7 +1002,7 @@
         },
         {
           "height": 0,
-          "id": 85,
+          "id": 79,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -1158,7 +1014,7 @@
         },
         {
           "height": 0,
-          "id": 86,
+          "id": 80,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -1170,7 +1026,7 @@
         },
         {
           "height": 0,
-          "id": 87,
+          "id": 81,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -1182,7 +1038,7 @@
         },
         {
           "height": 0,
-          "id": 88,
+          "id": 82,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -1194,7 +1050,7 @@
         },
         {
           "height": 0,
-          "id": 89,
+          "id": 83,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -1206,7 +1062,7 @@
         },
         {
           "height": 0,
-          "id": 90,
+          "id": 84,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -1218,31 +1074,7 @@
         },
         {
           "height": 0,
-          "id": 91,
-          "name": "",
-          "point": true,
-          "properties": [
-            {
-              "name": "length",
-              "type": "int",
-              "value": 2
-            },
-            {
-              "name": "travel",
-              "type": "int",
-              "value": 2
-            }
-          ],
-          "rotation": 0,
-          "type": "mover",
-          "visible": true,
-          "width": 0,
-          "x": 5301,
-          "y": 117
-        },
-        {
-          "height": 0,
-          "id": 92,
+          "id": 85,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -1254,7 +1086,7 @@
         },
         {
           "height": 0,
-          "id": 93,
+          "id": 86,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -1266,7 +1098,7 @@
         },
         {
           "height": 0,
-          "id": 94,
+          "id": 87,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -1278,7 +1110,7 @@
         },
         {
           "height": 0,
-          "id": 95,
+          "id": 88,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -1290,7 +1122,7 @@
         },
         {
           "height": 0,
-          "id": 96,
+          "id": 89,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -1302,7 +1134,7 @@
         },
         {
           "height": 0,
-          "id": 97,
+          "id": 90,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -1314,7 +1146,7 @@
         },
         {
           "height": 0,
-          "id": 98,
+          "id": 91,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -1326,7 +1158,7 @@
         },
         {
           "height": 0,
-          "id": 99,
+          "id": 92,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -1338,7 +1170,7 @@
         },
         {
           "height": 0,
-          "id": 100,
+          "id": 93,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -1350,7 +1182,7 @@
         },
         {
           "height": 0,
-          "id": 101,
+          "id": 94,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -1362,7 +1194,7 @@
         },
         {
           "height": 0,
-          "id": 102,
+          "id": 95,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -1374,7 +1206,7 @@
         },
         {
           "height": 0,
-          "id": 103,
+          "id": 96,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -1386,7 +1218,7 @@
         },
         {
           "height": 0,
-          "id": 104,
+          "id": 97,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -1398,7 +1230,7 @@
         },
         {
           "height": 0,
-          "id": 105,
+          "id": 98,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -1410,7 +1242,7 @@
         },
         {
           "height": 0,
-          "id": 106,
+          "id": 99,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -1434,7 +1266,7 @@
       "objects": [
         {
           "height": 90,
-          "id": 107,
+          "id": 100,
           "name": "",
           "rotation": 0,
           "type": "route",
@@ -1445,7 +1277,7 @@
         },
         {
           "height": 90,
-          "id": 108,
+          "id": 101,
           "name": "",
           "rotation": 0,
           "type": "route",
@@ -1456,7 +1288,7 @@
         },
         {
           "height": 90,
-          "id": 109,
+          "id": 102,
           "name": "",
           "rotation": 0,
           "type": "route",
@@ -1467,7 +1299,7 @@
         },
         {
           "height": 90,
-          "id": 110,
+          "id": 103,
           "name": "",
           "rotation": 0,
           "type": "route",
@@ -1478,7 +1310,7 @@
         },
         {
           "height": 90,
-          "id": 111,
+          "id": 104,
           "name": "",
           "rotation": 0,
           "type": "route",
@@ -1489,7 +1321,7 @@
         },
         {
           "height": 90,
-          "id": 112,
+          "id": 105,
           "name": "",
           "rotation": 0,
           "type": "route",
@@ -1500,7 +1332,7 @@
         },
         {
           "height": 90,
-          "id": 113,
+          "id": 106,
           "name": "",
           "rotation": 0,
           "type": "route",
@@ -1511,7 +1343,7 @@
         },
         {
           "height": 90,
-          "id": 114,
+          "id": 107,
           "name": "",
           "rotation": 0,
           "type": "route",
@@ -1522,7 +1354,7 @@
         },
         {
           "height": 90,
-          "id": 115,
+          "id": 108,
           "name": "",
           "rotation": 0,
           "type": "route",
@@ -1540,7 +1372,7 @@
     }
   ],
   "nextlayerid": 5,
-  "nextobjectid": 116,
+  "nextobjectid": 109,
   "orientation": "orthogonal",
   "properties": [
     {
@@ -1551,7 +1383,7 @@
     {
       "name": "contentHash",
       "type": "string",
-      "value": "716fb5489b0ef3a3"
+      "value": "9cfadaa24909febf"
     },
     {
       "name": "generatorVersion",

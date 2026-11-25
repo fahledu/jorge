@@ -11,7 +11,13 @@ import { generateLevel } from "../src/domain/generator.ts";
 import { jumpReach } from "../src/domain/physics.ts";
 import { checkReachable, validatorReach } from "../src/domain/reach.ts";
 import { entryPointsOf, zoneMask } from "../src/domain/routes.ts";
-import { parseTmj, type RouteKind, type Spawn, type TmjMap } from "../src/domain/tmj.ts";
+import {
+  parseTmj,
+  platformCells,
+  type RouteKind,
+  type Spawn,
+  type TmjMap,
+} from "../src/domain/tmj.ts";
 import { parseTsx } from "../src/domain/tsx.ts";
 import { longestStraights, MAX_STRAIGHT } from "./straights.ts";
 
@@ -403,6 +409,41 @@ describe("chunk library", () => {
       expect(chunkOf(map).difficulty, `${name}: lava`).toBeGreaterThanOrEqual(3);
     }
     expect(chunks.some(({ map }) => map.terrain.includes(LAVA_GID))).toBe(true);
+  });
+
+  it("puts every platform over a gap of 6 columns or more, wider than any jump (ADR 0017)", () => {
+    // The real jump lands across 5 columns at most (4,99 tiles and the width of the body): a
+    // gap of 6 needs the platform. The gap is either the empty run on the track's row between
+    // solid cells, or the run of columns with nothing to stand on (empty or spikes) under it.
+    const MIN_GAP = 6;
+    for (const { name, map } of chunks) {
+      const at = (c: number, r: number) => map.terrain[r * map.width + c] ?? 0;
+      for (const s of map.spawns) {
+        const cells = platformCells(s);
+        if (cells === null) continue;
+        const run = (inGap: (c: number) => boolean): number | null => {
+          let a = cells.first;
+          while (a - 1 >= 0 && inGap(a - 1)) a -= 1;
+          let b = cells.last;
+          while (b + 1 < map.width && inGap(b + 1)) b += 1;
+          return a > 0 && b < map.width - 1 ? b - a + 1 : null;
+        };
+        const onRow = run((c) => !isSolid(at(c, cells.row)));
+        // Nothing to stand on: the first thing under the track is a spike, or nothing at all.
+        const deadly = (c: number) => {
+          for (let r = cells.row + 1; r < 15; r += 1) {
+            if (at(c, r) === 0) continue;
+            return !isSolid(at(c, r));
+          }
+          return true;
+        };
+        const below = run(deadly);
+        const widest = Math.max(onRow ?? 0, below ?? 0);
+        expect(widest, `${name}: ${s.type} ${s.id} over a gap of ${widest}`).toBeGreaterThanOrEqual(
+          MIN_GAP,
+        );
+      }
+    }
   });
 
   it("has at most 2 of the 5 types of ADR 0017 in a chunk (revisions 1h4 and 1h4b)", () => {

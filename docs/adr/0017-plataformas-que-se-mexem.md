@@ -16,6 +16,9 @@
 - Revisão: 2026-11-25 (plano `docs/plans/1h4b-lava-e-bola-de-fogo.md`, aprovado pelo dono):
   lava (caixa de morte), bola de fogo (`fireball`), passagem com espera estendida ao poço de
   lava com bola, cinco tipos no limite por trecho.
+- Revisão: 2026-11-25 (item 1h4b2, pedido do dono depois de jogar a fase 10: o `mover` numa
+  abertura de 4 colunas da faixa alta não era necessário, o pulo passava): toda plataforma
+  fica sobre um vão de pelo menos 6 colunas ("Vão sob a plataforma").
 
 ## Contexto
 O dono pediu uma plataforma móvel, em que o vão só se atravessa com ela perto, e uma
@@ -119,6 +122,19 @@ que dependa do Arcade (ADR 0014, "pontuação conferível"), e o validador conse
   - fases 31 a 100: pelo menos 63 das 70 com elementos em 2 trechos ou mais, sendo pelo menos
     um na segunda metade dos trechos do meio.
   90% e não 100% porque a frequência sai do sorteio dos trechos, não de uma regra do gerador.
+- **Vão sob a plataforma** (*revisão 1h4b2*, conferido pelo teste da biblioteca,
+  `scripts/library.test.ts`): todo `mover` e todo `faller` fica sobre um vão de **pelo menos
+  6 colunas**. O vão é o maior de dois:
+  - (a) a corrida de células não sólidas na linha do trilho que contém o trilho, com célula
+    sólida nas duas pontas dentro do trecho;
+  - (b) a corrida de colunas sem onde ficar em pé embaixo do trilho (a primeira célula não
+    vazia abaixo do trilho é espinho, ou não há nenhuma), também limitada dos dois lados
+    dentro do trecho.
+
+  Por que 6: o pulo real vai 4,99 tiles e o corpo (14 px) pode sair da borda e pousar com só
+  um pedaço sobre o chão, então 5 colunas ainda se pulam no limite (no 1h3 o dono já tinha
+  visto que 5 e 6 não se pulam sem a plataforma no `crumble`). Plataforma solta no ar sobre
+  chão que se alcança pulando não é aceita: a plataforma tem de ser a travessia, não enfeite.
 - **Sprites:**
   - O mesmo sprite em todos os temas, porque têm papel no jogo (ADR 0015).
   - Vêm da `tilemap_packed.png` já copiada, sem arquivo novo (ADR 0008).
@@ -369,6 +385,12 @@ Passagem com espera (1h4, plano B):
   70 em 31–100 → falha; 63 → passa. Fase com elementos em 2 trechos, os dois na primeira
   metade → não conta.
 
+Vão sob a plataforma (1h4b2):
+- `mover` num vão de 6 com chão nas duas pontas → aceito; num vão de 5 → o teste da
+  biblioteca falha.
+- `faller` (nuvem) sobre um campo de 11 espinhos → aceito.
+- Plataforma sobre chão firme (alcançável pulando) → falha.
+
 Lava e bola de fogo (1h4b):
 - `fireball` `phase` 0: passos 0 e 167 escondida, 0 px, não fere; 168 subindo, 7 px, fere;
   185 com 95 px; 203 com 126; 204 descendo com 126; 239 com 7; 240 = passo 0. `phase` 1 no
@@ -387,6 +409,9 @@ Lava e bola de fogo (1h4b):
   modelo, e uma fase poderia depender de uma janela curta. *Revisão 1h4:* continua
   descartado sem as três condições da passagem com espera; com elas (só no piso do túnel), a
   janela é longa por regra e o modelo continua sem tempo.
+- **Plataforma num vão de 4 ou 5 colunas** (*revisão 1h4b2*): o pulo passa sem ela, então
+  não é necessária; também a plataforma solta no ar sobre chão (as três dos `tunnel-2a/2b/2c`
+  saíram).
 - **Plataforma com corpo do Arcade:** seria regra de jogo fora do `domain` (ADR 0014).
 - **Validador com tempo** (simular a plataforma passo a passo): é caro; o modelo de
   posições do trilho basta.
