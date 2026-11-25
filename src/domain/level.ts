@@ -18,7 +18,7 @@ import type { TilesetInfo } from "./tsx.ts";
 
 export { LEVEL_COUNT, tierOf };
 /** Goes up with every change of the generator that changes its output (ADR 0013). */
-export const GENERATOR_VERSION = 4;
+export const GENERATOR_VERSION = 5;
 
 /** Tiles per second the target time assumes (ADR 0006). */
 const TILES_PER_SECOND = 4;

@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { enemiesInArcs } from "../src/domain/arc.ts";
+import { flyersOutOfReach } from "../src/domain/enemies.ts";
 import { generateLevel, type LibraryChunk } from "../src/domain/generator.ts";
 import {
   buildGeneratedLevel,
@@ -13,6 +14,7 @@ import {
   LEVEL_COUNT,
   tierOf,
 } from "../src/domain/level.ts";
+import { waitingPassageErrors } from "../src/domain/passage.ts";
 import { checkReachable } from "../src/domain/reach.ts";
 import { checkRouteChunk, checkRoutes, zoneMask } from "../src/domain/routes.ts";
 import { applyTheme, THEMES, type Theme, themeOf } from "../src/domain/theme.ts";
@@ -103,6 +105,17 @@ function readExpansions(root: string, outDir: string): Map<Theme, ExpansionInput
 const arcMessage = (where: string, found: { id: number; col: number }, chunk = ""): string =>
   `${where}: spawn ${found.id} has its trail over the arc of a gap (column ${found.col}${chunk === "" ? "" : `, ${chunk}`}); move the enemy (ADR 0012)`;
 
+const flyerMessage = (
+  where: string,
+  found: { id: number; col: number; lastRow: number; groundRow: number | null },
+): string =>
+  found.groundRow === null
+    ? `${where}: "flyer-v" spawn ${found.id} has no ground below (column ${found.col}); move it over ground (ADR 0012)`
+    : `${where}: "flyer-v" spawn ${found.id} comes down to row ${found.lastRow}, above row ${found.groundRow - 2} where whoever walks below has the head (column ${found.col}); put the spawn lower (ADR 0012)`;
+
+const passageMessage = (where: string, found: { id: number; col: number }): string =>
+  `${where}: "spike-timed" spawn ${found.id} on the floor of the tunnel needs 2 free standing columns each side, with no other spike (column ${found.col}); ADR 0017, waiting passage`;
+
 /** Plans every level in memory; stops at the first error (ADR 0012). */
 export function planLevels(root: string): LevelPlan {
   const outDir = path.join(root, GENERATED_DIR);
@@ -168,11 +181,15 @@ export function planLevels(root: string): LevelPlan {
 
   // Every chunk, even the ones of a high minTier (a chunk cannot depend on the tier to be
   // fair): ADR 0012. With a zone, once per route.
-  const libraryErrors = library.flatMap(({ name, map }) =>
-    enemiesInArcs({ ...map, zone: zoneMask(map.width, map.routes) }).map((f) =>
+  const libraryErrors = library.flatMap(({ name, map }) => [
+    ...enemiesInArcs({ ...map, zone: zoneMask(map.width, map.routes) }).map((f) =>
       arcMessage(`${CHUNKS_DIR}/${name}.tmj`, f),
     ),
-  );
+    ...flyersOutOfReach(map).map((f) => flyerMessage(`${CHUNKS_DIR}/${name}.tmj`, f)),
+    ...waitingPassageErrors({ ...map, zone: zoneMask(map.width, map.routes) }).map((f) =>
+      passageMessage(`${CHUNKS_DIR}/${name}.tmj`, f),
+    ),
+  ]);
   if (libraryErrors.length > 0) return fail(...libraryErrors);
   const widths = new Map(library.map((c) => [c.name, c.map.width]));
   /** The chunk of a generated level that holds a column. */
@@ -204,6 +221,8 @@ export function planLevels(root: string): LevelPlan {
         label = manualLabel;
         const found = enemiesInArcs(map);
         if (found.length > 0) return fail(...found.map((f) => arcMessage(manualLabel, f)));
+        const high = flyersOutOfReach(map);
+        if (high.length > 0) return fail(...high.map((f) => flyerMessage(manualLabel, f)));
         built = buildManualLevel({
           levelNumber: n,
           source: `manual/${levelFile(n).replace(".json", ".tmj")}`,
@@ -272,6 +291,7 @@ export function planLevels(root: string): LevelPlan {
       start,
       flag,
       spawns: map.spawns,
+      zone: zoneMask(map.width, map.routes),
     });
     if (!reach.ok) {
       return fail(`${label}: the flag is not reachable; farthest column ${reach.farthestCol}`);

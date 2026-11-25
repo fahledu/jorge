@@ -126,6 +126,11 @@ espinho; início e chegada não têm (o build confere, ADR 0013, "Corações"). 
 | `crown` | 10 | 12 → 12 | sim | andador, espinhoso, voador |
 | `abyss` | 10 | 12 → 12 | não | espinhoso, voador vertical |
 
+Molas (1h4a, ADR 0013): `bluff`, `canopy`, `brink`, `sawtooth`, `drop`, `gantry`, `ridge`, `mesa`,
+`pylons`, `stilts`, `kiln` e `crown` têm uma mola ao pé de um pilar de 5 linhas com moedas em
+cima, entre dois degraus de 3: pelos degraus se chega ao topo pulando; a mola é atalho. `pits` e
+`gaps` ganharam uma plataforma móvel sobre um vão de 4, e `high-2` numa abertura da faixa.
+
 Trechos com plataformas (1h3, ADR 0017):
 
 | Trecho | Dif. | Plataformas | G | Inimigos |
@@ -143,10 +148,10 @@ Trechos com espinhos que se mexem (1h3b, ADR 0017):
 |---|---|---|---|---|
 | `pulse` | 4 | dois periódicos no chão e dois no degrau de cima, fora de fase | sim | andador, voador vertical |
 | `drip` | 5 | um no teto de uma passagem baixa, com moedas embaixo | não | andador, voador, espinhoso |
-| `workshop` | 6 | os quatro: móvel sobre um vão de 6, dois periódicos, uma que cai, um no teto | sim | andador |
+| `workshop` | 6 | móvel sobre um vão de 6, dois espinhos fixos, uma que cai (1h4a: no máximo 2 tipos) | sim | andador |
 | `piston` | 7 | três grupos de periódicos (2, 3 e 3 seguidos), entre vãos | sim | andador, voador, voador vertical |
 | `stalactite` | 8 | duas passagens, com um e dois no teto | sim | andador, voador, espinhoso |
-| `foundry` | 9 | os quatro: móvel sobre um vão de 6, um no teto, uma que cai, três periódicos | sim | andador, espinhoso, voador, voador vertical |
+| `foundry` | 9 | móvel sobre um vão de 6, uma que cai, três espinhos fixos (1h4a: no máximo 2 tipos) | sim | andador, espinhoso, voador, voador vertical |
 | `forge` | 10 | periódicos dos dois lados de um espinho fixo, mais dois depois de um vão | sim | andador, voador |
 | `grotto` | 10 | passagem com três no teto, depois um espinho fixo | sim | andador, voador, voador vertical, espinhoso |
 
@@ -166,7 +171,7 @@ faixa alta na linha 6; `tunnel` com a rota de cima na linha 9 e o piso do túnel
 | `high-drip`, `high-pulse` | 6, 10 | 12 → 12 | dois espinhos no teto da principal, presos sob a faixa; ou dois pares de periódicos na faixa (1h3b) |
 | `finish-high` | chegada | 12 → 12 | a faixa acaba antes da bandeira; quem está nela cai na coluna da bandeira |
 | `tunnel-entry-2`, `-5`, `-8` | 2, 5, 8 | 12 → 9 | degrau, um buraco que mata e, depois da placa de seta, o buraco do túnel |
-| `tunnel-2a`, `-2b`, `-2c`, `tunnel-3` a `tunnel-10` | 2 a 10 | 9 → 9 | em cima, espinhos, blocos e inimigos; no túnel, só andar |
+| `tunnel-2a`, `-2b`, `-2c`, `tunnel-3` a `tunnel-10` | 2 a 10 | 9 → 9 | em cima, espinhos, blocos e inimigos (2a a 2c: móvel sobre os espinhos); no túnel, um andador e, da dificuldade 4 em diante, um espinho periódico no piso (passagem com espera, ADR 0017) |
 | `finish-tunnel` | chegada | 9 → 10 | bandeira no piso do túnel; quem vem por cima cai nela e volta por um degrau à direita |
 
 Os trechos de rota foram desenhados por um script fora do repositório e gravados pelo

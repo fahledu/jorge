@@ -165,11 +165,18 @@
           "id": 9,
           "name": "",
           "point": true,
+          "properties": [
+            {
+              "name": "phase",
+              "type": "int",
+              "value": 0
+            }
+          ],
           "rotation": 0,
-          "type": "walker",
+          "type": "spike-timed",
           "visible": true,
           "width": 0,
-          "x": 333,
+          "x": 279,
           "y": 225
         },
         {
@@ -178,10 +185,10 @@
           "name": "",
           "point": true,
           "rotation": 0,
-          "type": "coin",
+          "type": "walker",
           "visible": true,
           "width": 0,
-          "x": 351,
+          "x": 333,
           "y": 225
         },
         {
@@ -193,12 +200,24 @@
           "type": "coin",
           "visible": true,
           "width": 0,
-          "x": 405,
+          "x": 351,
           "y": 225
         },
         {
           "height": 0,
           "id": 12,
+          "name": "",
+          "point": true,
+          "rotation": 0,
+          "type": "coin",
+          "visible": true,
+          "width": 0,
+          "x": 405,
+          "y": 225
+        },
+        {
+          "height": 0,
+          "id": 13,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -222,7 +241,7 @@
       "objects": [
         {
           "height": 90,
-          "id": 13,
+          "id": 14,
           "name": "",
           "rotation": 0,
           "type": "route",
@@ -240,7 +259,7 @@
     }
   ],
   "nextlayerid": 5,
-  "nextobjectid": 14,
+  "nextobjectid": 15,
   "orientation": "orthogonal",
   "properties": [
     {

@@ -4,14 +4,15 @@ import { expect, type Page, test } from "@playwright/test";
 import { watchProblems } from "./problems.ts";
 
 // Alternative routes (ADR 0016, plan 1h2): falling into the tunnel and walking in it, and
-// walking the main route under the high band. The levels are read from the versioned files,
+// walking the main route under the high band; with plan 1h4, jumping a spike under the band
+// (ADR 0013, jump under a ceiling) and waiting for a spike-timed in the tunnel (ADR 0017). The levels are read from the versioned files,
 // so the test does not fix level numbers or columns.
 interface LevelFile {
   width: number;
   layers: {
     name: string;
     data?: number[];
-    objects?: { x: number; width: number; type: string }[];
+    objects?: { id: number; x: number; y: number; width: number; type: string }[];
   }[];
   properties: { name: string; value: unknown }[];
 }
@@ -116,4 +117,94 @@ test("walks the main route under the high band without stopping", async ({ page 
   await expect.poll(async () => (await feet(page)).col).toBeGreaterThanOrEqual(first + 5);
   await page.keyboard.up("ArrowRight");
   expect((await feet(page)).row).toBe(11);
+});
+
+/** Fixed spike tile of the base palette, the same in every theme. */
+const SPIKE_GID = 69;
+
+test("jumps one spike under the high band, with 4 free rows over the feet", async ({ page }) => {
+  // A spike on the feet row (11) of the main route, the band (row 6) over 3 columns each side,
+  // rows 7 to 10 free, floor each side and nothing else on row 11.
+  let found: { n: number; col: number } | null = null;
+  for (let n = 2; n <= 100 && found === null; n += 1) {
+    const level = read(n);
+    const terrain = terrainOf(level);
+    const at = (c: number, r: number): number => terrain[r * level.width + c] ?? 0;
+    for (let c = 4; c < level.width - 4 && found === null; c += 1) {
+      if (at(c, 11) !== SPIKE_GID) continue;
+      const near = [-3, -2, -1, 0, 1, 2, 3].map((d) => c + d);
+      const fits =
+        near.every((x) => at(x, 6) !== 0 && [7, 8, 9, 10].every((r) => at(x, r) === 0)) &&
+        near.every(
+          (x) => x === c || (at(x, 11) === 0 && at(x, 12) !== 0 && at(x, 12) !== SPIKE_GID),
+        );
+      if (fits) found = { n, col: c };
+    }
+  }
+  if (found === null) throw new Error("no spike under the high band");
+  const { n, col } = found;
+  await page.evaluate((levelNumber) => window.__jorgeTest?.openLevel(levelNumber), n);
+  await page.evaluate(() => window.__jorgeTest?.freezeEnemies(true));
+  await page.evaluate((c) => window.__jorgeTest?.placePlayer(c, 11), col - 2);
+  await expect
+    .poll(async () => (await page.evaluate(() => window.__jorgeTest?.player()))?.onGround)
+    .toBe(true);
+  await page.keyboard.down("ArrowRight");
+  await page.keyboard.down("Space");
+  await expect.poll(async () => (await feet(page)).col).toBeGreaterThanOrEqual(col + 2);
+  await page.keyboard.up("Space");
+  await page.keyboard.up("ArrowRight");
+  await expect
+    .poll(async () => (await page.evaluate(() => window.__jorgeTest?.player()))?.onGround)
+    .toBe(true);
+  expect(await page.evaluate(() => window.__jorgeTest?.state().hearts), `level ${n}`).toBe(3);
+  expect((await feet(page)).row).toBe(11);
+});
+
+test("waits for a spike-timed on the tunnel floor to go down and walks past it", async ({
+  page,
+}) => {
+  // A spike-timed on the floor of a tunnel (row 12, ceiling on 9) with floor each side.
+  let found: { n: number; id: number; col: number } | null = null;
+  for (let n = 2; n <= 100 && found === null; n += 1) {
+    const level = read(n);
+    const terrain = terrainOf(level);
+    const at = (c: number, r: number): number => terrain[r * level.width + c] ?? 0;
+    for (const o of level.layers.find((l) => l.name === "spawns")?.objects ?? []) {
+      const c = Math.floor(o.x / TILE);
+      if (o.type !== "spike-timed" || Math.floor(o.y / TILE) !== 12) continue;
+      if (at(c, 9) !== 0 && at(c, 13) !== 0) {
+        found = { n, id: o.id, col: c };
+        break;
+      }
+    }
+  }
+  if (found === null) throw new Error("no spike-timed in a tunnel");
+  const { n, id, col } = found;
+  await page.evaluate((levelNumber) => window.__jorgeTest?.openLevel(levelNumber), n);
+  await page.evaluate(() => window.__jorgeTest?.freezeEnemies(true));
+  await page.evaluate((c) => window.__jorgeTest?.placePlayer(c, 12), col - 2);
+  // Wait in the page for the step it goes down, as a player waiting beside it would.
+  await page.evaluate(
+    (spikeId) =>
+      new Promise<void>((resolve) => {
+        let wasDown = true;
+        const check = (): void => {
+          const timed = window.__jorgeTest?.moving()?.timedSpikes.find((t) => t.id === spikeId);
+          const down = timed?.state === "lowered";
+          if (down && !wasDown) resolve();
+          else {
+            wasDown = down;
+            requestAnimationFrame(check);
+          }
+        };
+        check();
+      }),
+    id,
+  );
+  await page.keyboard.down("ArrowRight");
+  await expect.poll(async () => (await feet(page)).col).toBeGreaterThanOrEqual(col + 2);
+  await page.keyboard.up("ArrowRight");
+  expect(await page.evaluate(() => window.__jorgeTest?.state().hearts), `level ${n}`).toBe(3);
+  expect((await feet(page)).row).toBe(12);
 });

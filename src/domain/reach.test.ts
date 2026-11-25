@@ -59,11 +59,40 @@ const ground = (pattern: string): string[] => [pattern, pattern, pattern];
 
 describe("validatorReach", () => {
   it("keeps one below the real jump: rise 3, gap 3, headroom 5", () => {
-    expect(validatorReach()).toEqual({ rise: 3, gap: 3, headroomRows: 5 });
+    expect(validatorReach()).toMatchObject({ rise: 3, gap: 3, headroomRows: 5 });
+  });
+
+  it("under a ceiling allows 1, 1 and 2 columns with 2, 3 and 4 free rows (ADR 0013)", () => {
+    const { underCeiling } = validatorReach();
+    expect([2, 3, 4].map((f) => underCeiling?.[f])).toEqual([1, 1, 2]);
   });
 });
 
 describe("checkReachable", () => {
+  // Jump under a ceiling (ADR 0013, revision 1h4): a solid row above `f` free rows.
+  const underCeiling = (f: number, feet: string): string[] => [
+    "#".repeat(feet.length),
+    ...Array<string>(f).fill(".".repeat(feet.length)),
+    feet,
+    ...ground("#".repeat(feet.length)),
+  ];
+
+  it("jumps one spike under a ceiling with 4 free rows, not with 2 or 3", () => {
+    expect(draw(underCeiling(4, ".S..^..F."))).toEqual({ ok: true });
+    expect(draw(underCeiling(3, ".S..^..F."))).toMatchObject({ ok: false });
+    expect(draw(underCeiling(2, ".S..^..F."))).toMatchObject({ ok: false });
+  });
+
+  it("rejects two spikes in a row under a ceiling", () => {
+    expect(draw(underCeiling(4, ".S..^^..F."))).toMatchObject({ ok: false });
+  });
+
+  it("rejects a spike hanging in the row above the feet under a ceiling", () => {
+    const lines = underCeiling(4, ".S.....F.");
+    lines[4] = "....^....";
+    expect(draw(lines)).toMatchObject({ ok: false });
+  });
+
   it("accepts a gap of 3 and rejects a gap of 4", () => {
     expect(draw([".S........F.", ...ground("#####...####")])).toEqual({ ok: true });
     expect(draw([".S.........F.", ...ground("#####....####")])).toEqual({

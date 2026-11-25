@@ -97,6 +97,14 @@ perguntas (abaixo). As revisões do 1h4a foram escritas nos ADRs 0012, 0013, 001
    alcance medido por `physics.ts` com teto e por E2E, e o limite abaixo da medida, como os
    demais. O plano B da versão aprovada (esperar o `spike-timed` do piso do túnel) continua de
    reserva, agora como caso da regra da passagem com espera (decisão 9).
+   **Medido no 1h4a (2026-11-25):** `ceilingJumpGap` dá 2,24 tiles com folga 2, 2,95 com 3 e
+   3,87 com 4; alcance do validador 1, 1 e 2. A folga 4 (sob a faixa alta) ganha o pulo sob
+   teto; a 2 (túnel) não, e o espinho fixo no piso do túnel fica reprovado. **O plano B
+   entrou** (opção C do dono): `spike-timed` no piso do túnel desde a dificuldade 4 pela
+   passagem com espera, já no 1h4a (janela de 72 passos do abaixado ≥ 3 × 20 da travessia de
+   2 tiles; 2 colunas de chão de espera de cada lado; um por passagem), e andador no túnel
+   como desafio em qualquer dificuldade. Escrito nos ADRs 0017 ("Passagem com espera"), 0013
+   e 0016; a bola de fogo (1h4b) reaproveita a regra por outra revisão do 0017.
 
 7. **Elementos que se mexem pela fase** (revisão do ADR 0017). *Suposição:* fica a
    frequência da versão aprovada (5 fases de 11–20 com `mover`, 7 de 21–30 com algum, 63 de 70
@@ -393,7 +401,8 @@ Números de `physics.ts` seguem a lógica do validador (ADR 0013: limite abaixo 
 - **Bola de fogo** (1h4b): entidade em `moving.ts`, passo fixo, sem Arcade; ciclo
   (escondida, subindo, descendo) com `phase`; fere como espinho, não é pisável, não é
   derrotada, não dá pontos; desde a dificuldade 5 (proposta). Números no plano do 1h4b.
-- **Passagem com espera** (1h4b, decisão 9): as três condições, conferidas no build sobre as
+- **Passagem com espera** (*aplicada no 1h4a só para o `spike-timed` do piso do túnel*,
+  decisão 6; a extensão à bola de fogo fica no 1h4b, decisão 9): as três condições, conferidas no build sobre as
   constantes e a posição; um teste das constantes falha se alguém mudar ciclo ou corrida sem
   rever a regra. Sai do "Descartado" a parte que a contradiz (fica descartado o elemento
   periódico sem as três condições).
@@ -454,7 +463,8 @@ um aviso acessível ao ativar: no plano do 1h4e, com o `docs/DESIGN.md`.
   vertical (casos do ADR 0012 acima); 3 tipos de elemento por trecho → falha; pilar da mola;
   espinho no túnel aceito; contagens por dificuldade com os trechos novos.
 - `physics.test.ts` e teste do validador: pulo sob teto com folga 2 e 4; E2E que passa por
-  cima de um espinho no piso do túnel e de um sob a faixa alta.
+  cima de um espinho sob a faixa alta e que passa o `spike-timed` do piso do túnel esperando
+  (decisão 6, plano B); testes da passagem com espera do túnel (casos do ADR 0017).
 - 1h4b: unidade do ciclo da bola de fogo (passos de cada estado, `phase`), passagem com
   espera (janela 3× aceita, abaixo falha; sem chão de espera → falha; 2 elementos no mesmo
   arco → falha), morte na lava (unidade e E2E), teste dos hashes de `assets/own/`.

@@ -133,12 +133,24 @@
           "type": "walker",
           "visible": true,
           "width": 0,
-          "x": 243,
+          "x": 99,
           "y": 207
         },
         {
           "height": 0,
           "id": 7,
+          "name": "",
+          "point": true,
+          "rotation": 0,
+          "type": "walker",
+          "visible": true,
+          "width": 0,
+          "x": 243,
+          "y": 207
+        },
+        {
+          "height": 0,
+          "id": 8,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -162,7 +174,7 @@
       "objects": [
         {
           "height": 126,
-          "id": 8,
+          "id": 9,
           "name": "",
           "rotation": 0,
           "type": "route",
@@ -180,7 +192,7 @@
     }
   ],
   "nextlayerid": 5,
-  "nextobjectid": 9,
+  "nextobjectid": 10,
   "orientation": "orthogonal",
   "properties": [
     {

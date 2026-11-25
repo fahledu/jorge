@@ -46,9 +46,9 @@ export function checkRouteChunk(map: TmjMap): RouteChunkError[] {
   if (kind === null || map.chunk === null) return [];
   const { width, chunk } = map;
   // The validator's terrain: a platform at an edge column breaks the profile (ADR 0017).
-  const ground = validatorTerrain(width, map.terrain, map.spawns);
-  const { terrain } = ground;
   const zone = zoneMask(width, map.routes);
+  const ground = validatorTerrain(width, map.terrain, map.spawns, zone);
+  const { terrain } = ground;
   const errors: RouteChunkError[] = [];
   const at = (col: number, row: number): number => row * width + col;
 
@@ -164,7 +164,7 @@ export function entryPointsOf(
   flagCol = -1,
   spawns: readonly Spawn[] = [],
 ): EntryPoint[] {
-  const ground = validatorTerrain(width, rawTerrain, spawns);
+  const ground = validatorTerrain(width, rawTerrain, spawns, zone);
   const moves = standingMoves(width, ground.terrain, validatorReach(), ground.platforms);
   const cols: number[] = [];
   for (let key = 0; key < width * MAP_HEIGHT; key += 1) {
@@ -182,7 +182,7 @@ export function entryPointsOf(
 /** The five tests of ADR 0016 in order; the first one that fails, at its leftmost column. */
 export function checkRoutes(input: RoutesInput, reach = validatorReach()): RoutesResult {
   const { width, zone } = input;
-  const ground = validatorTerrain(width, input.terrain, input.spawns);
+  const ground = validatorTerrain(width, input.terrain, input.spawns, zone);
   const moves = standingMoves(width, ground.terrain, reach, ground.platforms);
   const startCell = cellOf(input.start);
   const flagCell = cellOf(input.flag);

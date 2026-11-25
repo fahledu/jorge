@@ -52,6 +52,11 @@ export interface JumpOptions {
   holdSteps?: number;
   /** Filled with the feet position after every step (x right, y down from the ground), px. */
   trace?: { x: number; y: number }[];
+  /**
+   * Highest the feet may go above the ground, px: a ceiling there stops the rise as the
+   * engine does (vertical speed to 0, no bounce). No ceiling if omitted.
+   */
+  ceilingPx?: number;
 }
 
 export interface JumpResult {
@@ -88,6 +93,10 @@ export function simulateJump(options: JumpOptions): JumpResult {
     vy += GRAVITY * dt;
     y += vy * dt;
     x += vx * dt;
+    if (options.ceilingPx !== undefined && -y > options.ceilingPx) {
+      y = -options.ceilingPx;
+      vy = 0;
+    }
     maxRise = Math.max(maxRise, -y);
     options.trace?.push({ x, y });
     if (y >= 0 && vy > 0) break;
@@ -114,6 +123,16 @@ export interface JumpReach {
 export function jumpReach(): JumpReach {
   const jump = simulateJump({ run: true });
   return { heightTiles: jump.maxRisePx / TILE_SIZE, gapTiles: jump.airDistancePx / TILE_SIZE };
+}
+
+/**
+ * Held, running jump under a ceiling with `clearanceRows` free rows above the feet row
+ * (ADR 0013, pulo sob teto): the head stops `(clearanceRows + 1)` tiles above the ground.
+ * Air distance in tiles, the basis of the validator's limit under that ceiling.
+ */
+export function ceilingJumpGap(clearanceRows: number): number {
+  const ceilingPx = (clearanceRows + 1) * TILE_SIZE - PLAYER_BODY.height;
+  return simulateJump({ run: true, ceilingPx }).airDistancePx / TILE_SIZE;
 }
 
 /**

@@ -136,6 +136,35 @@ export function patrolSpan(
   return { first, last };
 }
 
+/**
+ * Vertical flyers that never come down to whoever walks below them (ADR 0012, revision 1h4):
+ * with `g` the first solid, non-spike row below the spawn in its column, the last cell of the
+ * trail must be on row `g − 2` or lower; a column with no such row fails too.
+ */
+export function flyersOutOfReach(map: {
+  width: number;
+  terrain: readonly number[];
+  spawns: readonly { id: number; type: string; col: number; row: number }[];
+}): { id: number; col: number; lastRow: number; groundRow: number | null }[] {
+  const found: { id: number; col: number; lastRow: number; groundRow: number | null }[] = [];
+  for (const spawn of map.spawns) {
+    if (spawn.type !== "flyer-v") continue;
+    const cell = { col: spawn.col, row: spawn.row };
+    const { last } = patrolSpan("flyer-v", cell, map.terrain, map.width);
+    let groundRow: number | null = null;
+    for (let row = spawn.row + 1; row < MAP_HEIGHT; row += 1) {
+      if (isSolid(gidAt(map.terrain, map.width, spawn.col, row))) {
+        groundRow = row;
+        break;
+      }
+    }
+    if (groundRow === null || last < groundRow - 2) {
+      found.push({ id: spawn.id, col: spawn.col, lastRow: last, groundRow });
+    }
+  }
+  return found;
+}
+
 /** Every type starts going left, or up, towards the player coming in (plan 1e, decision 1). */
 export function initialPatrol(range: PatrolRange, pos: number): PatrolState {
   return { pos: Math.min(range.max, Math.max(range.min, pos)), direction: -1 };

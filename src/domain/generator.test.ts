@@ -67,7 +67,7 @@ describe("generateLevel", () => {
       for (const name of middles(level)) {
         const difficulty = Number(/^[mht](\d+)/.exec(name)?.[1]);
         expect(difficulty).toBeGreaterThanOrEqual(Math.max(1, tier - 2));
-        expect(difficulty).toBeLessThanOrEqual(tier);
+        expect(difficulty).toBeLessThanOrEqual(Math.min(10, tier + 1));
       }
     }
   });
@@ -154,28 +154,28 @@ describe("generateLevel", () => {
     });
   });
 
-  it("keeps round(density × enemies) enemies: 3 of 5 on level 2, 9 of 10 on levels 10 and 100", () => {
+  it("keeps round(density × enemies) enemies: 4 of 5 on level 2, 13 of 16 on level 10, 10 of 10 on 100", () => {
     const five = [2, 4, 6, 8, 10].map((col) => ({ type: "walker" as const, col }));
-    expect(count(ok(generateLevel(2, withStartSpawns(five))), "walker")).toBe(3);
+    expect(count(ok(generateLevel(2, withStartSpawns(five))), "walker")).toBe(4);
     const ten = [2, 4, 6, 8, 10, 12, 14, 18, 20, 22].map((col) => ({
       type: "walker" as const,
       col,
     }));
-    expect(count(ok(generateLevel(100, withStartSpawns(ten))), "walker")).toBe(9);
-    // Level 10: density 0.536, 16 walkers eligible.
+    expect(count(ok(generateLevel(100, withStartSpawns(ten))), "walker")).toBe(10);
+    // Level 10: density 0.818, 16 walkers eligible.
     const sixteen = Array.from({ length: 16 }, (_, i) => ({ type: "walker" as const, col: i }));
     const library = [
       makeChunk("start", { tags: ["start"], width: 32, spawns: sixteen }),
       ...fullLibrary().filter((c) => c.name !== "start"),
     ];
-    expect(count(ok(generateLevel(10, library)), "walker")).toBe(9);
+    expect(count(ok(generateLevel(10, library)), "walker")).toBe(13);
   });
 
   it("turns flyers on from tier 3: off on level 20, eligible on 21", () => {
     const flyers = [2, 6, 10, 14].map((col) => ({ type: "flyer" as const, col }));
     expect(count(ok(generateLevel(20, withStartSpawns(flyers))), "flyer")).toBe(0);
-    // Density 0.42 on level 21: round(0.42 × 4) = 2.
-    expect(count(ok(generateLevel(21, withStartSpawns(flyers))), "flyer")).toBe(2);
+    // Density 0.84 on level 21: round(0.84 × 4) = 3.
+    expect(count(ok(generateLevel(21, withStartSpawns(flyers))), "flyer")).toBe(3);
   });
 
   it("turns a coin with minTier 4 off on level 30 and on on 31", () => {
@@ -316,12 +316,13 @@ describe("alternative route (ADR 0016)", () => {
     expect(generateLevel(11, library)).toEqual({
       ok: false,
       error:
-        "level 11 (tier 2): the tunnel route needs 1 route-entry and 2 route chunks with difficulty 1 to 2; found 0 and 2",
+        "level 11 (tier 2): the tunnel route needs 1 route-entry and 2 route chunks with difficulty 1 to 3; found 0 and 4",
     });
   });
 
   it("fails on tier 1 with a single high route chunk, and without a tunnel finish", () => {
-    const one = fullLibrary().filter((c) => c.name !== "h1b");
+    // Tier 1 draws from difficulties 1 and 2: one high route chunk left in that window.
+    const one = fullLibrary().filter((c) => !["h1b", "h2a", "h2b"].includes(c.name));
     expect(generateLevel(2, one)).toMatchObject({ ok: false, error: /high route needs/ });
     const noFinish = fullLibrary().filter((c) => c.name !== "finish-tunnel");
     expect(generateLevel(50, noFinish)).toMatchObject({ ok: false, error: /routeKind tunnel/ });
@@ -365,14 +366,14 @@ describe("new enemies, secret item and theme (plan 1g2)", () => {
 
   it("counts the new enemies in the density", () => {
     const library = dense(["walker", "walker", "walker", "walker", "walker"]);
-    expect(count(ok(generateLevel(2, library)), "walker")).toBe(3);
+    expect(count(ok(generateLevel(2, library)), "walker")).toBe(4);
     const mixed = dense(["walker", "walker", "spiky", "spiky", "flyer-v"]);
     const made = ok(generateLevel(100, mixed));
     const enemies = ["walker", "spiky", "flyer-v"].reduce(
       (sum, t) => sum + count(made, t as SpawnType),
       0,
     );
-    expect(enemies).toBe(Math.floor(0.9 * 5 + 0.5));
+    expect(enemies).toBe(5);
   });
 
   it("keeps at most one secret item, the same in two generations", () => {

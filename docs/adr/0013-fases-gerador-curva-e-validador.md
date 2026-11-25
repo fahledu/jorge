@@ -36,6 +36,8 @@
   - novo: molas nas fases geradas (pilar e frequência);
   - novo: pulo sob teto no validador.
   Muda a saída: `generatorVersion` vai a 5 (o 1h2 já subiu para 4).
+- Revisão: 2026-11-25 (1h4a, depois da medida): números do pulo sob teto; a folga 2 do túnel
+  não ganha o movimento, e entra o plano B (ADR 0017, "Passagem com espera").
 
 ## Contexto
 O ADR 0005 decidiu gerar as 100 fases no build a partir de trechos do Tiled, com semente
@@ -183,8 +185,11 @@ editado: este ADR o substitui por inteiro. O que não está marcado como novo re
     coluna logo antes e logo depois dele. `|c' − c|` vai até `alcanceSobTeto(f)`:
     `floor` do vão medido por uma função de `physics.ts` que simula o pulo com teto a `f`
     linhas acima dos pés (como `jumpReach`), menos 1, como os outros limites. Se a medida não
-    passar de 1 tile de espinho com chão dos dois lados, a folga `f` não ganha o movimento
-    (no túnel, `f` = 2, entra o plano B do plano 1h4, por revisão do ADR 0017).
+    passar de 1 tile de espinho com chão dos dois lados, a folga `f` não ganha o movimento.
+    *Medido no 1h4a* (`ceilingJumpGap`, corpo de 20 px): 2,24 tiles com `f` = 2, 2,95 com 3
+    e 3,87 com 4; alcance 1, 1 e 2. Só a folga 4 (sob a faixa alta) ganha o pulo sob teto.
+    No túnel (`f` = 2) vale o plano B: o `spike-timed` no piso pela passagem com espera (ADR
+    0017); o espinho fixo no piso do túnel continua reprovado.
 - Início: da célula do `start`, cai reto até a primeira posição em pé. Bandeira alcançada:
   posição em pé na coluna do `flag`, na linha dele ou uma acima.
 - Inimigos ignorados (podem ser pisados ou evitados); molas ignoradas (a bandeira tem de
@@ -227,9 +232,11 @@ rota): ADR 0016. A tag `alt` (rota alta dentro de um trecho) não existe mais: t
 - Pilar de mola com topo 4 linhas acima do chão da mola → reprova (o pulo alcança 4,48);
   5 e 6 → aceita; 7 → reprova. Mola em trecho de rota → reprova. 24 fases com mola → falha;
   25 → passa.
-- Pulo sob teto, pés na linha 12 e teto sólido na 9 (`f` = 2), 1 espinho com chão dos dois
-  lados → aceita se `alcanceSobTeto(2)` ≥ 2; 2 espinhos seguidos → rejeita; espinho na linha
-  11 → rejeita (a cabeça passa por ele). Mesmo caso sob a faixa alta (`f` = 4) → aceita.
+- Pulo sob teto, pés na linha 12 e teto sólido na 9 (`f` = 2), 1 espinho fixo com chão dos
+  dois lados → rejeita (`alcanceSobTeto(2)` = 1); com `f` = 3 → rejeita (1). Sob a faixa
+  alta (`f` = 4), 1 espinho com chão dos dois lados → aceita (2); 2 espinhos seguidos →
+  rejeita; espinho na linha `r − 1` → rejeita (a cabeça passa por ele). `spike-timed` no
+  piso do túnel: ADR 0017, "Passagem com espera".
 - Trecho do meio de dificuldade 1 com 1 andador, ou sem vão nem espinho → o teste da
   biblioteca falha com o arquivo.
 - Fase 10 (tier 1, 8 trechos do meio) → 1 coração ativo, entre os trechos 3 a 8; fase 31

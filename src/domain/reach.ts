@@ -3,7 +3,8 @@
 // reachable from the start fails the build.
 import { isSolid, isSpike } from "./enemies.ts";
 import { cellOf } from "./geometry.ts";
-import { jumpReach, PLAYER_BODY } from "./physics.ts";
+import { waitingPassageCells } from "./passage.ts";
+import { ceilingJumpGap, jumpReach, PLAYER_BODY } from "./physics.ts";
 import { gidOf, SPIKE_TILES } from "./tiles.ts";
 import { MAP_HEIGHT, platformCells, type Spawn, TILE_SIZE } from "./tmj.ts";
 
@@ -14,15 +15,31 @@ export interface ValidatorReach {
   gap: number;
   /** Free rows a jump needs above the feet row. */
   headroomRows: number;
+  /**
+   * Columns a jump under a ceiling may move along its row, by the free rows above the feet
+   * (index 2 to 4; ADR 0013, pulo sob teto). Below 2, the move does not exist.
+   */
+  underCeiling?: readonly number[];
 }
 
-/** Limits of ADR 0013, one below the real jump: 3, 3 and 5 with the physics of today. */
+/** Fewest and most free rows above the feet that make a jump under a ceiling (ADR 0013). */
+export const CEILING_CLEARANCE = { min: 2, max: 4 } as const;
+
+/**
+ * Limits of ADR 0013, one below the real jump: 3, 3 and 5 with the physics of today; under a
+ * ceiling 1, 1 and 2 columns with 2, 3 and 4 free rows.
+ */
 export function validatorReach(): ValidatorReach {
   const { heightTiles, gapTiles } = jumpReach();
+  const underCeiling: number[] = [];
+  for (let f = CEILING_CLEARANCE.min; f <= CEILING_CLEARANCE.max; f += 1) {
+    underCeiling[f] = Math.floor(ceilingJumpGap(f)) - 1;
+  }
   return {
     rise: Math.floor(heightTiles) - 1,
     gap: Math.floor(gapTiles) - 1,
     headroomRows: Math.ceil(heightTiles + PLAYER_BODY.height / TILE_SIZE) - 1,
+    underCeiling,
   };
 }
 
@@ -33,6 +50,8 @@ export interface ReachInput {
   flag: { x: number; y: number };
   /** Spawns of the map: its platforms enter the validator's terrain (ADR 0017). */
   spawns?: readonly Spawn[];
+  /** Zone of the routes (`zoneMask`): a tunnel's waiting passages are free (ADR 0017). */
+  zone?: Uint8Array;
 }
 
 /** What a cell of the validator's terrain holds besides the map's terrain (ADR 0017). */
@@ -52,13 +71,17 @@ export interface ValidatorTerrain {
 /**
  * The terrain the validator searches (ADR 0017): the track of a moving platform and the
  * cells of a falling one count as solid, a `spike-timed` or a `spike-drop` as a spike; the
- * build already checked they are free cells.
+ * build already checked they are free cells. Given the zone, a `spike-timed` of a waiting
+ * passage in a tunnel stays free (ADR 0017, revision 1h4).
  */
 export function validatorTerrain(
   width: number,
   terrain: readonly number[],
   spawns: readonly Spawn[] = [],
+  zone?: Uint8Array,
 ): ValidatorTerrain {
+  const waiting =
+    zone === undefined ? new Set<number>() : waitingPassageCells({ width, terrain, spawns, zone });
   const solid = [...terrain];
   const withoutFallers = [...terrain];
   const platforms = new Uint8Array(terrain.length);
@@ -76,6 +99,7 @@ export function validatorTerrain(
   for (const spawn of spawns) {
     if (!isTimedOrDropSpike(spawn)) continue;
     const at = spawn.row * width + spawn.col;
+    if (waiting.has(at)) continue;
     solid[at] = SPIKE_GID;
     withoutFallers[at] = SPIKE_GID;
   }
@@ -178,6 +202,45 @@ export function standingMoves(
         if (clearJump(c, r, target, landing)) visit(target, landing);
       }
     }
+    for (const dir of [-1, 1]) ceilingJumps(c, r, dir, visit);
+  };
+
+  /** Free rows above the feet row at (c, r), counted up to the most a ceiling jump uses. */
+  const clearance = (c: number, r: number): number => {
+    let rows = 0;
+    while (rows <= CEILING_CLEARANCE.max && free(c, r - 1 - rows)) rows += 1;
+    return rows;
+  };
+
+  /**
+   * Jump under a ceiling (ADR 0013): along the row, over at most one spike tile with standing
+   * ground on both sides, when the free rows above the feet are 2 to 4 in every column passed.
+   */
+  const ceilingJumps = (
+    c: number,
+    r: number,
+    dir: number,
+    visit: (c: number, r: number) => void,
+  ): void => {
+    const limits = reach.underCeiling;
+    if (limits === undefined) return;
+    const most = Math.max(0, ...limits.filter((n) => n !== undefined));
+    let rows = clearance(c, r);
+    let spikes = 0;
+    for (let dist = 1; dist <= most; dist += 1) {
+      const col = c + dir * dist;
+      if (col < 0 || col >= width) return;
+      rows = Math.min(rows, clearance(col, r));
+      if (rows < CEILING_CLEARANCE.min) return;
+      if (spike(col, r)) {
+        spikes += 1;
+        if (spikes > 1) return;
+        continue;
+      }
+      if (!standing(col, r)) return;
+      if (spikes === 0) continue;
+      if (rows <= CEILING_CLEARANCE.max && dist <= (limits[rows] ?? 0)) visit(col, r);
+    }
   };
   return { fall, standing, forEachMove };
 }
@@ -185,7 +248,7 @@ export function standingMoves(
 /** Whether the flag can be reached from the start, walking, falling and jumping. */
 export function checkReachable(input: ReachInput, reach = validatorReach()): ReachResult {
   const { width } = input;
-  const ground = validatorTerrain(width, input.terrain, input.spawns);
+  const ground = validatorTerrain(width, input.terrain, input.spawns, input.zone);
   const moves = standingMoves(width, ground.terrain, reach, ground.platforms);
   const startCell = cellOf(input.start);
   const flagCell = cellOf(input.flag);

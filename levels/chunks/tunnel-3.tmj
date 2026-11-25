@@ -121,12 +121,48 @@
           "type": "coin",
           "visible": true,
           "width": 0,
-          "x": 513,
+          "x": 369,
           "y": 135
         },
         {
           "height": 0,
           "id": 6,
+          "name": "",
+          "point": true,
+          "rotation": 0,
+          "type": "coin",
+          "visible": true,
+          "width": 0,
+          "x": 387,
+          "y": 135
+        },
+        {
+          "height": 0,
+          "id": 7,
+          "name": "",
+          "point": true,
+          "rotation": 0,
+          "type": "coin",
+          "visible": true,
+          "width": 0,
+          "x": 405,
+          "y": 135
+        },
+        {
+          "height": 0,
+          "id": 8,
+          "name": "",
+          "point": true,
+          "rotation": 0,
+          "type": "coin",
+          "visible": true,
+          "width": 0,
+          "x": 513,
+          "y": 135
+        },
+        {
+          "height": 0,
+          "id": 9,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -138,7 +174,7 @@
         },
         {
           "height": 0,
-          "id": 7,
+          "id": 10,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -150,7 +186,19 @@
         },
         {
           "height": 0,
-          "id": 8,
+          "id": 11,
+          "name": "",
+          "point": true,
+          "rotation": 0,
+          "type": "walker",
+          "visible": true,
+          "width": 0,
+          "x": 225,
+          "y": 225
+        },
+        {
+          "height": 0,
+          "id": 12,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -174,7 +222,7 @@
       "objects": [
         {
           "height": 90,
-          "id": 9,
+          "id": 13,
           "name": "",
           "rotation": 0,
           "type": "route",
@@ -192,7 +240,7 @@
     }
   ],
   "nextlayerid": 5,
-  "nextobjectid": 10,
+  "nextobjectid": 14,
   "orientation": "orthogonal",
   "properties": [
     {

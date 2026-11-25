@@ -6,9 +6,8 @@ resolvida. Questão resolvida sai daqui e vai para um ADR ou plano. O histórico
 
 - **Última atualização:** 2026-11-25
 - **Fase:** Fase 1 (MVP).
-- **Próximo passo:** item **1h4a** (regras e correções), pelo plano aprovado
-  `docs/plans/1h4-ajuste-da-curva.md` (revisões do 1h4a já nos ADRs 0012, 0013, 0016 e 0017).
-  Depois 1h4b–f, 1k-a e o deploy de prévia 1l-a.
+- **Próximo passo:** item **1h4b** (lava e bola de fogo): plano curto do architect, pelo plano
+  `docs/plans/1h4-ajuste-da-curva.md`. Depois 1h4c–f, 1k-a e o deploy de prévia 1l-a.
 
 ## Feito
 
@@ -179,6 +178,22 @@ resolvida. Questão resolvida sai daqui e vai para um ADR ou plano. O histórico
   o estado do `spike-drop` é um objeto por espinho alterado no lugar (sem alocar por passo). Em uso: espinho periódico a partir da fase 33, do teto a partir da 47,
   os quatro juntos a partir da 63. Rodada à mão do dono na fase 63: plataforma que cai, nuvem,
   espinho que sobe e desce e espinho do teto vistos, bandeira alcançada pela rota de baixo.
+- 1h4a: regras e correções (plano `1h4-ajuste-da-curva.md`, depois da rodada de diagnóstico do
+  dono). Curva com janela até `tier + 1` e densidade `0,8 + 0,2 × (n−1)/99`, `generatorVersion`
+  5; pulo sob teto no validador (`ceilingJumpGap` em `physics.ts`: 2,24, 2,95 e 3,87 tiles com
+  folga 2, 3 e 4, alcance 1, 1 e 2: só a folga 4, sob a faixa alta, ganha o movimento); no
+  túnel, o plano B: passagem com espera do `spike-timed` no piso (`passage.ts`, ADR 0017
+  revisto) e andador no túnel; conferência do voador vertical ao alcance no build (10 trechos
+  com o voador baixado); reta máxima de 10 colunas (`scripts/straights.ts`, 17 trechos com
+  espinho ou andador a mais), no máximo 2 tipos do ADR 0017 por trecho (`workshop` e
+  `foundry` com as duas plataformas e espinhos fixos), molas em 12 trechos e frequência sobre
+  as fases geradas (`scripts/frequency.test.ts`); moedas na principal de 4 túneis para a faixa
+  do ADR 0016 (a zona pagava mais em 72 fases). 99 fases regeneradas, a 001 igual. E2E do pulo
+  sob a faixa alta e da espera no túnel. Desvios do plano: a mola virou atalho (pilar entre dois
+  degraus de 3, alcançável pulando), porque um pilar de 5 que só a mola alcança bloquearia o
+  caminho; plataforma móvel em `pits`, `gaps`, `tunnel-2a` a `-2c` e `high-2` para as fases
+  11 a 20 (a entrada da rota cai quase sempre no começo, assunto do 1h4c); o teste "fases 2 a 10
+  iguais antes do 1h3" saiu, como o plano previa.
 
 ## Limites aceitos
 

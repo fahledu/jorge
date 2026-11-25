@@ -213,6 +213,25 @@
           "id": 13,
           "name": "",
           "point": true,
+          "properties": [
+            {
+              "name": "phase",
+              "type": "int",
+              "value": 1
+            }
+          ],
+          "rotation": 0,
+          "type": "spike-timed",
+          "visible": true,
+          "width": 0,
+          "x": 279,
+          "y": 225
+        },
+        {
+          "height": 0,
+          "id": 14,
+          "name": "",
+          "point": true,
           "rotation": 0,
           "type": "coin",
           "visible": true,
@@ -234,7 +253,7 @@
       "objects": [
         {
           "height": 90,
-          "id": 14,
+          "id": 15,
           "name": "",
           "rotation": 0,
           "type": "route",
@@ -252,7 +271,7 @@
     }
   ],
   "nextlayerid": 5,
-  "nextobjectid": 15,
+  "nextobjectid": 16,
   "orientation": "orthogonal",
   "properties": [
     {

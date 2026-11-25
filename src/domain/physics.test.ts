@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { initialMovement, stepMovement } from "./movement.ts";
 import {
+  ceilingJumpGap,
   GRAVITY,
   isBelowMap,
   JUMP_SPEED,
@@ -36,6 +37,21 @@ describe("jump reach (roadmap 1c, ADR 0013)", () => {
     const jump = simulateJump({ run: false });
     expect(jump.airDistancePx).toBe(0);
     expect(jump.airSteps).toBeLessThan(PHYSICS_FPS);
+  });
+});
+
+describe("jump under a ceiling (ADR 0013, revision 1h4)", () => {
+  it("stops the feet at the ceiling and lands sooner", () => {
+    const trace: { x: number; y: number }[] = [];
+    const ceilingPx = 5 * TILE_SIZE - PLAYER_BODY.height;
+    const capped = simulateJump({ run: true, ceilingPx, trace });
+    expect(capped.maxRisePx).toBeCloseTo(ceilingPx, 10);
+    expect(Math.min(...trace.map((p) => p.y))).toBeGreaterThanOrEqual(-ceilingPx);
+    expect(capped.airDistancePx).toBeLessThan(simulateJump({ run: true }).airDistancePx);
+  });
+
+  it("crosses 2.24, 2.95 and 3.87 tiles with 2, 3 and 4 free rows above the feet", () => {
+    expect([2, 3, 4].map((f) => Number(ceilingJumpGap(f).toFixed(2)))).toEqual([2.24, 2.95, 3.87]);
   });
 });
 

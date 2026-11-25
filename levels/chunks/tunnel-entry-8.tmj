@@ -183,6 +183,37 @@
           "width": 0,
           "x": 369,
           "y": 225
+        },
+        {
+          "height": 0,
+          "id": 11,
+          "name": "",
+          "point": true,
+          "properties": [
+            {
+              "name": "phase",
+              "type": "int",
+              "value": 0
+            }
+          ],
+          "rotation": 0,
+          "type": "spike-timed",
+          "visible": true,
+          "width": 0,
+          "x": 495,
+          "y": 225
+        },
+        {
+          "height": 0,
+          "id": 12,
+          "name": "",
+          "point": true,
+          "rotation": 0,
+          "type": "walker",
+          "visible": true,
+          "width": 0,
+          "x": 549,
+          "y": 225
         }
       ],
       "opacity": 1,
@@ -198,7 +229,7 @@
       "objects": [
         {
           "height": 90,
-          "id": 11,
+          "id": 13,
           "name": "",
           "rotation": 0,
           "type": "route",
@@ -216,7 +247,7 @@
     }
   ],
   "nextlayerid": 5,
-  "nextobjectid": 12,
+  "nextobjectid": 14,
   "orientation": "orthogonal",
   "properties": [
     {

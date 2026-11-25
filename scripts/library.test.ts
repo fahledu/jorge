@@ -8,10 +8,12 @@ import { jumpArcs } from "../src/domain/arc.ts";
 import { difficultyWindow } from "../src/domain/curve.ts";
 import { isSolid } from "../src/domain/enemies.ts";
 import { generateLevel } from "../src/domain/generator.ts";
+import { springRise } from "../src/domain/physics.ts";
 import { checkReachable, validatorReach } from "../src/domain/reach.ts";
 import { entryPointsOf, zoneMask } from "../src/domain/routes.ts";
 import { parseTmj, type RouteKind, type Spawn, type TmjMap } from "../src/domain/tmj.ts";
 import { parseTsx } from "../src/domain/tsx.ts";
+import { longestStraights, MAX_STRAIGHT } from "./straights.ts";
 
 const repo = path.resolve(import.meta.dirname, "..");
 const dir = path.join(repo, "levels/chunks");
@@ -65,6 +67,7 @@ const reachableFrom = (map: TmjMap, target: { x: number; y: number }) =>
         start,
         flag: target,
         spawns: map.spawns,
+        zone: zoneMask(map.width, map.routes),
       }).ok,
   );
 /**
@@ -305,18 +308,15 @@ describe("chunk library", () => {
     }
   });
 
-  it("keeps the tunnel free of gaps, spikes and spikies, and puts every secret in the zone", () => {
+  it("keeps the tunnel free of gaps and spikies, and puts every secret in the zone", () => {
     for (const { name, map } of routeChunks) {
       const zone = zoneMask(map.width, map.routes);
       const at = (col: number, row: number) => row * map.width + col;
       for (const secret of map.spawns.filter((s) => s.type === "secret")) {
         expect(zone[at(secret.col, secret.row)], `${name}: secret outside the zone`).toBe(1);
       }
+      // Spikes may be in the tunnel if the validator passes (ADR 0016, revision 1h4).
       if (chunkOf(map).routeKind !== "tunnel") continue;
-      for (let i = 0; i < zone.length; i += 1) {
-        if (zone[i] === 1)
-          expect(map.terrain[i], `${name}: spike in the tunnel`).not.toBe(SPIKE_GID);
-      }
       for (const s of map.spawns) {
         if (s.type === "spiky")
           expect(zone[at(s.col, s.row)], `${name}: spiky in the tunnel`).toBe(0);
@@ -343,7 +343,7 @@ describe("chunk library", () => {
     }
   });
 
-  it("puts the platforms and spikes of ADR 0017 from their difficulty on, never in a tunnel", () => {
+  it("puts the platforms and spikes of ADR 0017 from their difficulty on, no platform in a tunnel", () => {
     const fromDifficulty: Record<string, number> = {
       mover: 2,
       faller: 3,
@@ -356,9 +356,15 @@ describe("chunk library", () => {
         const min = fromDifficulty[s.type];
         if (min === undefined) continue;
         expect(chunkOf(map).difficulty, `${name}: ${s.type}`).toBeGreaterThanOrEqual(min);
-        expect(chunkOf(map).routeKind, `${name}: ${s.type} in a tunnel chunk`).not.toBe("tunnel");
+        const inZone = zone[s.row * map.width + s.col] === 1;
+        // Platforms stay out of the tunnel; the spikes may be in it (ADR 0017, revision 1h4).
+        if (chunkOf(map).routeKind === "tunnel") {
+          if (s.type === "mover" || s.type === "faller")
+            expect(inZone, `${name}: ${s.type} in the tunnel`).toBe(false);
+          continue;
+        }
         // On the high route, only in a route chunk (not the entry nor the finish).
-        if (zone[s.row * map.width + s.col] === 1) {
+        if (inZone) {
           expect(chunkOf(map).tags, `${name}: ${s.type} in the zone`).toEqual(["route"]);
         }
       }
@@ -376,10 +382,7 @@ describe("chunk library", () => {
     );
     expect(overGap).toBe(true);
     expect(chunks.some(({ map }) => has(map, "mover") && has(map, "faller"))).toBe(true);
-    // Plan 1h3b: chunks with the four together, and a spike-drop under the high band.
-    const four = (map: TmjMap) =>
-      ["mover", "faller", "spike-timed", "spike-drop"].every((type) => has(map, type));
-    expect(middles.filter(({ map }) => four(map)).length).toBeGreaterThanOrEqual(2);
+    // Plan 1h3b: a spike-drop under the high band.
     expect(
       routeChunks.some(({ map }) => {
         const zone = zoneMask(map.width, map.routes);
@@ -388,6 +391,55 @@ describe("chunk library", () => {
         );
       }),
     ).toBe(true);
+  });
+
+  it("has at most 2 of the 4 types of ADR 0017 in a chunk (revision 1h4)", () => {
+    const types = ["mover", "faller", "spike-timed", "spike-drop"];
+    for (const { name, map } of chunks) {
+      const found = types.filter((type) => has(map, type));
+      expect(found.length, `${name}: ${found.join(", ")}`).toBeLessThanOrEqual(2);
+    }
+  });
+
+  it("has no straight of more than 10 columns without a challenge, start chunks apart (ADR 0013)", () => {
+    const over = chunks
+      .filter(({ map }) => !chunkOf(map).tags.includes("start"))
+      .flatMap(({ name, map }) =>
+        longestStraights(map)
+          .filter((s) => s.length > MAX_STRAIGHT)
+          .map(
+            (s) =>
+              `${name}.tmj: ${s.length} columns from column ${s.col} (${s.layer === "main" ? "main route" : "zone"})`,
+          ),
+      );
+    expect(over).toEqual([]);
+  });
+
+  it("puts each spring at the foot of a pillar 5 or 6 rows up, coins on top, off a route (ADR 0013)", () => {
+    const highest = Math.floor(springRise().heightTiles) - 1;
+    const springs = chunks.flatMap(({ name, map }) =>
+      map.spawns.filter((s) => s.type === "spring").map((s) => ({ name, map, s })),
+    );
+    for (const { name, map, s } of springs) {
+      const solidAt = (col: number, row: number) =>
+        isSolid(map.terrain[row * map.width + col] ?? 0);
+      expect(chunkOf(map).routeKind, `${name}: spring in a route chunk`).toBe(null);
+      expect(s.col > 0 && s.col < map.width - 1, `${name}: spring on an edge column`).toBe(true);
+      const ground = s.row + 1;
+      const pillar = [s.col - 1, s.col + 1].find((col) => {
+        let top = ground;
+        while (top > 0 && solidAt(col, top - 1)) top -= 1;
+        const rise = ground - top;
+        const joined = Array.from({ length: ground - top + 1 }, (_, k) =>
+          solidAt(col, top + k),
+        ).every(Boolean);
+        const coin = map.spawns.some(
+          (c) => c.type === "coin" && c.col === col && c.row === top - 1,
+        );
+        return joined && coin && rise >= 5 && rise <= highest;
+      });
+      expect(pillar, `${name}: spring at column ${s.col} without its pillar`).toBeDefined();
+    }
   });
 
   it("gives the levels 2 to 10 different middle chunks from one level to the next", () => {

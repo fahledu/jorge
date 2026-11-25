@@ -9,6 +9,10 @@
 - Revisão: 2026-11-25 (plano 1h4, item 1h4a): frequência pela fase e no máximo 2 tipos por
   trecho (pedido do dono na fase 63: os quatro vinham juntos, num trecho só, e nenhuma fase de
   11 a 20 tinha plataforma); espinhos no túnel (pedido do dono, com o ADR 0016).
+- Revisão: 2026-11-25 (plano 1h4, item 1h4a, plano B da decisão 6, aprovado pelo dono): a
+  medida do pulo sob teto (ADR 0013) não ganha o espinho no piso do túnel; entra a
+  **passagem com espera**, só para o `spike-timed` no piso do túnel. A bola de fogo (1h4b)
+  reaproveita a regra depois, por outra revisão.
 
 ## Contexto
 O dono pediu uma plataforma móvel, em que o vão só se atravessa com ela perto, e uma
@@ -134,7 +138,50 @@ Pedido depois do esboço: um perigo periódico.
     período: no passo `s`, a posição no ciclo é `(s + 45 × phase) mod 180`.
 - **Validador:** trata o espinho como espinho fixo, sempre levantado: não é chão nem
   passagem, e o jogador tem de pular por cima. Esperar que ele abaixe é atalho do jogador,
-  nunca exigência. Por isso nenhuma fase depende do tempo dele.
+  nunca exigência. Por isso nenhuma fase depende do tempo dele. *Revisão 1h4 (plano B):*
+  exceto o `spike-timed` no piso da zona do túnel, que segue a passagem com espera (abaixo).
+
+### Passagem com espera
+*Revisão 1h4*, plano B da decisão 6 do plano `docs/plans/1h4-ajuste-da-curva.md`. No túnel o
+pulo sob teto vai 2,24 tiles com a folga de 2 linhas (`ceilingJumpGap(2)`, `physics.ts`), e o
+alcance do validador fica em 1 (ADR 0013): não passa por cima de um espinho. Um elemento
+periódico que ocupa a passagem só parte do ciclo passa a ser atravessado **esperando**, e o
+validador continua sem tempo: o tempo vira uma conta sobre constantes, conferida por teste, e
+a posição, conferida no build. Por agora vale só para o `spike-timed` no piso da zona do
+túnel (o spawn na zona do túnel, a célula de baixo no piso dele); a bola de fogo do 1h4b
+entra por outra revisão.
+- **As três condições:**
+  1. **Janela ≥ 3 × travessia.** Janela livre: passos seguidos com `hurts` falso. Pelo
+     `spikeAt`, são 4 no fim do descendo (altura de 2 px ou menos), os 72 do abaixado e 0 do
+     subindo (já no 1º passo a altura é 3 px): 76. A regra usa só o abaixado,
+     `TIMED_SPIKE_STEPS.lowered` = 72 passos (1,2 s), conservador. Travessia: andar 2 tiles
+     (36 px) a `RUN_SPEED` (110 px/s), `ceil(36 × 60 / 110)` = 20 passos (0,33 s); é mais do
+     que sair da caixa de dano (14 px da caixa do espinho + 14 px do corpo = 28 px, 16
+     passos). Conta: 72 ≥ 3 × 20 = 60, passa. Um teste das constantes no `domain` faz a conta
+     com `TIMED_SPIKE_STEPS`, `TILE_SIZE`, `PHYSICS_FPS` e `RUN_SPEED` e falha se alguém
+     mudar o ciclo ou a corrida sem rever esta regra. Folga 3×: o jogador chega em qualquer
+     ponto do ciclo, pode errar o primeiro instante e precisa de margem para reagir à ponta
+     do aviso.
+  2. **Chão de espera.** Pelo menos 2 colunas de cada lado do espinho (`c − 2`, `c − 1`,
+     `c + 1` e `c + 2`) são posição em pé no piso do túnel, na mesma linha, sem espinho de
+     nenhum tipo no piso nem `spike-drop` no teto. De cada lado porque o jogador pode vir
+     pela volta. Fora do alcance dele: a caixa de dano do `spike-timed` fica dentro da
+     célula dele (2 px para dentro de cada lado), então a coluna vizinha já está fora.
+     Inimigo nessas colunas não reprova (andador no túnel é desafio, ADR 0016).
+  3. **Um elemento periódico por passagem.** No máximo 1 `spike-timed` seguido no piso; dois
+     `spike-timed` no túnel têm pelo menos 2 colunas de chão livre entre eles (segue da
+     condição 2, e o build confere as duas com a mesma mensagem). Assim a espera nunca
+     depende da fase de dois ciclos ao mesmo tempo.
+- **No build:** todo `spike-timed` no piso da zona do túnel tem de cumprir as condições 2 e
+  3; se não cumprir, o build falha com o arquivo (trecho, fase manual ou gerada, pega também
+  a junção de trechos) e a coluna. A condição 1 é o teste das constantes.
+- **No validador:** o `spike-timed` no piso da zona do túnel que passou no build é tratado
+  como ausente (célula livre, a coluna vira posição em pé). Fora do piso da zona do túnel
+  continua espinho fixo, sempre levantado. O espinho fixo no piso do túnel continua
+  reprovado pela medida (ADR 0013).
+- **Sem mudança:** conta 1 tile de espinho no perigo (ADR 0016) e é desafio na reta máxima
+  (ADR 0013); no arco (ADR 0012) continua inimigo de trilho de uma célula, e o túnel não tem
+  vão; a dificuldade mínima continua a 4.
 - **Sprite:**
   - É o mesmo espinho do pack base (id 68, GID 69), para o jogador reconhecer o perigo
     (ADR 0015).
@@ -224,13 +271,30 @@ Onde e quantas vezes (1h4):
   teste da biblioteca falha com o arquivo.
 - `spike-timed` na zona do túnel → aceito (se o validador passar); `mover` ou `faller` na
   zona do túnel → falha.
+
+Passagem com espera (1h4, plano B):
+- `spike-timed` no piso do túnel na coluna `c`, com `c − 2`, `c − 1`, `c + 1` e `c + 2`
+  livres → aceito, e o validador atravessa a coluna `c` andando.
+- Só 1 coluna livre de um dos lados (`c + 2` com espinho fixo, com `spike-timed` ou com a
+  parede do túnel) → o build falha com o arquivo e a coluna `c`.
+- Dois `spike-timed` seguidos no piso (`c` e `c + 1`) → falha; nas colunas `c` e `c + 3`
+  (2 livres entre eles) → aceito.
+- `spike-timed` fora da zona do túnel (na principal, ou na principal sobre o túnel) → o
+  validador continua a tratá-lo como espinho fixo; com 1 espinho entre chãos → aceito pelo
+  pulo comum, como antes.
+- Espinho fixo no piso do túnel, com chão dos dois lados → os testes por rota falham (o
+  pulo sob teto com folga 2 alcança 1, ADR 0013).
+- Teste das constantes: `TIMED_SPIKE_STEPS.lowered` 72 ≥ 3 × 20 → passa; com o abaixado em
+  59, ou com `RUN_SPEED` em 80 (travessia de 27 passos, 81 > 72) → falha.
 - 4 fases de 11 a 20 com `mover` → falha; 5 → passa. 6 de 21 a 30 → falha; 7 → passa. 62 de
   70 em 31–100 → falha; 63 → passa. Fase com elementos em 2 trechos, os dois na primeira
   metade → não conta.
 
 ## Descartado
 - **Espinho periódico como passagem no validador** (esperar que abaixe): exigiria tempo no
-  modelo, e uma fase poderia depender de uma janela curta.
+  modelo, e uma fase poderia depender de uma janela curta. *Revisão 1h4:* continua
+  descartado sem as três condições da passagem com espera; com elas (só no piso do túnel), a
+  janela é longa por regra e o modelo continua sem tempo.
 - **Plataforma com corpo do Arcade:** seria regra de jogo fora do `domain` (ADR 0014).
 - **Validador com tempo** (simular a plataforma passo a passo): é caro; o modelo de
   posições do trilho basta.

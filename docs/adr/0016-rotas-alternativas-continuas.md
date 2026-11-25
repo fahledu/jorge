@@ -11,6 +11,9 @@
   obstáculo da principal sob a faixa alta pode ficar fora da abertura, os dois pelo pulo sob
   teto do ADR 0013. Na rodada de diagnóstico a principal sob a faixa e o túnel tiveram nota 1
   a 2: quase vazios. A rota com saída e a posição variável entram no 1h4c, por outra revisão.
+- Revisão: 2026-11-25 (1h4a, depois da medida do pulo sob teto, decisão do dono): no piso do
+  túnel só o `spike-timed` pela passagem com espera (ADR 0017); andador no túnel registrado
+  como desafio esperado.
 
 ## Contexto
 Na rodada 1 do 1h, o dono jogou até a fase 31 e achou o seguinte. As rotas altas de cada
@@ -118,8 +121,15 @@ Este ADR substitui a seção "Caminhos alternativos" do ADR 0013 (revisão de 20
     (pedido do dono):* espinho pode, de qualquer tipo (fixo, `spike-timed`, `spike-drop`,
     ADR 0017), na zona do túnel e na principal sobre ele, desde que o validador passe: o
     `spike-drop` no teto do túnel, andando por baixo; o espinho no piso, pelo pulo sob teto
-    (ADR 0013, folga de 2 linhas). Plataforma continua fora do túnel.
-  - Inimigos no túnel: só andador e voador (o espinhoso seria dano certo).
+    (ADR 0013, folga de 2 linhas). Plataforma continua fora do túnel. *Revisão 1h4 (depois
+    da medida):* o pulo sob teto com folga 2 alcança 1 e não passa por cima de um espinho
+    (ADR 0013); no piso do túnel o espinho fixo fica reprovado, e só entra o `spike-timed`
+    pela passagem com espera (ADR 0017), desde a dificuldade 4, como em toda parte.
+  - Inimigos no túnel: só andador e voador (o espinhoso seria dano certo). *Revisão 1h4:* o
+    andador no túnel é permitido e esperado como desafio, em qualquer dificuldade. O pulo
+    sob teto sobe 34 px (54 px livres menos o corpo de 20) e vai 2,24 tiles: não passa por
+    cima dele com folga; o jogador pisa o andador (14 px de altura) ou leva dano. Não
+    contradiz o arco do ADR 0012: o túnel não tem vão, então não há salto obrigatório nele.
   - A zona do túnel vai até a linha 14 em toda coluna dele (o build confere).
 - **Recompensa e perigo variáveis:**
   - O que se conta, das colunas da primeira coluna do primeiro ponto de entrada até a da
@@ -158,9 +168,13 @@ Este ADR substitui a seção "Caminhos alternativos" do ADR 0013 (revisão de 20
 - Pés na linha 8 ao lado de um buraco da principal sobre o túnel → sair da borda leva aos
   pés na linha 12, dentro da zona.
 - Túnel com um vão ou um `spiky` → o teste da biblioteca falha com o arquivo (*revisão
-  1h4*). Túnel com 1 tile de espinho no piso, com chão dos dois lados → aceito se o pulo sob
-  teto passar; com 2 espinhos seguidos no piso → o validador falha. `spike-drop` no teto do
-  túnel (linha 10), com as linhas 11 e 12 livres e o piso na 13 → aceito.
+  1h4*). Túnel com 1 tile de espinho fixo no piso, com chão dos dois lados → os testes por
+  rota falham (pulo sob teto com folga 2 alcança 1, ADR 0013); `spike-timed` no piso com 2
+  colunas livres de cada lado → aceito, com 1 → o build falha (ADR 0017, "Passagem com
+  espera"). `spike-drop` no teto do túnel (linha 10), com as linhas 11 e 12 livres e o piso
+  na 13 → aceito.
+- Andador no túnel, em trecho de dificuldade 2 → aceito (nenhuma conferência de arco no
+  túnel, que não tem vão).
 - Espinho na principal sob a faixa alta, longe de abertura, com chão dos dois lados → aceito
   se o pulo sob teto com folga 4 passar; 2 seguidos → teste 1 falha.
 - Fase com 3 moedas na zona, 5 fora e a gema fora → não paga mais; gema na zona → paga mais.
