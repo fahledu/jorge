@@ -38,6 +38,9 @@
   Muda a saída: `generatorVersion` vai a 5 (o 1h2 já subiu para 4).
 - Revisão: 2026-11-25 (1h4a, depois da medida): números do pulo sob teto; a folga 2 do túnel
   não ganha o movimento, e entra o plano B (ADR 0017, "Passagem com espera").
+- Revisão: 2026-11-25 (plano `docs/plans/1h4b-lava-e-bola-de-fogo.md`, aprovado pelo dono):
+  lava no modelo do validador, na reta máxima e nas dificuldades mínimas; a bola de fogo
+  (ADR 0017) na reta máxima. O `generatorVersion` não muda (só dados novos).
 
 ## Contexto
 O ADR 0005 decidiu gerar as 100 fases no build a partir de trechos do Tiled, com semente
@@ -113,7 +116,8 @@ editado: este ADR o substitui por inteiro. O que não está marcado como novo re
   - **Reta máxima** (*revisão 1h4*): em todo trecho do meio, de rota e de chegada, nenhuma
     sequência de mais de 10 colunas seguidas sem desafio, contada separadamente na principal
     (fora da zona) e na zona da rota (ADR 0016). Coluna com desafio: vão, espinho (fixo ou
-    que se mexe, ADR 0017), plataforma (`mover` ou `faller`), degrau de 2 linhas ou mais (para
+    que se mexe, ADR 0017), lava (poço ou poça, *revisão 1h4b*), bola de fogo (ADR 0017),
+    plataforma (`mover` ou `faller`), degrau de 2 linhas ou mais (para
     cima ou para baixo, entre a coluna e a seguinte), ou célula do trilho de um inimigo do
     trecho (conta mesmo que a densidade o desligue: a conta é do trecho, determinística).
     O trecho de início fica isento. Por quê 10: cerca de 1,6 s correndo (`physics.ts`).
@@ -126,6 +130,9 @@ editado: este ADR o substitui por inteiro. O que não está marcado como novo re
     caminho: o validador a ignora (abaixo).
   - Andador liberado desde o tier 1, voador desde o 3 (espinhoso e voador vertical:
     ADR 0014).
+  - *Revisão 1h4b:* lava (ADR 0012) só em trecho de dificuldade 3 ou mais; bola de fogo
+    (ADR 0017) só de 5 ou mais. Sem `minTier`; conferido pelo teste da biblioteca, com o
+    arquivo.
   - *Muda o 0005:* dentro do bloco a dificuldade sobe pela densidade (contínua) e pelo
     número de trechos; não há alívio no começo do bloco seguinte. O ajuste fino da curva
     é do item 1h, pelo teste à mão, e muda este ADR.
@@ -171,7 +178,10 @@ editado: este ADR o substitui por inteiro. O que não está marcado como novo re
 - **Modelo** (*novo*): célula sólida = tile que não é espinho; espinho não é chão nem
   passagem; esquerda, direita e cima do mapa são parede (como os limites do mundo); abaixo
   do mapa é queda. Posição em pé `(c, r)`: `(c, r)` e `(c, r − 1)` livres (nem sólidas
-  nem espinho) e `(c, r + 1)` sólida. Movimentos a partir de `(c, r)`:
+  nem espinho) e `(c, r + 1)` sólida. *Revisão 1h4b:* lava (ADR 0012) é como espinho: não é
+  sólida, nem chão, nem passagem, e a queda que termina nela não dá posição; a poça entra na
+  fila de espinhos (no máximo 3 seguidos, pelo vão), e a poça no piso do túnel fica reprovada
+  como o espinho fixo. Movimentos a partir de `(c, r)`:
   - andar para `(c ± 1, r)` em pé;
   - sair da borda: `(c ± 1, r)` e `(c ± 1, r − 1)` livres sem chão → cai reto na coluna
     até a primeira posição em pé; espinho no caminho ou fim do mapa → nada;
@@ -217,6 +227,10 @@ rota): ADR 0016. A tag `alt` (rota alta dentro de um trecho) não existe mais: t
 - Laje sólida duas linhas acima dos pés, sem outra saída → o pulo não a atravessa; rejeita.
 - Um espinho no chão entre dois trechos de chão → aceita (pulo por cima); 4 espinhos
   seguidos sem chão livre → rejeita; 3 → aceita.
+- *Revisão 1h4b:* 1 poça de lava entre chãos → aceita; 2 poças e 2 espinhos seguidos →
+  rejeita; 2 e 1 → aceita. Poça no piso do túnel → os testes por rota falham. Lava num
+  trecho de dificuldade 2, ou bola de fogo num de 4 → o teste da biblioteca falha. Coluna
+  com lava conta como desafio na reta máxima.
 - Bandeira numa plataforma alcançável só pela mola → rejeita.
 - `start` sobre um vão aberto até o fundo → rejeita.
 - Biblioteca sem trecho de dificuldade 9 ou 10 e com dois de 8 → o tier 10 sorteia só os

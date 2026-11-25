@@ -2,10 +2,10 @@
 // floor of the tunnel is crossed by waiting for it to go down. The validator has no time: the
 // window is a sum over constants (`waitingWindowHolds`) and the place is checked in the build
 // (`waitingPassageErrors`); a spike that passes both is a free cell for the validator.
-import { isSolid, isSpike } from "./enemies.ts";
-import { TIMED_SPIKE_STEPS } from "./moving.ts";
-import { PHYSICS_FPS, RUN_SPEED } from "./physics.ts";
-import { MAP_HEIGHT, type Spawn, TILE_SIZE } from "./tmj.ts";
+import { isLava, isSolid, isSpike } from "./enemies.ts";
+import { FIREBALL_STEPS, TIMED_SPIKE_STEPS } from "./moving.ts";
+import { PHYSICS_FPS, RUN_SPEED, simulateJump } from "./physics.ts";
+import { MAP_HEIGHT, platformCells, type Spawn, TILE_SIZE } from "./tmj.ts";
 
 /** Free rows above the floor of a tunnel, from the feet row up (ADR 0016). */
 const TUNNEL_CLEARANCE = 2;
@@ -90,4 +90,89 @@ export function waitingPassageCells(map: PassageMap): Set<number> {
       .filter((s) => !failed.has(s.id))
       .map((s) => s.row * map.width + s.col),
   );
+}
+
+// The waiting passage of the fireball (plan 1h4b, ADR 0017): the pit is jumped while the
+// ball is hidden in the lava, so the hidden part of the cycle holds 3 whole jumps.
+
+/** Columns of a pit with a fireball; the ball is in the middle one (plan 1h4b, decision 3). */
+const FIRE_PIT_COLUMNS = 3;
+
+/** Condition 1 for the fireball: the hidden part lasts 3 whole jumps or more (168 ≥ 147). */
+export function fireballWindowHolds(
+  hiddenSteps: number = FIREBALL_STEPS.hidden,
+  jumpSteps: number = simulateJump({ run: true }).airSteps,
+): boolean {
+  return hiddenSteps >= WINDOW_CROSSINGS * jumpSteps;
+}
+
+/**
+ * Every `fireball` that breaks the shape or the conditions 2 and 3: a lava pit of exactly 3
+ * columns with the ball in the middle; 2 standing columns each side of the pit, each pair on
+ * one row, with no spike, lava, spike-timed or fireball and no spike-drop above; one ball per
+ * pit; no platform over it.
+ */
+export function fireballPassageErrors(map: {
+  width: number;
+  terrain: readonly number[];
+  spawns: readonly Spawn[];
+}): { id: number; col: number }[] {
+  const { width, terrain, spawns } = map;
+  const gid = (c: number, r: number): number =>
+    c < 0 || c >= width || r < 0 || r >= MAP_HEIGHT ? 0 : (terrain[r * width + c] ?? 0);
+  const hasSolid = (c: number): boolean => {
+    for (let r = 0; r < MAP_HEIGHT; r += 1) if (isSolid(gid(c, r))) return true;
+    return false;
+  };
+  const pitColumn = (c: number): boolean =>
+    c >= 0 && c < width && isLava(gid(c, MAP_HEIGHT - 1)) && !hasSolid(c);
+  const feetRow = (c: number): number | null => {
+    for (let r = 0; r < MAP_HEIGHT; r += 1) if (isSolid(gid(c, r))) return r - 1;
+    return null;
+  };
+  const busy = (c: number, r: number): boolean =>
+    spawns.some(
+      (s) =>
+        s.col === c &&
+        ((s.row === r && (s.type === "spike-timed" || s.type === "fireball")) ||
+          (s.type === "spike-drop" && s.row < r)),
+    );
+  const standing = (c: number, r: number | null): boolean =>
+    r !== null &&
+    r >= 1 &&
+    gid(c, r) === 0 &&
+    gid(c, r - 1) === 0 &&
+    isSolid(gid(c, r + 1)) &&
+    !isSpike(gid(c, r)) &&
+    !busy(c, r);
+  const platformOver = (first: number, last: number): boolean =>
+    spawns.some((s) => {
+      const cells = platformCells(s);
+      return cells !== null && cells.first <= last && cells.last >= first;
+    });
+
+  const errors: { id: number; col: number }[] = [];
+  for (const ball of spawns.filter((s) => s.type === "fireball")) {
+    let first = ball.col;
+    while (pitColumn(first - 1)) first -= 1;
+    let last = ball.col;
+    while (pitColumn(last + 1)) last += 1;
+    const others = spawns.filter(
+      (s) => s.type === "fireball" && s.id !== ball.id && s.col >= first && s.col <= last,
+    );
+    const left = feetRow(first - 1);
+    const right = feetRow(last + 1);
+    const ok =
+      pitColumn(ball.col) &&
+      last - first + 1 === FIRE_PIT_COLUMNS &&
+      ball.col === first + 1 &&
+      others.length === 0 &&
+      !platformOver(first, last) &&
+      feetRow(first - 2) === left &&
+      feetRow(last + 2) === right &&
+      [first - 2, first - 1].every((c) => standing(c, left)) &&
+      [last + 1, last + 2].every((c) => standing(c, right));
+    if (!ok) errors.push({ id: ball.id, col: ball.col });
+  }
+  return errors;
 }

@@ -2,10 +2,11 @@
 // ADR 0012 (layers and properties from ADR 0013). Every problem comes back with the file,
 // the layer and the cell, so a wrong file written by an agent is caught by the build.
 import * as z from "zod/mini";
-import { BASE_PALETTE, gidOf, SPIKE_TILES } from "./tiles.ts";
+import { BASE_PALETTE, gidOf, LAVA_TILE, SPIKE_TILES } from "./tiles.ts";
 import type { TilesetInfo } from "./tsx.ts";
 
-const SPIKE_GIDS: readonly number[] = SPIKE_TILES.map(gidOf);
+/** Terrain that is not solid: spikes and lava (plan 1h4b). */
+const SPIKE_GIDS: readonly number[] = [...SPIKE_TILES.map(gidOf), gidOf(LAVA_TILE)];
 
 /** Tile size in game pixels (ADR 0013). */
 export const TILE_SIZE = 18;
@@ -29,6 +30,7 @@ export const SPAWN_TYPES = [
   "faller",
   "spike-timed",
   "spike-drop",
+  "fireball",
 ] as const;
 export type SpawnType = (typeof SPAWN_TYPES)[number];
 /** Spawns that may carry `minTier` (ADR 0012). */
@@ -93,6 +95,7 @@ const SPAWN_PROPERTIES: Partial<
   },
   faller: { length: { min: 1, max: 3, required: true } },
   "spike-timed": { phase: { min: 0, max: 3, required: false } },
+  fireball: { phase: { min: 0, max: 3, required: false } },
 };
 
 /** Kinds of alternative route (ADR 0016). */
@@ -492,6 +495,7 @@ export function parseTmj(json: unknown, opts: ParseOptions): TmjResult {
     const taken = new Map<number, number>();
     checkPlatformSpawns(spawns, terrain, width, taken, fail);
     checkSpikeSpawns(spawns, terrain, width, taken, fail);
+    checkFireballSpawns(spawns, terrain, width, taken, fail);
   }
   if (errors.length > 0 || !terrain || !decor) return { ok: false, errors };
   return {
@@ -745,6 +749,44 @@ function checkSpikeSpawns(
     taken.set(row * width + col, spawn.id);
     if (problem !== null) {
       fail(`"${spawn.type}" spawn ${spawn.id} ${problem}`, { layer: "spawns", col, row });
+    }
+  }
+}
+
+/** Free cells a fireball needs above the lava surface, in its column (plan 1h4b). */
+const FIREBALL_FREE_ROWS = 7;
+
+/**
+ * A `fireball` (plan 1h4b): a free cell right over the surface of lava, with the 7 cells
+ * over the surface free (no solid, spike nor lava), and no other object in its cell.
+ */
+function checkFireballSpawns(
+  spawns: readonly Spawn[],
+  terrain: readonly number[],
+  width: number,
+  taken: Map<number, number>,
+  fail: (message: string, where?: Omit<TmjError, "file" | "message">) => void,
+): void {
+  const lava = gidOf(LAVA_TILE);
+  const gidAt = (col: number, row: number): number =>
+    row >= 0 && row < MAP_HEIGHT ? (terrain[row * width + col] ?? 0) : -1;
+  for (const spawn of spawns) {
+    if (spawn.type !== "fireball") continue;
+    const { col, row } = spawn;
+    let problem: string | null = null;
+    if (gidAt(col, row + 1) !== lava || gidAt(col, row + 2) !== lava) {
+      problem = "is not right over the surface of a lava pit";
+    } else {
+      for (let k = 0; k < FIREBALL_FREE_ROWS; k += 1) {
+        if (gidAt(col, row - k) !== 0)
+          problem = `needs ${FIREBALL_FREE_ROWS} free cells over the lava`;
+      }
+    }
+    const other = taken.get(row * width + col);
+    if (problem === null && other !== undefined) problem = `overlaps object ${other}`;
+    taken.set(row * width + col, spawn.id);
+    if (problem !== null) {
+      fail(`"fireball" spawn ${spawn.id} ${problem}`, { layer: "spawns", col, row });
     }
   }
 }

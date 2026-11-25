@@ -6,8 +6,9 @@ resolvida. Questão resolvida sai daqui e vai para um ADR ou plano. O histórico
 
 - **Última atualização:** 2026-11-25
 - **Fase:** Fase 1 (MVP).
-- **Próximo passo:** item **1h4b** (lava e bola de fogo): plano curto do architect, pelo plano
-  `docs/plans/1h4-ajuste-da-curva.md`. Depois 1h4c–f, 1k-a e o deploy de prévia 1l-a.
+- **Próximo passo:** item **1h4c** (rotas variadas): revisão dos ADRs 0016, 0012 e 0013 pelo
+  architect, pelo plano `docs/plans/1h4-ajuste-da-curva.md`. Depois 1h4d–f, 1k-a e o deploy de
+  prévia 1l-a.
 
 ## Feito
 
@@ -194,6 +195,20 @@ resolvida. Questão resolvida sai daqui e vai para um ADR ou plano. O histórico
   caminho; plataforma móvel em `pits`, `gaps`, `tunnel-2a` a `-2c` e `high-2` para as fases
   11 a 20 (a entrada da rota cai quase sempre no começo, assunto do 1h4c); o teste "fases 2 a 10
   iguais antes do 1h3" saiu, como o plano previa.
+- 1h4b: lava e bola de fogo (plano `1h4b-lava-e-bola-de-fogo.md`). Sprites derivados em
+  `assets/own/hazards.png` por `scripts/derive-assets.ts` (`pnpm assets:derive`, PNG lido e
+  gravado só com `node:zlib` em `scripts/png.ts`), com `SOURCE.md` e teste de hash e de
+  pixels; aparência aprovada pelo dono na captura (lava = água 33 e 73 recolorida; bola = chama
+  da vela 80 dos doces, sem o pavio, com miolo amarelo). Lava no terreno (GID 34, `~` no
+  desenho): poça ou poço (`lava.ts`, formas conferidas no build), bloqueia como espinho
+  (`isSpike`), mata ao encostar mesmo invulnerável ("Ops! Você caiu na lava."), conta como
+  perigo só na poça. Bola de fogo (`fireball`, `B`) em `moving.ts` (ciclo de 240 passos, 126 px,
+  fórmula por passo) e passagem com espera em `passage.ts` (168 ≥ 3 × 49; poço de 3, bola no
+  meio, 2 colunas de espera). Cena, prévia, conversor, atalho de teste; trechos `lava-pool` e
+  `fire-pit`; moedas na principal de 3 túneis e 6 trechos de rota alta para a faixa do ADR 0016
+  (a zona voltava a pagar mais em 71 fases). E2E da poça, do poço e da espera pela bola. Desvios
+  do plano: corpo da lava do tile 73, não do 53 (borda escura); a caixa da bola é a do sprite
+  (8 × 9 px), conferida no teste dos assets.
 
 ## Limites aceitos
 

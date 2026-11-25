@@ -2,7 +2,7 @@
 // route chunk, the five tests of the validator by route and the count of reward and danger.
 // One move graph, the one of the reachability validator (ADR 0013), searched forwards and
 // backwards and filtered by zone.
-import { isSolid, isSpike } from "./enemies.ts";
+import { isLava, isSolid, isSpike } from "./enemies.ts";
 import { cellOf } from "./geometry.ts";
 import {
   isTimedOrDropSpike,
@@ -353,7 +353,10 @@ export function routeTally(
   }
   for (let row = 0; row < MAP_HEIGHT; row += 1) {
     for (let col = fromCol; col <= toCol; col += 1) {
-      if (isSpike(terrain[row * width + col] ?? 0)) sideOf(col, row).danger += 1;
+      const gid = terrain[row * width + col] ?? 0;
+      // Lava counts as a spike in a pool on the ground, not at the bottom of a pit (1h4b).
+      const pit = isLava(gid) && !isSolid(terrain[(row + 1) * width + col] ?? 0);
+      if (isSpike(gid) && !pit) sideOf(col, row).danger += 1;
     }
   }
   return {

@@ -43,6 +43,7 @@ folha da sua expansão, embutida na fase como segundo tileset (`firstgid` 181; f
 | Terra abaixo da grama: coluna sozinha, borda esquerda, meio, borda direita | 121, 122, 123, 124 |
 | Plataforma de uma linha: bloco sozinho, borda esquerda, meio, borda direita | 1, 2, 3, 4 |
 | Espinho (camada `terrain`) | 69 |
+| Lava (camada `terrain`; no desenho em texto, `~`): a superfície da água marca a célula, o jogo e a prévia desenham com `assets/own/hazards.png` | 34 |
 | Decoração: broto, planta alta, pinheiro, cogumelo | 125, 126, 127, 129 |
 | Decoração: placa com seta | 86 |
 
@@ -67,7 +68,16 @@ chega à coluna vizinha, com 2 a 8 células livres embaixo e então chão sólid
 texto, depois de `platforms`, a seção `phase` tem `col,row=N` para cada `spike-timed` com
 `phase`. Sem `minTier` neles; o periódico desde a dificuldade 4, o do teto desde a 5, nunca no
 túnel. Na prévia, o periódico aparece levantado e o do teto virado, com a coluna da queda
-tracejada. O validador trata os dois como espinho fixo.
+tracejada. O validador trata os dois como espinho fixo, exceto o periódico do piso do túnel
+(passagem com espera, 1h4a).
+
+Lava e bola de fogo (plano 1h4b): lava (`~`) em **poça** (1 linha sobre chão, livre em cima;
+o validador a trata como espinho) ou em **poço** (coluna sem sólido, lava nas linhas 13 e 14,
+bordas com chão na 12 ou acima); encostar mata. Desde a dificuldade 3. `fireball` (letra `B`)
+fica sobre a superfície de um poço de 3 colunas, na do meio, com 2 colunas de chão de espera de
+cada lado e 7 células livres em cima, e `phase` opcional (0 a 3, quartos do ciclo de 4 s), na
+mesma seção `phase`; desde a dificuldade 5. Na prévia, a bola aparece no alto do salto, com a
+coluna tracejada.
 
 ## Fase gerada
 
@@ -152,6 +162,8 @@ Trechos com espinhos que se mexem (1h3b, ADR 0017):
 | `piston` | 7 | três grupos de periódicos (2, 3 e 3 seguidos), entre vãos | sim | andador, voador, voador vertical |
 | `stalactite` | 8 | duas passagens, com um e dois no teto | sim | andador, voador, espinhoso |
 | `foundry` | 9 | móvel sobre um vão de 6, uma que cai, três espinhos fixos (1h4a: no máximo 2 tipos) | sim | andador, espinhoso, voador, voador vertical |
+| `lava-pool` | 3 | uma poça, duas poças e um espinho seguidos, um poço de 3 (1h4b) | não | andador |
+| `fire-pit` | 5 | dois poços de 3 com bola de fogo no meio, fases 0 e 2 (1h4b, o do E2E) | não | nenhum |
 | `forge` | 10 | periódicos dos dois lados de um espinho fixo, mais dois depois de um vão | sim | andador, voador |
 | `grotto` | 10 | passagem com três no teto, depois um espinho fixo | sim | andador, voador, voador vertical, espinhoso |
 

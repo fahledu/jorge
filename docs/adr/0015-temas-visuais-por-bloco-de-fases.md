@@ -8,6 +8,8 @@
   rocha; sai o empréstimo provisório de tema). Sem regra nova.
 - Revisado: 2026-11-23 (plano 1h), plataformas e espinho periódico do ADR 0017 na lista de
   sprites iguais em todos os temas.
+- Revisado: 2026-11-25 (plano `docs/plans/1h4b-lava-e-bola-de-fogo.md`), lava e bola de fogo
+  na lista de sprites iguais em todos os temas, com sprite derivado (ADR 0008).
 
 ## Contexto
 Jogando as fases do 1g, o usuário achou que todas têm a mesma cara: mesmo fundo, mesmo
@@ -47,7 +49,10 @@ personagem; o pack base tem 4 faixas de fundo (2 claras, laranja, verde).
 - **Só terreno e decoração mudam com o tema.** Tiles com papel no jogo (espinho, mola,
   moeda, coração, bandeira, item secreto, e as plataformas móvel e que cai e o espinho que
   sobe e desce do ADR 0017) têm o mesmo sprite em todos os temas, para o jogador
-  reconhecer o perigo, o que se pega e onde se pisa.
+  reconhecer o perigo, o que se pega e onde se pisa. *Revisão 1h4b:* a lava (GID 34 da
+  paleta, ADR 0012) e a bola de fogo (ADR 0017) também: o GID da lava fica na tabela como
+  igual em todos os temas, ao lado do espinho e da placa, e o desenho vem de `assets/own/`
+  (ADR 0008), não da folha do tema.
 - **Fundo:** sempre uma das 4 faixas da folha de fundos do pack base, sobre um céu de
   cor lisa. Cada tema define a faixa, a cor do céu e, se preciso, um tom (tint) sobre a
   faixa. Esses valores são visuais, não regra do jogo: moram numa tabela única do `game`
@@ -74,6 +79,8 @@ personagem; o pack base tem 4 faixas de fundo (2 claras, laranja, verde).
 - Trocar a tabela de tiles do deserto → só mudam as 10 fases do deserto (31 a 40).
 - Trocar só a cor do céu ou o tom de um tema → nenhum arquivo de fase muda.
 - Espinho da fase 95 → mesmo sprite do espinho da fase 5.
+- Lava e bola de fogo da fase 85 (doces) → mesmos sprites da fase 45 (caverna); a vela
+  do tema doces continua decoração.
 
 ## Descartado
 - **3 temas em blocos de tiers (1–30, 31–60, 61–100):** primeira versão deste ADR; 40

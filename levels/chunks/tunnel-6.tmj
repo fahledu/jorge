@@ -109,12 +109,48 @@
           "type": "coin",
           "visible": true,
           "width": 0,
-          "x": 459,
+          "x": 369,
           "y": 135
         },
         {
           "height": 0,
           "id": 5,
+          "name": "",
+          "point": true,
+          "rotation": 0,
+          "type": "coin",
+          "visible": true,
+          "width": 0,
+          "x": 387,
+          "y": 135
+        },
+        {
+          "height": 0,
+          "id": 6,
+          "name": "",
+          "point": true,
+          "rotation": 0,
+          "type": "coin",
+          "visible": true,
+          "width": 0,
+          "x": 405,
+          "y": 135
+        },
+        {
+          "height": 0,
+          "id": 7,
+          "name": "",
+          "point": true,
+          "rotation": 0,
+          "type": "coin",
+          "visible": true,
+          "width": 0,
+          "x": 459,
+          "y": 135
+        },
+        {
+          "height": 0,
+          "id": 8,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -126,7 +162,7 @@
         },
         {
           "height": 0,
-          "id": 6,
+          "id": 9,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -138,7 +174,7 @@
         },
         {
           "height": 0,
-          "id": 7,
+          "id": 10,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -150,7 +186,7 @@
         },
         {
           "height": 0,
-          "id": 8,
+          "id": 11,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -162,7 +198,7 @@
         },
         {
           "height": 0,
-          "id": 9,
+          "id": 12,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -174,7 +210,7 @@
         },
         {
           "height": 0,
-          "id": 10,
+          "id": 13,
           "name": "",
           "point": true,
           "properties": [
@@ -193,7 +229,7 @@
         },
         {
           "height": 0,
-          "id": 11,
+          "id": 14,
           "name": "",
           "point": true,
           "rotation": 0,
@@ -217,7 +253,7 @@
       "objects": [
         {
           "height": 90,
-          "id": 12,
+          "id": 15,
           "name": "",
           "rotation": 0,
           "type": "route",
@@ -235,7 +271,7 @@
     }
   ],
   "nextlayerid": 5,
-  "nextobjectid": 13,
+  "nextobjectid": 16,
   "orientation": "orthogonal",
   "properties": [
     {

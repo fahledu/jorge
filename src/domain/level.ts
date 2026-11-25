@@ -5,12 +5,14 @@ import * as z from "zod/mini";
 import { LEVEL_COUNT, tierOf } from "./curve.ts";
 import { type EnemyType, isSolid, type PatrolRange, patrolRange } from "./enemies.ts";
 import { type Cell, cellOf, cellsWith, pitColumns } from "./geometry.ts";
+import { isLavaSurface } from "./lava.ts";
 import { type Theme, themeOf } from "./theme.ts";
 import {
   BASE_TILECOUNT,
   EXPANSION_SHEETS,
   type ExpansionSheet,
   gidOf,
+  LAVA_TILE,
   SPIKE_TILES,
 } from "./tiles.ts";
 import { dropFloorRow, MAP_HEIGHT, TILE_SIZE, type TmjMap } from "./tmj.ts";
@@ -323,6 +325,8 @@ export interface LevelInfo {
   items: LevelItem[];
   /** Cells of the terrain holding a spike. */
   spikes: Cell[];
+  /** Cells of lava (plan 1h4b); `surface` when the cell above is not lava. */
+  lava: (Cell & { surface: boolean })[];
   /** The secret item of the challenge mode, if the level has one (ADR 0014). */
   secret: { id: number; x: number; y: number } | null;
   /** Enemies with their patrol range (plans 1e and 1g2). */
@@ -339,6 +343,8 @@ export interface LevelInfo {
   timedSpikes: LevelTimedSpike[];
   /** Spikes that fall from the ceiling of a passage (ADR 0017). */
   dropSpikes: LevelDropSpike[];
+  /** Fireballs over lava pits (plan 1h4b), with the `phase` of their cycle. */
+  fireballs: LevelTimedSpike[];
 }
 
 /** A `spike-timed` of ADR 0017. */
@@ -495,6 +501,10 @@ export function readLevelInfo(json: unknown): LevelInfo {
       isItemType(o.type) ? [{ id: o.id, type: o.type, x: o.x, y: o.y }] : [],
     ),
     spikes: cellsWith(terrain, width, SPIKE_TILES.map(gidOf)),
+    lava: cellsWith(terrain, width, [gidOf(LAVA_TILE)]).map((cell) => ({
+      ...cell,
+      surface: isLavaSurface(terrain, width, cell.col, cell.row),
+    })),
     enemies: objects.flatMap((o) => {
       if (!isEnemyType(o.type)) return [];
       const cell = cellOf(o);
@@ -507,6 +517,13 @@ export function readLevelInfo(json: unknown): LevelInfo {
     fallers: platformsOf(objects, "faller", levelNumber),
     timedSpikes: objects.flatMap((o) => {
       if (o.type !== "spike-timed") return [];
+      const phase = o.properties?.find((p) => p.name === "phase")?.value ?? 0;
+      if (typeof phase !== "number" || !Number.isInteger(phase) || phase < 0 || phase > 3)
+        throw new Error(`level ${levelNumber}: bad "phase" on ${o.id}`);
+      return [{ id: o.id, ...cellOf(o), phase }];
+    }),
+    fireballs: objects.flatMap((o) => {
+      if (o.type !== "fireball") return [];
       const phase = o.properties?.find((p) => p.name === "phase")?.value ?? 0;
       if (typeof phase !== "number" || !Number.isInteger(phase) || phase < 0 || phase > 3)
         throw new Error(`level ${levelNumber}: bad "phase" on ${o.id}`);

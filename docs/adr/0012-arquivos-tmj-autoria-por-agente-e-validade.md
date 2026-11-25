@@ -15,6 +15,9 @@
 - Revisão: 2026-11-25 (plano 1h4, item 1h4a), o voador vertical alcança quem anda embaixo
   dele. Na rodada de diagnóstico, o da fase 100 (coluna 27) nascia na linha 5 e descia só até
   a 8, com o chão na 13: parado embaixo, nunca pegava.
+- Revisão: 2026-11-25 (plano `docs/plans/1h4b-lava-e-bola-de-fogo.md`, aprovado pelo dono):
+  lava na camada `terrain` (poço e poça), spawn `fireball` e a exceção do arco para a bola de
+  fogo que passa na passagem com espera (ADR 0017).
 
 ## Contexto
 O ADR 0005 define as camadas e as propriedades de trechos e fases manuais, mas supunha
@@ -60,9 +63,15 @@ não muda nenhuma decisão dele.
   `flag`, `walker`, `flyer`, `spiky`, `flyer-v`, `coin`, `heart`, `spring`, `secret`
   (espinhoso, voador vertical e item secreto: ADR 0014), e `mover`, `faller`,
   `spike-timed` e `spike-drop` (plataformas, espinho periódico e espinho que cai do teto,
-  com as propriedades e a conferência do ADR 0017). Propriedades de objeto além de
+  com as propriedades e a conferência do ADR 0017), e `fireball` (bola de fogo, *revisão
+  1h4b*, ADR 0017). Propriedades de objeto além de
   `minTier`: `length` (int) no `mover` e no `faller`, `travel` (int) no `mover`, `phase`
-  (int, opcional) no `spike-timed`; na fase gerada saem como no trecho, em ordem de nome.
+  (int, opcional) no `spike-timed` e no `fireball`; na fase gerada saem como no trecho, em
+  ordem de nome.
+- **Bola de fogo** (*revisão 1h4b*): a célula do spawn `fireball` é livre, a de baixo é a
+  superfície de um poço de lava, e as 7 células acima da superfície, na coluna, são livres
+  (sem sólido, espinho nem lava). Sem `minTier`. O resto da conferência (forma do poço, chão
+  de espera) está no ADR 0017.
   O ponto fica dentro do mapa; a
   célula do spawn é `floor(x / 18)`, `floor(y / 18)`. Propriedade opcional `minTier`
   (int, 1 a 10) só em `walker`, `flyer`, `spiky`, `flyer-v`, `coin`, `heart`, `spring` e
@@ -92,11 +101,24 @@ não muda nenhuma decisão dele.
     os inimigos com spawn fora dela; (b) zona: terreno só com as células da zona, os
     inimigos com spawn nela e só os vãos com as duas bordas. O trilho é sempre o calculado
     do terreno inteiro. Sem zona, nada muda.
+  - **Exceção da bola de fogo** (*revisão 1h4b*): a `fireball` que cumpre a passagem com
+    espera (ADR 0017) fica fora desta conferência; a que não cumpre faz o build falhar pela
+    regra de lá. Qualquer outro inimigo continua proibido no arco, inclusive no poço com bola.
+    A lava não muda a definição de vão (não é sólida).
 - **Início e bandeira:** fase manual tem exatamente um `start` e um `flag`. Trecho só
   tem `start` se tiver a tag `start`, e só tem `flag` se tiver a tag `finish` (um de
   cada); os demais trechos não têm nenhum.
 - Espinho é tile da camada `terrain`, reconhecido pela tabela de `src/domain/tiles.ts`
   (ADR 0008), não spawn.
+- **Lava** (*revisão 1h4b*): tile da camada `terrain`, o GID 34 da paleta base (a superfície
+  da água do pack base serve de marcador; o jogo e a prévia a desenham com o sprite de
+  `assets/own/`, ADR 0008, e escolhem superfície ou corpo pela célula de cima). Só duas
+  formas; qualquer outra (lava no ar, poça de 2 linhas, poço só com a linha 14, lava sob
+  bloco) faz o build falhar com o arquivo, a coluna e a linha:
+  - **poço:** coluna sem nenhuma célula sólida, lava nas linhas 13 e 14 e as demais livres;
+    as bordas do vão com o chão na linha 12 ou acima;
+  - **poça:** 1 linha de lava com célula sólida sem lava embaixo e célula livre em cima.
+  No desenho em texto, `~` no terreno; o spawn `fireball` é `B`.
 - **Propriedades:** as do ADR 0013 para trecho; fase manual não tem nenhuma (o número
   vem do nome do arquivo). Propriedade, camada, tipo de spawn ou campo desconhecido é
   erro (pega erro de digitação).
@@ -185,6 +207,14 @@ as expansões da Kenney (ADR 0008) não trazem `.tsx`.
   como hoje (fora do base).
 - Folha da expansão com 289 px de largura em vez de 288, ou ausente em
   `assets/kenney/` → build falha nomeando o arquivo.
+- Lava nas linhas 13 e 14 de uma coluna sem sólido → poço aceito, e a coluna continua vão
+  no arco; lava só na 14, poça de 2 linhas ou lava no ar → build falha com a coluna e a
+  linha.
+- Poço de 3 com `fireball` no meio e chão de espera dos dois lados (ADR 0017) → aceito no
+  arco; a mesma bola sem chão de espera → build falha com o arquivo e a coluna; voador no
+  arco desse poço → build falha.
+- `fireball` com uma célula sólida 5 linhas acima da superfície, ou sobre uma poça → build
+  falha.
 
 ## Descartado
 - **Dono desenhando no Tiled:** decisão do usuário.

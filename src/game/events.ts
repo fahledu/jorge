@@ -11,7 +11,7 @@ export interface GameEvents {
   /** game → ui: the player touched the flag; the points of the attempt (ADR 0006). */
   levelCompleted: { levelNumber: number; summary: ScoreSummary };
   /** game → ui: the attempt was lost (fell or no hearts); the death effect starts. */
-  attemptLost: { levelNumber: number; reason: "fell" | "hearts" };
+  attemptLost: { levelNumber: number; reason: "fell" | "hearts" | "lava" };
   /** game → ui: an attempt started (the first one too). */
   attemptStarted: { levelNumber: number; attempt: number };
   /** ui → game: continue the paused level. */

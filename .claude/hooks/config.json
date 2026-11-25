@@ -10,6 +10,7 @@
   "owners": {
     "docs/adr/": "architect",
     "levels/": "game",
+    "assets/own/": "game",
     "infra/": "devops",
     ".github/": "devops"
   },

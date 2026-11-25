@@ -18,6 +18,9 @@ export interface LevelCells {
   start: Cell;
   flag: Cell;
   spikes: Cell[];
+  /** Lava cells and fireballs (plan 1h4b). */
+  lava: (Cell & { surface: boolean })[];
+  fireballs: (Cell & { id: number; phase: number })[];
   items: (Cell & { id: number; type: string })[];
   enemies: (Cell & { id: number; type: string })[];
   /** Columns open to the bottom of the map (plan 1g, decision 6). */
@@ -131,6 +134,8 @@ export function installTestHooks(
         start: cellOf(info.start),
         flag: cellOf(info.flag),
         spikes: info.spikes,
+        lava: info.lava,
+        fireballs: info.fireballs,
         items: info.items.map((item) => ({ id: item.id, type: item.type, ...cellOf(item) })),
         enemies: info.enemies.map((enemy) => ({
           id: enemy.id,

@@ -2,6 +2,8 @@
 
 - Status: Aceito
 - Data: 2026-11-18
+- Revisão: 2026-11-25 (plano `docs/plans/1h4b-lava-e-bola-de-fogo.md`, aprovado pelo dono):
+  derivados em `assets/own/` gerados por script e conferidos por hash.
 
 ## Contexto
 Os gráficos vêm do pack Pixel Platformer 1.2 da Kenney (CC0, crédito opcional), hoje na
@@ -20,6 +22,16 @@ Pack inteiro no git pesa e mistura o que se usa com o que não se usa.
   cópia e o SHA-256 de cada arquivo copiado. Um teste confere os hashes.
 - **Arquivos do pack não são editados.** Recorte, recoloração ou animação derivada vai
   para `assets/own/` com a origem anotada no `SOURCE.md` dela.
+- **Derivados em `assets/own/`** (*revisão 1h4b*):
+  - Gerados por um script versionado em `scripts/` (`pnpm assets:derive`), determinístico e
+    sem dependência nova (leitura e escrita de PNG com `node:zlib`); nunca editados à mão.
+  - `assets/own/SOURCE.md` registra, por arquivo: a origem (pack, arquivo, id do tile ou
+    retângulo), a operação (recorte, recoloração, ampliação), o comando, a licença da origem
+    (CC0) e o SHA-256. O crédito à Kenney cobre os derivados.
+  - Um teste confere a lista e os hashes, como em `assets/kenney/`, e outro roda a derivação
+    em memória e compara os **pixels** com os do arquivo gravado (não os bytes: a compressão
+    pode mudar com a versão do zlib).
+  - Primeiro uso: `assets/own/hazards.png`, com lava e bola de fogo (ADR 0017).
 - **A pasta `packs/` da raiz fica fora do git** (`.gitignore`), uma subpasta por pack
   (`pixel-platformer/` é o pack base); é só a fonte local para copiar arquivo novo
   quando um trecho ou um tema precisar.
@@ -47,6 +59,8 @@ Pack inteiro no git pesa e mistura o que se usa com o que não se usa.
 - Sprite novo do pack preciso para uma feature → copiado da pasta local e registrado no
   `SOURCE.md` no mesmo commit.
 - Arquivo de expansão sem o `License.txt` da expansão copiado ao lado → teste falha.
+- Arquivo em `assets/own/` com hash diferente do `SOURCE.md` dela, ou fora da lista → teste
+  falha; derivação que dá um pixel diferente do arquivo gravado → teste falha.
 
 ## Descartado
 - **Pack inteiro no git:** inclui o projeto do Construct 3 e 180 PNGs avulsos que o jogo

@@ -8,7 +8,8 @@
 // `tags`), then the sections `terrain`, `decor` and `spawns`, each a grid of 15 lines, then
 // `minTier` with one `col,row=N` per line, then `platforms` with one `col,row length=N` (and
 // ` travel=N` on a `mover`) per platform (ADR 0017), then `phase` with one `col,row=N` per
-// `spike-timed` whose phase is set (ADR 0017). Terrain: `#` ground, `=` platform, `^` spike,
+// `spike-timed` or `fireball` whose phase is set (ADR 0017). Terrain: `#` ground, `=` platform,
+// `~` lava (plan 1h4b), `^` spike,
 // `.` empty. A route chunk adds `routeKind` to the header and a `routes` grid (`z` zone, `.`
 // outside; ADR 0016), turned into rectangles by a fixed rule (runs of `z` per row, merged
 // with the row below when equal). The edge variants of ground and platform are not drawn:
@@ -47,6 +48,7 @@ const SPAWN_LETTERS: Record<SpawnType, string> = {
   mover: "P",
   faller: "Q",
   "spike-timed": "T",
+  fireball: "B",
   "spike-drop": "D",
 };
 const LETTER_SPAWNS = new Map(
@@ -64,6 +66,8 @@ const DECOR_CHARS = new Map<number, string>([
 const CHAR_DECOR = new Map([...DECOR_CHARS].map(([gid, char]) => [char, gid]));
 
 const SPIKE_GID = 69;
+/** Lava: the water surface GID of the base palette (plan 1h4b). */
+const LAVA_GID = 34;
 const GRASS = EDGE_FAMILIES[0] as readonly number[];
 const DIRT = EDGE_FAMILIES[1] as readonly number[];
 const PLATFORM = EDGE_FAMILIES[2] as readonly number[];
@@ -111,6 +115,7 @@ export function toAscii(map: TmjMap, name: string): string {
     const gid = map.terrain[row * width + col] ?? 0;
     if (gid === 0) return ".";
     if (gid === SPIKE_GID) return "^";
+    if (gid === LAVA_GID) return "~";
     if (GRASS.includes(gid) || DIRT.includes(gid)) return "#";
     if (PLATFORM.includes(gid)) return "=";
     throw new Error(`terrain (col ${col}, row ${row}): GID ${gid} is not in the base palette`);
@@ -288,8 +293,8 @@ export function fromAscii(text: string): Drawing {
       const char = cellAt("terrain", col, row);
       const at = row * width + col;
       if (char === ".") continue;
-      if (char === "^") {
-        terrain[at] = SPIKE_GID;
+      if (char === "^" || char === "~") {
+        terrain[at] = char === "^" ? SPIKE_GID : LAVA_GID;
         continue;
       }
       if (char !== "#" && char !== "=") {

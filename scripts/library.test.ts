@@ -95,13 +95,16 @@ const dropRoofs = (map: TmjMap): Set<number> => {
 };
 const has = (map: TmjMap, type: string) => map.spawns.some((s) => s.type === type);
 const SPIKE_GID = 69;
+/** Lava: the water surface GID of the base palette (plan 1h4b). */
+const LAVA_GID = 34;
 const DIFFICULTIES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
 describe("chunk library", () => {
   it("has the middle chunks of plans 1h and 1h3 by difficulty", () => {
     // 6, 4 and then 3 of plan 1h, plus plan 1h3: movers in 2, 5 and 8, fallers in 3, 6 and 9,
-    // timed spikes in 4, 7 and 10, ceiling spikes in 5, 8 and 10, all four in 6 and 9.
-    const counts = [6, 5, 4, 4, 5, 5, 4, 5, 5, 5];
+    // timed spikes in 4, 7 and 10, ceiling spikes in 5, 8 and 10, all four in 6 and 9; plan
+    // 1h4b: lava in 3, fireballs in 5.
+    const counts = [6, 5, 5, 4, 6, 5, 4, 5, 5, 5];
     for (const d of DIFFICULTIES)
       expect(byDifficulty(d), `difficulty ${d}`).toHaveLength(counts[d - 1] as number);
   });
@@ -349,6 +352,7 @@ describe("chunk library", () => {
       faller: 3,
       "spike-timed": 4,
       "spike-drop": 5,
+      fireball: 5,
     };
     for (const { name, map } of chunks) {
       const zone = zoneMask(map.width, map.routes);
@@ -393,8 +397,16 @@ describe("chunk library", () => {
     ).toBe(true);
   });
 
-  it("has at most 2 of the 4 types of ADR 0017 in a chunk (revision 1h4)", () => {
-    const types = ["mover", "faller", "spike-timed", "spike-drop"];
+  it("puts lava from difficulty 3 on (plan 1h4b)", () => {
+    for (const { name, map } of chunks) {
+      if (!map.terrain.includes(LAVA_GID)) continue;
+      expect(chunkOf(map).difficulty, `${name}: lava`).toBeGreaterThanOrEqual(3);
+    }
+    expect(chunks.some(({ map }) => map.terrain.includes(LAVA_GID))).toBe(true);
+  });
+
+  it("has at most 2 of the 5 types of ADR 0017 in a chunk (revisions 1h4 and 1h4b)", () => {
+    const types = ["mover", "faller", "spike-timed", "spike-drop", "fireball"];
     for (const { name, map } of chunks) {
       const found = types.filter((type) => has(map, type));
       expect(found.length, `${name}: ${found.join(", ")}`).toBeLessThanOrEqual(2);

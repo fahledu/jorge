@@ -7,6 +7,7 @@ import path from "node:path";
 import { enemiesInArcs } from "../src/domain/arc.ts";
 import { flyersOutOfReach } from "../src/domain/enemies.ts";
 import { generateLevel, type LibraryChunk } from "../src/domain/generator.ts";
+import { lavaShapeErrors } from "../src/domain/lava.ts";
 import {
   buildGeneratedLevel,
   buildManualLevel,
@@ -14,7 +15,7 @@ import {
   LEVEL_COUNT,
   tierOf,
 } from "../src/domain/level.ts";
-import { waitingPassageErrors } from "../src/domain/passage.ts";
+import { fireballPassageErrors, waitingPassageErrors } from "../src/domain/passage.ts";
 import { checkReachable } from "../src/domain/reach.ts";
 import { checkRouteChunk, checkRoutes, zoneMask } from "../src/domain/routes.ts";
 import { applyTheme, THEMES, type Theme, themeOf } from "../src/domain/theme.ts";
@@ -116,6 +117,11 @@ const flyerMessage = (
 const passageMessage = (where: string, found: { id: number; col: number }): string =>
   `${where}: "spike-timed" spawn ${found.id} on the floor of the tunnel needs 2 free standing columns each side, with no other spike (column ${found.col}); ADR 0017, waiting passage`;
 
+const lavaMessage = (where: string, found: { col: number; row: number; message: string }): string =>
+  `${where}: ${found.message} (column ${found.col}, row ${found.row}); plan 1h4b`;
+const fireballMessage = (where: string, found: { id: number; col: number }): string =>
+  `${where}: "fireball" spawn ${found.id} needs a lava pit of 3 with it in the middle, 2 standing columns each side, alone and with no platform over it (column ${found.col}); ADR 0017, waiting passage`;
+
 /** Plans every level in memory; stops at the first error (ADR 0012). */
 export function planLevels(root: string): LevelPlan {
   const outDir = path.join(root, GENERATED_DIR);
@@ -189,6 +195,8 @@ export function planLevels(root: string): LevelPlan {
     ...waitingPassageErrors({ ...map, zone: zoneMask(map.width, map.routes) }).map((f) =>
       passageMessage(`${CHUNKS_DIR}/${name}.tmj`, f),
     ),
+    ...lavaShapeErrors(map).map((f) => lavaMessage(`${CHUNKS_DIR}/${name}.tmj`, f)),
+    ...fireballPassageErrors(map).map((f) => fireballMessage(`${CHUNKS_DIR}/${name}.tmj`, f)),
   ]);
   if (libraryErrors.length > 0) return fail(...libraryErrors);
   const widths = new Map(library.map((c) => [c.name, c.map.width]));
@@ -285,6 +293,12 @@ export function planLevels(root: string): LevelPlan {
     if (start === undefined || flag === undefined) {
       return fail(`${label}: needs one "start" and one "flag" spawn`);
     }
+    // Lava and fireballs again on the whole level: a join can break them (plan 1h4b).
+    const shapes = [
+      ...lavaShapeErrors(map).map((f) => lavaMessage(label, f)),
+      ...fireballPassageErrors(map).map((f) => fireballMessage(label, f)),
+    ];
+    if (shapes.length > 0) return fail(...shapes);
     const reach = checkReachable({
       width: map.width,
       terrain: map.terrain,

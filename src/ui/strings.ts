@@ -22,6 +22,7 @@ export const strings = {
   timeBonusLine: (used: string, target: string): string => `Bônus de tempo (${used} de ${target})`,
   total: "Total",
   fell: "Ops! Você caiu.",
+  lava: "Ops! Você caiu na lava.",
   outOfHearts: "Ops! Acabaram os corações.",
   restarting: (levelNumber: number): string => `Recomeçando a fase ${levelNumber}…`,
 } as const;

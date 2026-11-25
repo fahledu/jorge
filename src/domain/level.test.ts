@@ -166,6 +166,8 @@ describe("buildManualLevel", () => {
       fallers: [],
       timedSpikes: [],
       dropSpikes: [],
+      lava: [],
+      fireballs: [],
     });
   });
 

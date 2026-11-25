@@ -25,7 +25,8 @@
     "levels:check": "node scripts/check-levels.ts",
     "levels:preview": "node scripts/level-preview.ts",
     "levels:ascii": "node scripts/chunk-ascii.ts ascii",
-    "levels:draw": "node scripts/chunk-ascii.ts draw"
+    "levels:draw": "node scripts/chunk-ascii.ts draw",
+    "assets:derive": "node scripts/derive-assets.ts"
   },
   "dependencies": {
     "phaser": "3.90.0",

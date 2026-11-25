@@ -2,6 +2,7 @@ import Phaser from "phaser";
 import tilesUrl from "../../../assets/kenney/Tilemap/tilemap_packed.png";
 import backgroundsUrl from "../../../assets/kenney/Tilemap/tilemap-backgrounds_packed.png";
 import charactersUrl from "../../../assets/kenney/Tilemap/tilemap-characters_packed.png";
+import hazardsUrl from "../../../assets/own/hazards.png";
 import {
   type AttemptState,
   type EnemyContact,
@@ -37,6 +38,7 @@ import {
   springBox,
 } from "../../domain/geometry.ts";
 import { hudFields } from "../../domain/hud.ts";
+import { lavaBox } from "../../domain/lava.ts";
 import type {
   LevelDropSpike,
   LevelEnemy,
@@ -63,11 +65,16 @@ import {
   dropTriggered,
   FALLER_IDLE,
   type FallerState,
+  FIREBALL_FRAME_TOP,
+  type Fireball,
+  type FireballState,
   fallerDrop,
   fallerLanded,
   fallerShake,
   fallerSolid,
   fallerStep,
+  fireballAt,
+  fireballBox,
   type MoverSpec,
   moverX,
   type PlatformBox,
@@ -87,6 +94,7 @@ import {
   COIN_TILE,
   FLAG_TILES,
   gidOf,
+  HAZARD_FRAMES,
   HEART_TILES,
   PLATFORM_TILES,
   platformFrames,
@@ -104,6 +112,8 @@ import type { LevelData } from "../levels.ts";
 import { EXPANSION_TEXTURES, type ThemeLook, themeLook } from "../themes.ts";
 
 const TILES = "tiles";
+/** Lava and fireball of plan 1h4b, from `assets/own/`. */
+const HAZARDS = "hazards";
 const BACKGROUNDS = "backgrounds";
 const FLAG_WAVE = "flag-wave";
 /** Flag cloth animation, frames per second. */
@@ -248,6 +258,14 @@ interface TimedSpikeEntry {
   box: Rect;
 }
 
+/** A fireball over a lava pit (plan 1h4b): its image, its cycle and its box. */
+interface FireballEntry {
+  info: LevelTimedSpike;
+  image: Phaser.GameObjects.Image;
+  ball: Fireball;
+  box: Rect;
+}
+
 /** A `spike-drop` on the map (ADR 0017); `box` is valid only when `hurts`. */
 interface DropSpikeEntry {
   info: LevelDropSpike;
@@ -263,6 +281,7 @@ export interface MovingSnapshot {
   fallers: { id: number; col: number; row: number; state: FallerState["kind"] }[];
   timedSpikes: { id: number; col: number; row: number; state: TimedSpikeState; hurts: boolean }[];
   dropSpikes: { id: number; col: number; row: number; state: DropState["kind"] }[];
+  fireballs: { id: number; col: number; row: number; state: FireballState; risePx: number }[];
   /** Id of the platform the player stands on, or null. */
   standingOn: number | null;
   /** Steps of the attempt the platforms have counted. */
@@ -333,7 +352,10 @@ export class LevelScene extends Phaser.Scene {
   readonly #ride: Ride = { landedOn: -1, feetY: 0, carryDx: 0 };
   #timedSpikes: TimedSpikeEntry[] = [];
   #dropSpikes: DropSpikeEntry[] = [];
+  #fireballs: FireballEntry[] = [];
   readonly #dropShift = { x: 0, y: 0 };
+  /** Kill boxes of the lava cells (plan 1h4b). */
+  #lavaIndex = new ColumnIndex<Rect>([], (box) => box, 0);
   // Still things by column (plan 1g, decision 5): a step looks only where the player is.
   #spikeIndex = new ColumnIndex<Rect>([], (box) => box, 0);
   #pickupIndex = new ColumnIndex<Pickup>([], (pickup) => pickup.box, 0);
@@ -404,6 +426,7 @@ export class LevelScene extends Phaser.Scene {
     this.#standingOn = null;
     this.#timedSpikes = [];
     this.#dropSpikes = [];
+    this.#fireballs = [];
     this.#box.left = this.#box.top = this.#box.right = this.#box.bottom = 0;
     this.#dying = null;
   }
@@ -413,6 +436,9 @@ export class LevelScene extends Phaser.Scene {
       this.load.spritesheet(TILES, tilesUrl, { frameWidth: TILE_SIZE, frameHeight: TILE_SIZE });
     }
     if (!this.textures.exists(BACKGROUNDS)) this.load.image(BACKGROUNDS, backgroundsUrl);
+    if (!this.textures.exists(HAZARDS)) {
+      this.load.spritesheet(HAZARDS, hazardsUrl, { frameWidth: TILE_SIZE, frameHeight: TILE_SIZE });
+    }
     if (!this.textures.exists(CHARACTERS)) {
       this.load.spritesheet(CHARACTERS, charactersUrl, { frameWidth: 24, frameHeight: 24 });
     }
@@ -446,6 +472,19 @@ export class LevelScene extends Phaser.Scene {
     // spikes (plan 1d, decision 1). Phaser's tile index is the GID, not the local id.
     terrain.setCollisionByExclusion([-1, ...SPIKE_TILES.map(gidOf)]);
     this.#spikeIndex = new ColumnIndex(info.spikes.map(spikeBox), (box) => box, info.widthInTiles);
+    // Lava (plan 1h4b): out of the layer (no drawing, no collision), drawn from its own sheet.
+    for (const { col, row, surface } of info.lava) {
+      terrain.removeTileAt(col, row);
+      const frame = surface ? HAZARD_FRAMES.lavaSurface : HAZARD_FRAMES.lavaBody;
+      this.add.image(col * TILE_SIZE, row * TILE_SIZE, HAZARDS, frame).setOrigin(0, 0);
+    }
+    this.#lavaIndex = new ColumnIndex(
+      info.lava.map((cell) =>
+        lavaBox(cell, cell.surface, { left: 0, top: 0, right: 0, bottom: 0 }),
+      ),
+      (box) => box,
+      info.widthInTiles,
+    );
 
     this.#flag = flagZone(info.flag);
     this.#createFlag(info.flag);
@@ -455,6 +494,7 @@ export class LevelScene extends Phaser.Scene {
     this.#createEnemies(info.enemies);
     this.#createPlatforms(info.movers, info.fallers);
     this.#createSpikes(info.timedSpikes, info.dropSpikes);
+    this.#createFireballs(info.fireballs);
     if (this.#data.showSecret && info.secret) {
       const { col, row } = cellOf(info.secret);
       this.add.image(col * TILE_SIZE, row * TILE_SIZE, TILES, SECRET_TILE).setOrigin(0, 0);
@@ -569,11 +609,19 @@ export class LevelScene extends Phaser.Scene {
       row: info.row,
       state: state.kind,
     }));
+    const fireballs = this.#fireballs.map(({ info, ball }) => ({
+      id: info.id,
+      col: info.col,
+      row: info.row,
+      state: ball.state,
+      risePx: ball.risePx,
+    }));
     return {
       movers,
       fallers,
       timedSpikes,
       dropSpikes,
+      fireballs,
       standingOn: this.#standingOn,
       steps: this.#platformSteps,
     };
@@ -638,7 +686,7 @@ export class LevelScene extends Phaser.Scene {
 
     if (this.#status !== "playing") return;
     if (isBelowMap(body.top)) {
-      this.#die(true);
+      this.#die("fell");
       return;
     }
     const box = this.#box;
@@ -646,6 +694,13 @@ export class LevelScene extends Phaser.Scene {
     box.top = body.top;
     box.right = body.right;
     box.bottom = body.bottom;
+    // Lava kills, with hearts left or invulnerable, like a fall (plan 1h4b).
+    for (const lava of this.#lavaIndex.query(box.left, box.right, this.#nearSpikes)) {
+      if (overlaps(box, lava)) {
+        this.#die("lava");
+        return;
+      }
+    }
     const touchedSpikes = this.#touchedSpikes;
     touchedSpikes.length = 0;
     for (const spike of this.#spikeIndex.query(box.left, box.right, this.#nearSpikes)) {
@@ -657,6 +712,9 @@ export class LevelScene extends Phaser.Scene {
     }
     for (const drop of this.#dropSpikes) {
       if (drop.hurts && overlaps(box, drop.box)) touchedSpikes.push(drop.box);
+    }
+    for (const fire of this.#fireballs) {
+      if (fire.ball.hurts && overlaps(box, fire.box)) touchedSpikes.push(fire.box);
     }
     const enemyContacts = this.#enemyContacts;
     enemyContacts.length = 0;
@@ -696,7 +754,7 @@ export class LevelScene extends Phaser.Scene {
       return;
     }
     if (result.outcome === "dead") {
-      this.#die(false);
+      this.#die("hearts");
       return;
     }
     // Impulse of the step (ADR 0006): a push wins over the bounce, the bounce over a spring.
@@ -812,6 +870,17 @@ export class LevelScene extends Phaser.Scene {
         .setPosition(info.col * TILE_SIZE + shake, info.row * TILE_SIZE + sunk)
         .setCrop(0, 0, TILE_SIZE, TILE_SIZE - sunk);
     }
+    for (const fire of this.#fireballs) {
+      const { info, ball, image, box } = fire;
+      fireballAt(info.phase, steps, ball);
+      fireballBox(info, ball.risePx, box);
+      // The top of the flame is `risePx` over the lava; upside down on the way down.
+      const surface = (info.row + 1) * TILE_SIZE;
+      image
+        .setPosition(info.col * TILE_SIZE, surface - ball.risePx - FIREBALL_FRAME_TOP)
+        .setFlipY(ball.state === "falling")
+        .setVisible(ball.state !== "hidden");
+    }
     const body = this.#box;
     for (const drop of this.#dropSpikes) {
       const { info } = drop;
@@ -865,13 +934,14 @@ export class LevelScene extends Phaser.Scene {
     }
   }
 
-  /** Death by 0 hearts or by falling (ADR 0006): the angel effect, then a restart. */
-  #die(fell: boolean): void {
+  /** Death by 0 hearts, a fall or lava (ADR 0006, ADR 0014): the angel, then a restart. */
+  #die(reason: "fell" | "hearts" | "lava"): void {
+    const fell = reason === "fell";
     this.#status = "dying";
     this.#data.controls.setEnabled(false);
     this.#data.bus.emit("attemptLost", {
       levelNumber: this.#data.level.info.levelNumber,
-      reason: fell ? "fell" : "hearts",
+      reason,
     });
     const body = this.#player.body;
     body.stop();
@@ -1026,6 +1096,19 @@ export class LevelScene extends Phaser.Scene {
       const box = { left: 0, top: 0, right: 0, bottom: 0 };
       const state = dropArmed();
       this.#dropSpikes.push({ info, image, state, box, hurts: dropBox(info, state, box) });
+    }
+  }
+
+  #createFireballs(fireballs: readonly LevelTimedSpike[]): void {
+    for (const info of fireballs) {
+      const image = this.add
+        .image(0, 0, HAZARDS, HAZARD_FRAMES.fireball)
+        .setOrigin(0, 0)
+        .setVisible(false);
+      const ball: Fireball = { state: "hidden", risePx: 0, hurts: false };
+      fireballAt(info.phase, 0, ball);
+      const box = fireballBox(info, ball.risePx, { left: 0, top: 0, right: 0, bottom: 0 });
+      this.#fireballs.push({ info, image, ball, box });
     }
   }
 

@@ -3,7 +3,7 @@
 // patrol range worked out once from the terrain, and contact with the player is decided
 // here, by boxes (ADR 0004).
 import { overlaps, type Rect } from "./geometry.ts";
-import { gidOf, SPIKE_TILES } from "./tiles.ts";
+import { gidOf, LAVA_TILE, SPIKE_TILES } from "./tiles.ts";
 import { MAP_HEIGHT, TILE_SIZE } from "./tmj.ts";
 
 export type EnemyType = "walker" | "flyer" | "spiky" | "flyer-v";
@@ -63,9 +63,19 @@ export interface PatrolState {
 }
 
 const SPIKE_GIDS: readonly number[] = SPIKE_TILES.map(gidOf);
+const LAVA_GID = gidOf(LAVA_TILE);
 
+/** Lava (plan 1h4b): it kills on contact, and blocks like a spike everywhere else. */
+export function isLava(gid: number): boolean {
+  return gid === LAVA_GID;
+}
+
+/**
+ * A cell that is neither ground nor passage: a spike tile, or lava, which the validator, the
+ * trails, the arcs and the straights treat as a spike (ADR 0013, revision 1h4b).
+ */
 export function isSpike(gid: number): boolean {
-  return SPIKE_GIDS.includes(gid);
+  return SPIKE_GIDS.includes(gid) || gid === LAVA_GID;
 }
 
 /** Solid terrain: any tile but a spike. */

@@ -25,7 +25,13 @@ const library: LibraryChunk[] = readdirSync(dir)
     return { name: name.slice(0, -".tmj".length), map: parsed.map };
   });
 const widths = new Map(library.map((c) => [c.name, c.map.width]));
-const MOVING: ReadonlySet<string> = new Set(["mover", "faller", "spike-timed", "spike-drop"]);
+const MOVING: ReadonlySet<string> = new Set([
+  "mover",
+  "faller",
+  "spike-timed",
+  "spike-drop",
+  "fireball",
+]);
 
 const levels = Array.from({ length: 99 }, (_, i) => {
   const n = i + 2;

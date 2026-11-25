@@ -5,8 +5,16 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { chromium } from "@playwright/test";
+import { FIREBALL_FRAME_TOP, FIREBALL_RISE_PX } from "../src/domain/moving.ts";
 import { entryPointsOf, zoneMask } from "../src/domain/routes.ts";
-import { gidOf, PLATFORM_TILES, platformFrames, SPIKE_TILES } from "../src/domain/tiles.ts";
+import {
+  gidOf,
+  HAZARD_FRAMES,
+  LAVA_TILE,
+  PLATFORM_TILES,
+  platformFrames,
+  SPIKE_TILES,
+} from "../src/domain/tiles.ts";
 import {
   MAP_HEIGHT,
   parseTmj,
@@ -45,6 +53,7 @@ const MARKERS: Record<SpawnType, { letter: string; color: string }> = {
   faller: { letter: "Q", color: "#546e7a" },
   "spike-timed": { letter: "T", color: "#e65100" },
   "spike-drop": { letter: "D", color: "#bf360c" },
+  fireball: { letter: "B", color: "#ff6f00" },
 };
 
 interface PreviewMap {
@@ -247,6 +256,7 @@ async function render(
         markers,
         platformGids,
         spikeGid,
+        lava,
         zoom,
       }) => {
         const image = new Image();
@@ -255,6 +265,24 @@ async function render(
         const canvas = document.createElement("canvas");
         const ctx = canvas.getContext("2d");
         if (!ctx) throw new Error("no 2D context");
+        const hazards = new Image();
+        hazards.src = lava.url;
+        await hazards.decode();
+        const drawHazard = (
+          frame: number,
+          x: number,
+          y: number,
+          size: number,
+          flip = false,
+        ): void => {
+          ctx.save();
+          if (flip) {
+            ctx.translate(0, 2 * y + size);
+            ctx.scale(1, -1);
+          }
+          ctx.drawImage(hazards, frame * tile, 0, tile, tile, x, y, size, size);
+          ctx.restore();
+        };
         const expansion = task.kind === "map" ? task.map.expansion : undefined;
         const expansionImage = new Image();
         if (expansion) {
@@ -310,7 +338,13 @@ async function render(
           ctx.fillRect(0, 0, canvas.width, height * size);
           for (const data of [map.decor, map.terrain]) {
             data.forEach((gid, i) => {
-              drawTile(gid, (i % map.width) * size, Math.floor(i / map.width) * size, size);
+              const x = (i % map.width) * size;
+              const y = Math.floor(i / map.width) * size;
+              if (data === map.terrain && gid === lava.gid) {
+                // Lava (plan 1h4b): the surface frame under a cell that is not lava.
+                const surface = (map.terrain[i - map.width] ?? 0) !== lava.gid;
+                drawHazard(surface ? lava.frames.lavaSurface : lava.frames.lavaBody, x, y, size);
+              } else drawTile(gid, x, y, size);
             });
           }
           // Zone of the alternative route: a tint, its outline, and `E` over the entries.
@@ -400,6 +434,20 @@ async function render(
             );
             ctx.setLineDash([]);
           }
+          // Fireballs (plan 1h4b): at the top of their jump, with the column of it outlined.
+          for (const spawn of map.spawns) {
+            if (spawn.type !== "fireball") continue;
+            const col = Math.floor(spawn.x / tile);
+            const row = Math.floor(spawn.y / tile);
+            const surface = (row + 1) * size;
+            const top = surface - (lava.rise + lava.frameTop) * zoom.map;
+            drawHazard(lava.frames.fireball, col * size, top, size);
+            ctx.strokeStyle = "rgba(255, 111, 0, 0.95)";
+            ctx.lineWidth = 2;
+            ctx.setLineDash([6, 4]);
+            ctx.strokeRect(col * size + 1, top + 1, size - 2, surface - top - 2);
+            ctx.setLineDash([]);
+          }
           ctx.font = "bold 12px monospace";
           for (const spawn of map.spawns) {
             const marker = markers[spawn.type];
@@ -425,6 +473,13 @@ async function render(
         markers: MARKERS,
         platformGids: PLATFORM_GIDS,
         spikeGid: gidOf(SPIKE_TILES[0]),
+        lava: {
+          url: pngUrl(path.join(root, "assets/own/hazards.png")),
+          gid: gidOf(LAVA_TILE),
+          frames: HAZARD_FRAMES,
+          rise: FIREBALL_RISE_PX,
+          frameTop: FIREBALL_FRAME_TOP,
+        },
         zoom: { map: MAP_ZOOM, sheet: SHEET_ZOOM },
       },
     );

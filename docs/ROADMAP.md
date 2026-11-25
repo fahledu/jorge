@@ -455,6 +455,9 @@ sai desta lista, e o descartado também.
 - Corda ou cipó para subir (fora de escopo do plano 1h4)
 - Duas rotas alternativas na mesma fase (fora de escopo do plano 1h4)
 - Mola como caminho obrigatório, conferida pelo validador (fora de escopo do plano 1h4)
+- Bola de fogo em poça rasa de lava (fora de escopo do plano 1h4b)
+- Lava animada, com ondas e brilho (fora de escopo do plano 1h4b)
+- Lava que sobe ou desce durante a fase (fora de escopo do plano 1h4b)
 - Ranking global top 100 do desafio no servidor, com pódio dos 3 melhores: exige
   pontuação conferível (nota do ADR 0014), moderação de apelido e LGPD, `connect-src` na
   CSP (ADR 0011) e integração com a plataforma fahledu; detalhe na Fase 2 (fora do MVP)

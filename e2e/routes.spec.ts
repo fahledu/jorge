@@ -170,10 +170,18 @@ test("waits for a spike-timed on the tunnel floor to go down and walks past it",
     const level = read(n);
     const terrain = terrainOf(level);
     const at = (c: number, r: number): number => terrain[r * level.width + c] ?? 0;
-    for (const o of level.layers.find((l) => l.name === "spawns")?.objects ?? []) {
+    const objects = level.layers.find((l) => l.name === "spawns")?.objects ?? [];
+    // No enemy where the player waits and walks (a frozen enemy still hurts).
+    const enemyNear = (c: number): boolean =>
+      objects.some(
+        (e) =>
+          ["walker", "flyer", "spiky", "flyer-v"].includes(e.type) &&
+          Math.abs(Math.floor(e.x / TILE) - c) <= 5,
+      );
+    for (const o of objects) {
       const c = Math.floor(o.x / TILE);
       if (o.type !== "spike-timed" || Math.floor(o.y / TILE) !== 12) continue;
-      if (at(c, 9) !== 0 && at(c, 13) !== 0) {
+      if (at(c, 9) !== 0 && at(c, 13) !== 0 && !enemyNear(c)) {
         found = { n, id: o.id, col: c };
         break;
       }

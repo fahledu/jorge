@@ -13,6 +13,9 @@
   medida do pulo sob teto (ADR 0013) não ganha o espinho no piso do túnel; entra a
   **passagem com espera**, só para o `spike-timed` no piso do túnel. A bola de fogo (1h4b)
   reaproveita a regra depois, por outra revisão.
+- Revisão: 2026-11-25 (plano `docs/plans/1h4b-lava-e-bola-de-fogo.md`, aprovado pelo dono):
+  lava (caixa de morte), bola de fogo (`fireball`), passagem com espera estendida ao poço de
+  lava com bola, cinco tipos no limite por trecho.
 
 ## Contexto
 O dono pediu uma plataforma móvel, em que o vão só se atravessa com ela perto, e uma
@@ -94,7 +97,9 @@ que dependa do Arcade (ADR 0014, "pontuação conferível"), e o validador conse
   uma célula; `spike-drop`, como inimigo cujo trilho é a coluna da queda. Como os dois
   ficam sempre sobre chão, nunca caem nas colunas de um vão: a regra só confirma.
 - **Recompensa e perigo (ADR 0016)** (*revisão 1h3*): `spike-timed` e `spike-drop` contam
-  cada um como um tile de espinho; plataformas não contam.
+  cada um como um tile de espinho; plataformas não contam. *Revisão 1h4b:* a `fireball`
+  conta 1 tile de espinho; cada célula de poça de lava conta 1; o poço de lava não conta
+  (é vão).
 - **Onde aparecem** (*revisão 1h3*, conferido pelo teste da biblioteca): `mover` desde a
   dificuldade 2, `faller` desde a 3, `spike-timed` desde a 4, `spike-drop` desde a 5;
   na rota alta, só em trechos `route`. Fase manual sem eles no MVP. *Revisão 1h4:* era
@@ -104,6 +109,9 @@ que dependa do Arcade (ADR 0014, "pontuação conferível"), e o validador conse
 - **Tipos por trecho** (*revisão 1h4*, conferido pelo teste da biblioteca): no máximo 2 dos
   quatro tipos (`mover`, `faller`, `spike-timed`, `spike-drop`) por trecho, sem distância
   mínima entre eles (obstáculos combinados são desejados; o espalhamento vem da frequência).
+  *Revisão 1h4b:* são cinco tipos, com a `fireball`; continua no máximo 2. A lava não conta
+  (é terreno, como o espinho fixo). Na frequência abaixo, "algum dos quatro" e "elementos"
+  incluem a `fireball`.
 - **Frequência** (*revisão 1h4*, conferida sobre as fases geradas, como as faixas do ADR
   0016, com o número achado na mensagem de erro):
   - fases 11 a 20: pelo menos 5 com `mover` ativo;
@@ -147,9 +155,9 @@ pulo sob teto vai 2,24 tiles com a folga de 2 linhas (`ceilingJumpGap(2)`, `phys
 alcance do validador fica em 1 (ADR 0013): não passa por cima de um espinho. Um elemento
 periódico que ocupa a passagem só parte do ciclo passa a ser atravessado **esperando**, e o
 validador continua sem tempo: o tempo vira uma conta sobre constantes, conferida por teste, e
-a posição, conferida no build. Por agora vale só para o `spike-timed` no piso da zona do
-túnel (o spawn na zona do túnel, a célula de baixo no piso dele); a bola de fogo do 1h4b
-entra por outra revisão.
+a posição, conferida no build. Vale para o `spike-timed` no piso da zona do túnel (o spawn
+na zona do túnel, a célula de baixo no piso dele) e, desde a *revisão 1h4b*, para a bola de
+fogo no poço de lava (condições próprias em "Bola de fogo", abaixo).
 - **As três condições:**
   1. **Janela ≥ 3 × travessia.** Janela livre: passos seguidos com `hurts` falso. Pelo
      `spikeAt`, são 4 no fim do descendo (altura de 2 px ou menos), os 72 do abaixado e 0 do
@@ -216,6 +224,77 @@ entra por outra revisão.
 - **Sprite:** o espinho do pack base (GID 69) virado de cabeça para baixo pela cena (o
   spawn é ponto; o `.tmj` continua sem bit de virar, ADR 0012). Mesmo em todos os temas,
   nenhum arquivo novo.
+
+### Lava
+*Revisão 1h4b*, plano `docs/plans/1h4b-lava-e-bola-de-fogo.md`. Formas no ADR 0012, modelo
+do validador no ADR 0013, morte no ADR 0014. Aqui, o contato:
+- **Caixa de morte** de uma célula de lava: 2 px para dentro de cada lado; na superfície (sem
+  lava em cima), do topo do líquido desenhado (`LAVA_TOP_PX`, medido no sprite, no máximo 9
+  px abaixo do topo da célula, para a poça não ficar mais baixa que o espinho) até o fundo;
+  no corpo, a célula inteira. O teste do sprite confere `LAVA_TOP_PX`.
+- Morre quem cruza a caixa em 1 px ou mais; só encostar não mata.
+- Na lógica do `domain`, a lava é tratada como espinho onde hoje se pergunta pelo espinho para
+  bloquear (trilho de inimigo, validador, arco, passagem com espera): o andador e o espinhoso
+  viram antes da poça, o voador vertical para antes da lava. A cena não a põe na colisão do
+  Arcade.
+- **Sprite:** quadros de superfície e de corpo em `assets/own/hazards.png` (ADR 0008),
+  derivados da água do pack base (id 33 na superfície, id 73 no corpo: o 53 tem a borda escura
+  ondulada em cima e faria uma listra na lava funda), recoloridos com a rampa (150,32,24),
+  (236,98,32), (255,205,70); sem animação. A cena escolhe a
+  superfície se a célula de cima não é lava.
+
+### Bola de fogo
+*Revisão 1h4b*: salta de um poço de lava em linha reta, sobe e volta, num ciclo fixo.
+- **No `domain`** (`src/domain/moving.ts`), no padrão do `spike-timed`: passo fixo, sem
+  Arcade, ciclo contado desde o começo da tentativa; pausa e efeito de morte param a
+  contagem; recomeçar volta ao passo 0.
+- **Spawn `fireball`** (formato e posição no ADR 0012), com `phase` opcional de 0 a 3 (0 se
+  ausente): no passo `s`, `t = (s + 60 × phase) mod 240`.
+- **Números:**
+
+  | Constante | Valor |
+  |---|---|
+  | Ciclo: escondida, subindo, descendo | 168, 36 e 36 passos: período de 240 (4 s) |
+  | Quarto do período (`phase`) | 60 passos |
+  | Subida máxima (`risePx`) | 126 px (7 tiles) acima da superfície da lava |
+  | Caixa de dano | 10 × 12 px, 4 px para dentro de cada lado da célula, topo na superfície menos `risePx` |
+
+  - Escondida (`t` de 0 a 167): `risePx` 0, não aparece, não fere.
+  - Subindo (`t` de 168 a 203): `i = t − 167`, `risePx = round(126 × (1 − (1 − i/36)²))`.
+  - Descendo (`t` de 204 a 239): `j = t − 204`, `risePx = round(126 × (1 − (j/36)²))`.
+  - Equivale a sair a 420 px/s, com desaceleração de 700 px/s²; no máximo 7 px por passo. No
+    pico, o topo da caixa fica no começo da linha 6, o alto do arco de quem pula do chão na
+    linha 12.
+  - Na implementação, a caixa pode virar o retângulo opaco do sprite menos 1 px de cada lado,
+    gravado como constante e conferido pelo teste do sprite; caixa diferente volta aqui.
+- **Efeito:** fora de escondida, fere pelas regras do ADR 0014 (como o espinho; não é pisável
+  nem derrotada). Entra no contato de perigo com os espinhos, na ordem do passo acima.
+- **Passagem com espera da bola** (as três condições, adaptadas ao vão):
+  1. **Janela ≥ 3 × travessia.** Janela: só a parte escondida, 168 passos (conservador, como
+     o abaixado do `spike-timed`). Travessia: o pulo inteiro sobre o vão,
+     `simulateJump({ run: true }).airSteps`, 49 passos (0,82 s) com as constantes de hoje.
+     Conta: 168 ≥ 3 × 49 = 147, sobra de 21. Um teste das constantes faz a conta e falha se
+     alguém mudar o ciclo ou o pulo sem rever esta regra.
+  2. **Chão de espera.** Poço nas colunas `a` a `b`: `a − 2` e `a − 1` são posição em pé na
+     mesma linha, e `b + 1` e `b + 2` também, sem espinho, lava, `spike-timed` nem
+     `fireball`, e sem `spike-drop` em cima. Fora do alcance: a bola sobe só na sua coluna, que
+     não é vizinha de borda (forma, abaixo).
+  3. **Uma bola por poço**, sem `mover` nem `faller` nas colunas do poço.
+  - **Forma:** o poço com bola tem exatamente 3 colunas (o vão do validador, ADR 0013), com a
+    bola na do meio. Na coluna vizinha à borda, quem espera na ponta passa até 13 px para
+    dentro dela e seria atingido.
+  - **No build:** toda `fireball` cumpre a forma e as condições 2 e 3, senão o build falha
+    com o arquivo e a coluna (trecho, fase manual ou gerada; pega a junção). A que passa
+    fica fora da conferência do arco (ADR 0012). O validador já ignora inimigos: nada muda
+    nele.
+- **Só em poço**, nunca em poça. Dificuldade mínima no ADR 0013; fase manual sem bola no MVP.
+- **Sprite:** em `assets/own/hazards.png` (ADR 0008), a chama da vela da expansão de doces
+  (id local 80; as 11 linhas de cima, colunas 4 a 13, aprovado pelo dono na captura)
+  recortada e recolorida com a rampa da lava: o pavio pintado da cor de dentro (e da cor do
+  contorno na última linha) e um miolo amarelo (pixel de dentro cujos 4 vizinhos são de
+  dentro vira a cor mais clara da rampa).
+  Escondida, não aparece; subindo, normal; descendo, virada de cabeça para baixo. Com reduzir
+  efeitos (ADR 0009), igual.
 
 ## Casos-limite
 Plataformas (1h3):
@@ -289,6 +368,19 @@ Passagem com espera (1h4, plano B):
 - 4 fases de 11 a 20 com `mover` → falha; 5 → passa. 6 de 21 a 30 → falha; 7 → passa. 62 de
   70 em 31–100 → falha; 63 → passa. Fase com elementos em 2 trechos, os dois na primeira
   metade → não conta.
+
+Lava e bola de fogo (1h4b):
+- `fireball` `phase` 0: passos 0 e 167 escondida, 0 px, não fere; 168 subindo, 7 px, fere;
+  185 com 95 px; 203 com 126; 204 descendo com 126; 239 com 7; 240 = passo 0. `phase` 1 no
+  passo 0 → escondida (`t` 60); `phase` 3 no passo 0 → subindo, `i` 13, 75 px.
+- Caixa com `risePx` 50 → largura 10, topo 50 px acima da superfície.
+- Teste das constantes: 168 ≥ 3 × 49 → passa; escondida em 146 → falha.
+- Poço de 3 com bola no meio e 2 colunas de chão de cada lado → aceito; bola na 1ª coluna
+  do poço → falha; poço de 2 ou 4 com bola → falha; espinho em `a − 2` → falha com a coluna
+  da bola; duas bolas no mesmo poço → falha; `mover` sobre o poço com bola → falha.
+- Trecho com `fireball`, `mover` e `spike-timed` → o teste da biblioteca falha (3 tipos).
+- Caixa do jogador cruzando 1 px a caixa de morte da lava → morre; só encostada → não.
+- Poça de 2 na zona → 2 espinhos dentro; `fireball` na zona → 1; poço → 0.
 
 ## Descartado
 - **Espinho periódico como passagem no validador** (esperar que abaixe): exigiria tempo no

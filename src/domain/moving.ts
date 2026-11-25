@@ -346,3 +346,65 @@ export function dropOffset(
   } else if (state.kind === "falling") out.y = state.y;
   return out;
 }
+
+// Fireball of plan 1h4b (ADR 0017): it jumps up out of a lava pit and back, on a fixed cycle
+// counted from the start of the attempt, and hurts like a spike. A closed formula per step.
+
+/** Steps of each part of the fireball's cycle: hidden in the lava, rising, falling. */
+export const FIREBALL_STEPS = { hidden: 168, rising: 36, falling: 36 } as const;
+/** Steps of a full cycle (4 s). */
+export const FIREBALL_PERIOD =
+  FIREBALL_STEPS.hidden + FIREBALL_STEPS.rising + FIREBALL_STEPS.falling;
+/** Steps a `phase` shifts the cycle by: a quarter of the period. */
+export const FIREBALL_PHASE_STEPS = FIREBALL_PERIOD / 4;
+/** Highest the fireball goes above the lava surface, px (7 tiles). */
+export const FIREBALL_RISE_PX = 126;
+/**
+ * Hurting box of the fireball, px: the opaque part of its sprite less 1 px each side (the
+ * flame is 10×11, centred in its 18×18 frame from row 3). `top` is below the top of the flame.
+ */
+export const FIREBALL_BOX = { inset: 5, width: 8, top: 1, height: 9 } as const;
+/** Rows of the frame above the top of the flame. */
+export const FIREBALL_FRAME_TOP = 3;
+
+export type FireballState = "hidden" | "rising" | "falling";
+
+export interface Fireball {
+  state: FireballState;
+  /** Px the top of the flame is above the lava surface; 0 when hidden. */
+  risePx: number;
+  hurts: boolean;
+}
+
+/** The fireball with `phase` at step `steps` of the attempt (ADR 0017). Writes into `out`. */
+export function fireballAt(phase: number, steps: number, out: Fireball): Fireball {
+  const { hidden, rising, falling } = FIREBALL_STEPS;
+  const t = (steps + FIREBALL_PHASE_STEPS * phase) % FIREBALL_PERIOD;
+  if (t < hidden) {
+    out.state = "hidden";
+    out.risePx = 0;
+  } else if (t < hidden + rising) {
+    const i = t - hidden + 1;
+    out.state = "rising";
+    out.risePx = Math.round(FIREBALL_RISE_PX * (1 - (1 - i / rising) ** 2));
+  } else {
+    const j = t - hidden - rising;
+    out.state = "falling";
+    out.risePx = Math.round(FIREBALL_RISE_PX * (1 - (j / falling) ** 2));
+  }
+  out.hurts = out.state !== "hidden";
+  return out;
+}
+
+/**
+ * Hurting box of a fireball spawned in `cell` (over the lava surface on the row below) with
+ * the top of its flame `risePx` above that surface. Writes into `out`.
+ */
+export function fireballBox(cell: Cell, risePx: number, out: Rect): Rect {
+  const surface = (cell.row + 1) * TILE_SIZE;
+  out.left = cell.col * TILE_SIZE + FIREBALL_BOX.inset;
+  out.right = out.left + FIREBALL_BOX.width;
+  out.top = surface - risePx + FIREBALL_BOX.top;
+  out.bottom = out.top + FIREBALL_BOX.height;
+  return out;
+}

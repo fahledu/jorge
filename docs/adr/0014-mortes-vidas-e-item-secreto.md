@@ -2,6 +2,8 @@
 
 - Status: Aceito
 - Data: 2026-11-20
+- Revisão: 2026-11-25 (plano `docs/plans/1h4b-lava-e-bola-de-fogo.md`, aprovado pelo dono):
+  morte por contato com a lava; a bola de fogo nas regras de contato.
 
 ## Contexto
 Depois de jogar as fases do 1g, o usuário quer que morrer custe alguma coisa ("deixar
@@ -22,9 +24,11 @@ ADR o substitui por inteiro. O que não está marcado como *novo* repete o 0006.
 ### Jogador (comum aos dois modos)
 - **Corações:** cada tentativa começa com 3, máximo 3. Coração coletado soma 1 até o
   máximo. Dano tira 1 e dá 1,5 s de invulnerabilidade.
-- **Morte:** 0 corações ou queda num buraco (abaixo do mapa) → a tentativa acaba e a
+- **Morte:** 0 corações, queda num buraco (abaixo do mapa) ou contato com a lava
+  (*revisão 1h4b*; caixa de morte no ADR 0017) → a tentativa acaba e a
   fase recomeça do início com 3 corações. No livre, tentativas ilimitadas; no desafio, a
-  morte gasta uma vida (*novo*, abaixo).
+  morte gasta uma vida (*novo*, abaixo). A lava mata como a queda: com corações sobrando e
+  durante a invulnerabilidade. O aviso da tentativa perdida diz "Ops! Você caiu na lava.".
 - **Derrotar inimigo:** cair sobre ele (velocidade vertical para baixo e pés acima do
   meio do inimigo) → inimigo derrotado, jogador quica. Qualquer outro contato → dano.
   Inimigo derrotado não volta na mesma tentativa. O espinhoso é exceção (abaixo).
@@ -41,6 +45,9 @@ ADR o substitui por inteiro. O que não está marcado como *novo* repete o 0006.
   Mesmas regras e pontos do voador (200). Liberado desde o tier 5.
 - Os dois entram na densidade de inimigos do ADR 0013 como os demais; o validador
   continua ignorando inimigos. Tipos de spawn: `spiky` e `flyer-v` (ADR 0012).
+- **Bola de fogo** (*revisão 1h4b*; ciclo e caixa no ADR 0017): fere como espinho (1
+  coração, empurrão para longe do centro dela, invulnerabilidade). Não é pisável (cair sobre
+  ela fere, sem quique), não é derrotada, não dá pontos e não entra na densidade de inimigos.
 - Outros inimigos do pack ficam para depois.
 
 ### Pontuação de uma tentativa (só vale se a fase for concluída)
@@ -172,6 +179,10 @@ Tentativa (os dois modos):
   atravessa. Acabou a invulnerabilidade ainda em contato → fere de novo. Ninguém fica
   preso entre espinhos.
 - Cair sobre um inimigo durante a invulnerabilidade → derrota e quica normalmente.
+- *Revisão 1h4b:* contato com a lava entra no passo junto com a queda (antes da coleta).
+  Invulnerável ou com 3 corações tocando a lava → morre. Caixa encostada na da lava sem
+  cruzar → não morre. Cair sobre a bola de fogo → dano e empurrão, sem quique; a bola
+  continua. Bola durante a invulnerabilidade → não fere.
 - Dano de inimigo → o mesmo empurrão do espinho, para longe do centro do inimigo; com
   espinhos e inimigos tocados no mesmo passo, para longe da média dos centros. O inimigo
   não muda de direção ao ferir.

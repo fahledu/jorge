@@ -60,6 +60,7 @@ levels/
   README.md               # paleta de tiles e comandos de fases
 scripts/                  # build e checagem de fases, check-docs, check-secrets
 assets/kenney/            # cópia dos arquivos usados do pack (protegida)
+assets/own/               # sprites derivados do pack (lava, bola de fogo), gerados por script
 e2e/                      # Playwright
 .preview/                 # prévias em PNG das fases (fora do git)
 infra/                    # Dockerfile, compose, Caddyfile, deploy
@@ -93,6 +94,7 @@ pnpm levels:check                            # confere que as fases versionadas 
 pnpm levels:ascii <trecho.tmj>               # desenho em texto do trecho em .preview/ (regere antes de editar)
 pnpm levels:draw <arquivo.txt>               # grava o trecho em levels/chunks/ a partir do desenho
 pnpm build                                   # build de produção
+pnpm assets:derive                           # regera assets/own/ a partir do pack (ADR 0008)
 pnpm e2e                                     # Playwright com axe (refaz o build de modo e2e, com o atalho de teste; preview em 5191)
 pnpm audit --prod --audit-level high         # auditoria de dependências
 ```
@@ -107,12 +109,12 @@ pnpm audit --prod --audit-level high         # auditoria de dependências
    mudam). (ADR 0013, ADR 0015, ADR 0016)
 6. 3 corações; modo livre com tentativas ilimitadas, pontos só com a fase concluída e total = soma do melhor de cada fase; modo desafio com partida desde a fase 1, vidas, vida extra que não volta e game over. (ADR 0014)
 7. Um save por navegador, sem dado pessoal (exceto o apelido do top 10, só local); recordes pessoais; schema versionado com migração; mescla entre abas; save corrompido preservado. (ADR 0007)
-8. Só assets CC0 ou OFL; só os arquivos usados, em `assets/kenney/`, conferidos por hash; crédito à Kenney. (ADR 0008)
+8. Só assets CC0 ou OFL; só os arquivos usados, em `assets/kenney/`, conferidos por hash; derivados (recorte, recoloração) em `assets/own/`, gerados por script e conferidos por hash; crédito à Kenney. (ADR 0008)
 9. Menus em HTML sobre o canvas, WCAG 2.2 AA; resolução 480×270 em escala inteira; teclado e toque com os mesmos comandos; opção de reduzir efeitos; pt-BR. (ADR 0009)
 10. `domain` com cobertura ≥ 95%; `levels:check` no CI; E2E com axe e sem violação de CSP. (ADR 0010)
 11. Caddy estático na VM da plataforma fahledu, sem cookie nem rastreio, CSP estrita, deploy manual por SHA. (ADR 0011)
 12. Trechos e fases manuais escritos por agente no subconjunto do Tiled conferido pelo build; nenhum inimigo no arco de um salto obrigatório; o trilho do voador vertical chega à altura da cabeça de quem anda embaixo. (ADR 0012)
-13. Plataforma móvel, plataforma que cai, espinho periódico e espinho que cai do teto no `domain`, em passo fixo e sem Arcade; no validador o espinho é sempre fixo, exceto o periódico do piso do túnel, pela passagem com espera. (ADR 0017)
+13. Plataforma móvel, plataforma que cai, espinho periódico, espinho que cai do teto e bola de fogo no `domain`, em passo fixo e sem Arcade; no validador o espinho é sempre fixo, exceto pela passagem com espera (espinho no piso do túnel, bola no poço de lava); lava mata ao encostar e conta como espinho no validador. (ADR 0017, ADR 0014)
 
 Antes de mexer numa área, leia o ADR dela.
 

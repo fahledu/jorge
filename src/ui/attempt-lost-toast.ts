@@ -20,7 +20,8 @@ export function mountAttemptLostToast(root: HTMLElement, bus: EventBus): void {
   root.append(status);
 
   bus.on("attemptLost", ({ levelNumber, reason }) => {
-    title.textContent = reason === "fell" ? strings.fell : strings.outOfHearts;
+    title.textContent =
+      reason === "fell" ? strings.fell : reason === "lava" ? strings.lava : strings.outOfHearts;
     line.textContent = strings.restarting(levelNumber);
     toast.classList.remove("toast-idle");
   });

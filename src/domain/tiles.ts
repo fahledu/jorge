@@ -39,6 +39,13 @@ export const FLAG_TILES = { cloth: [111, 112], pole: 131 } as const;
 /** Spikes in the terrain layer of `tilemap_packed.png`: they hurt and are not solid. */
 export const SPIKE_TILES = [68] as const;
 export const COIN_TILE = 151;
+/**
+ * Lava (plan 1h4b, ADR 0012): the water surface of the base sheet marks it in the level
+ * files; the game draws it from `assets/own/hazards.png` (`HAZARD_FRAMES`).
+ */
+export const LAVA_TILE = 33;
+/** Frames of `assets/own/hazards.png` (18×18), the same in every theme (ADR 0015). */
+export const HAZARD_FRAMES = { lavaSurface: 0, lavaBody: 1, fireball: 2 } as const;
 /** The secret item of the challenge mode: the gem (GID 68), drawn where its spawn is. */
 export const SECRET_TILE = 67;
 /** Hearts of the HUD. */
@@ -101,10 +108,11 @@ function terrainRows(platform: number, top: number): [number, number][] {
   ]);
 }
 
-/** Spike and signpost: the same in every theme. */
+/** Spike, signpost and lava: the same in every theme. */
 const SHARED_ROWS: [number, number][] = [
   [69, 69],
   [86, 86],
+  [34, 34],
 ];
 
 /** Sprout, tall plant, pine and mushroom → what the theme draws in their place. */
