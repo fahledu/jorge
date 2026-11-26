@@ -213,11 +213,15 @@ faixa alta na linha 6; `tunnel` com a rota de cima na linha 9 e o piso do túnel
 | Trechos | Dif. | Entrada → saída | Como é |
 |---|---|---|---|
 | `high-entry-1`, `-4`, `-7`, `-10` | 1, 4, 7, 10 | 12 → 12 | pilar de 3 blocos com a placa de seta em cima, de onde se pula para a faixa; 7 e 10 têm um segundo pilar sob um vão da faixa |
+| `high-entry-2`, `-6` | 2, 6 | 12 → 12 | forma escada (1h4d): pilares de 3 e 5 blocos (2: com um vão de 3 antes; 6: três degraus depois de um poço de lava, com 2 voadores verticais) e a descida do outro lado, de onde se pula para a faixa; o `high-entry-9` espera a decisão do dono (plano 1h4d) |
 | `high-1a`, `-1b`, `-1c`, `high-2` a `high-10` | 1 a 10 | 12 → 12 | faixa com vãos de até 3; embaixo, buraco ou espinho só sob um vão |
+| `high-2b`, `high-9b` | 2, 9 | 12 → 12 | 1h4d: a faixa com vãos de 2 e 3 e um espinho sob ela (pulo sob teto); ou a faixa com 2 `faller` sobre vão de 6, `spike-drop` preso sob ela e espinhoso |
 | `high-mover`, `high-faller` | 4, 7 | 12 → 12 | a faixa tem um vão de 5 com uma plataforma móvel, ou de 6 com uma que cai no meio (1h3); embaixo do vão com plataforma, só chão |
 | `high-drip`, `high-pulse` | 6, 10 | 12 → 12 | dois espinhos no teto da principal, presos sob a faixa; ou dois pares de periódicos na faixa (1h3b) |
 | `finish-high` | chegada | 12 → 12 | a faixa acaba antes da bandeira; quem está nela cai na coluna da bandeira |
 | `tunnel-entry-2`, `-5`, `-8` | 2, 5, 8 | 12 → 9 | degrau, um buraco que mata e, depois da placa de seta, o buraco do túnel |
+| `tunnel-entry-3`, `-10` | 3, 10 | 12 → 9 | forma descida (1h4d): o buraco do túnel tem 2 degraus até o piso; buraco que mata antes (e, no 10, `spike-drop` sobre a principal) |
+| `tunnel-entry-7` | 7 | 12 → 9 | forma poço (1h4d): três `faller` sobre um poço de 8 que mata, antes do buraco do túnel |
 | `tunnel-2a`, `-2b`, `-2c`, `tunnel-3` a `tunnel-10` | 2 a 10 | 9 → 9 | em cima, espinhos, blocos e inimigos (2a a 2c: móvel sobre os espinhos); no túnel, um andador e, da dificuldade 4 em diante, um espinho periódico no piso (passagem com espera, ADR 0017) |
 | `high-exit-2`, `-6`, `-10` | 2, 6, 10 | 12 → 12 | saída (1h4c): a faixa acaba na coluna 16 e quem está nela cai na principal; espinhos sob a faixa, andador depois (e voador da 6 em diante) |
 | `tunnel-exit-2`, `-6`, `-10` | 2, 6, 10 | 9 → 9 | saída (1h4c): o teto abre nas colunas 14 e 15 e dois degraus sobem à principal; andador no túnel (e espinho do teto da 6 em diante) |
