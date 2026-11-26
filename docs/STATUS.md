@@ -228,6 +228,13 @@ resolvida. Questão resolvida sai daqui e vai para um ADR ou plano. O histórico
   `generatorVersion` 6. 7 trechos novos (`high-exit-2/6/10`, `tunnel-exit-2/6/10`, `finish`);
   `scripts/variety.test.ts`; E2E da saída alta. A faixa do ADR 0016 caiu para 34 (a zona mais
   curta paga menos): saíram as moedas da principal de `high-3` a `high-8` postas no 1h4b.
+- 1h4d (em andamento): conteúdo pelo plano `1h4d-conteudo.md`, desenhado pelo agente `game` em
+  lotes e conferido pela sessão principal. Lotes 1 a 6 feitos: 46 trechos novos (meio sem rota de
+  todas as dificuldades, com lava, bola de fogo, sequências de plataformas que caem, escadas de
+  pilares com voadores e travessias com mola; entradas de rota em formas novas; rotas de túnel e
+  saídas) e os 11 de dificuldade 1 e 2 refeitos; decoração em todos; a R3 completa no gerador
+  (`generatorVersion` 7). Falta o `high-entry-9` (decisão do dono: plataforma que anda, com
+  revisão do ADR 0017, ou escadaria de terreno) e a rodada curta do dono nas fases 2, 50 e 100.
 
 ## Limites aceitos
 

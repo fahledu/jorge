@@ -277,7 +277,9 @@ describe("chunk library", () => {
       1, 1, 1, 2, 2, 3, 4, 4, 5, 6, 6, 7, 7, 8, 9, 9, 10, 10,
     ]);
     expect(difficulties("tunnel", "route-entry")).toEqual([2, 3, 5, 7, 8, 10]);
-    expect(difficulties("tunnel", "route")).toEqual([2, 2, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(difficulties("tunnel", "route")).toEqual([
+      2, 2, 2, 3, 3, 4, 5, 6, 7, 7, 8, 9, 9, 10, 10,
+    ]);
     for (const { name, map } of routeChunks) {
       expect(map.width, name).toBeGreaterThanOrEqual(
         chunkOf(map).tags.includes("finish") ? 16 : 24,

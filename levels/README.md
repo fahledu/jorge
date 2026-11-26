@@ -222,8 +222,11 @@ faixa alta na linha 6; `tunnel` com a rota de cima na linha 9 e o piso do túnel
 | `tunnel-entry-2`, `-5`, `-8` | 2, 5, 8 | 12 → 9 | degrau, um buraco que mata e, depois da placa de seta, o buraco do túnel |
 | `tunnel-entry-3`, `-10` | 3, 10 | 12 → 9 | forma descida (1h4d): o buraco do túnel tem 2 degraus até o piso; buraco que mata antes (e, no 10, `spike-drop` sobre a principal) |
 | `tunnel-entry-7` | 7 | 12 → 9 | forma poço (1h4d): três `faller` sobre um poço de 8 que mata, antes do buraco do túnel |
+| `tunnel-3b`, `-7b`, `-9b`, `-10b` | 3, 7, 9, 10 | 9 → 9 | 1h4d: em cima espinhos, bloco, espinhoso, voador, ou `mover` sobre um campo de espinhos; no túnel andadores, periódicos no piso (passagens separadas) e `spike-drop` no teto |
 | `tunnel-2a`, `-2b`, `-2c`, `tunnel-3` a `tunnel-10` | 2 a 10 | 9 → 9 | em cima, espinhos, blocos e inimigos (2a a 2c: móvel sobre os espinhos); no túnel, um andador e, da dificuldade 4 em diante, um espinho periódico no piso (passagem com espera, ADR 0017) |
+| `high-exit-1`, `-4`, `-8` | 1, 4, 8 | 12 → 12 (o 4: 11) | saída (1h4d): a faixa acaba e a principal sobe e desce em pilares (1), passa por uma poça de lava (4, com periódico sob a faixa) ou por um `spike-drop` sob a faixa e um poço de 6 com 2 que caem, na principal (8: o que cai fica fora da zona, ADR 0017) |
 | `high-exit-2`, `-6`, `-10` | 2, 6, 10 | 12 → 12 | saída (1h4c): a faixa acaba na coluna 16 e quem está nela cai na principal; espinhos sob a faixa, andador depois (e voador da 6 em diante) |
+| `tunnel-exit-3`, `-4`, `-8` | 3, 4, 8 | 9 → 12, 10, 12 | saída (1h4d): o túnel sobe por degraus até a principal (3: 3 degraus de 1, a principal desce para a 12; 4: periódico no piso e espinhoso em cima; 8: `spike-drop` no teto e, depois da saída, poço de 3 com bola de fogo) |
 | `tunnel-exit-2`, `-6`, `-10` | 2, 6, 10 | 9 → 9 | saída (1h4c): o teto abre nas colunas 14 e 15 e dois degraus sobem à principal; andador no túnel (e espinho do teto da 6 em diante) |
 | `finish` | chegada | 12 → 12 | chegada sem rota (1h4c): chão, dois espinhos, a bandeira |
 | `finish-tunnel` | chegada | 9 → 10 | bandeira no piso do túnel; quem vem por cima cai nela e volta por um degrau à direita |
