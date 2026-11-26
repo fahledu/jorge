@@ -96,7 +96,7 @@ na última coluna.
 
 51 trechos do meio sem rota (34 do 1h: 6 na dificuldade 1, 4 na 2 e 3 nas outras; mais 11 do 1h4d, lote 1: 6 na 1 e 5 na 2, sem vão de 4 porque o salto vence 3; 6 com
 plataformas, do 1h3) e 3 de início; os trechos de rota e de chegada estão na seção seguinte.
-Cada trecho tem uma rota só, pelo chão: vãos, blocos, degraus e espinhos, sem plataforma
+Os 11 de dificuldade 1 e 2 do 1h foram refeitos no 1h4d (lote 2): vãos de 3 (o salto vence 3, não 4), degraus de 2 linhas, espinhos e mais andadores no lugar do chão plano; `bluff` e `canopy` mantêm a mola, `pits` e `ferry` o `mover`, e `canopy` ficou sem o voador. Cada trecho tem uma rota só, pelo chão: vãos, blocos, degraus e espinhos, sem plataforma
 suspensa sobre o chão (a cabeça não pode bater; `scripts/library.test.ts` confere). G é o item
 secreto, sempre depois de um vão ou atrás de espinhos (ADR 0014). O desenho em texto de cada
 um sai de `pnpm levels:ascii` (ADR 0012, "Autoria"). Rotas alternativas: ADR 0016.

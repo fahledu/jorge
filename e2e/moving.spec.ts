@@ -120,6 +120,7 @@ test("rides a mover across a gap of 6 and walks off on the other side", async ({
       p.length === 3 &&
       p.length + p.travel >= 6 &&
       solid(p.col - 1, p.row) &&
+      !solid(p.col - 1, p.row - 1) &&
       solid(p.col + p.length + p.travel, p.row) &&
       !solid(p.col + 1, p.row + 1),
   );
