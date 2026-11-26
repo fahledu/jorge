@@ -108,8 +108,8 @@ describe("chunk library", () => {
   it("has the middle chunks of plans 1h and 1h3 by difficulty", () => {
     // 6, 4 and then 3 of plan 1h, plus plan 1h3: movers in 2, 5 and 8, fallers in 3, 6 and 9,
     // timed spikes in 4, 7 and 10, ceiling spikes in 5, 8 and 10, all four in 6 and 9; plan
-    // 1h4b: lava in 3, fireballs in 5; plan 1h4d: lote 1 and 2 brought 12 in 1 and 10 in 2, lote 3 one each in 3, 4 and 7 and two in 5 and 6.
-    const counts = [12, 10, 6, 5, 8, 7, 5, 5, 5, 5];
+    // 1h4b: lava in 3, fireballs in 5; plan 1h4d: lote 1 and 2 brought 12 in 1 and 10 in 2, lote 3 one each in 3, 4 and 7 and two in 5 and 6, lote 4: 3 in each of 8 and 9 and 4 in 10.
+    const counts = [12, 10, 6, 5, 8, 7, 5, 8, 8, 9];
     for (const d of DIFFICULTIES)
       expect(byDifficulty(d), `difficulty ${d}`).toHaveLength(counts[d - 1] as number);
   });

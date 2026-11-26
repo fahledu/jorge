@@ -376,17 +376,20 @@ describe("buildLevels", { timeout: 30_000 }, () => {
       // Alone: a gap at the right edge under a high ground, and a gap at the left edge with a
       // flyer 1 row above its arc. Joined, the arc of the single 3-wide gap starts at row 0.
       const stairs = (col: number) => (col >= 14 ? null : col < 6 ? 12 : col < 9 ? 9 : 6);
-      writeChunk(root, "a-stairs", "", stairs);
-      writeChunk(root, "b-flyer", "", (col) => (col === 0 ? null : 12), { col: 3, row: 5 });
+      for (const i of ["", "2", "3", "4"]) {
+        writeChunk(root, `a-stairs${i}`, "", stairs);
+        writeChunk(root, `b-flyer${i}`, "", (col) => (col === 0 ? null : 12), { col: 3, row: 5 });
+      }
       // Flat fillers: a level uses a chunk twice at most and starts unlike the others of its
-      // block (ADR 0013, revision 1h4c), which two chunks alone cannot do.
-      for (let i = 0; i < 8; i += 1) writeChunk(root, `c-flat-${i}`, "", () => 12);
-      const errors = buildLevels({ root }).errors;
-      // With 8 middle chunks a level holds several of the flyer; each active one is reported.
+      // block (ADR 0013, revision 1h4d), which two chunks alone cannot do; the short-library count asks for 18.
+      for (let i = 0; i < 12; i += 1) writeChunk(root, `c-flat-${i}`, "", () => 12);
+      // The tiers whose window the chunks do not reach only report the short library.
+      const errors = buildLevels({ root }).errors.filter((e) => !e.startsWith("tier "));
+      // With 20 middle chunks a level holds several of the flyer; each active one is reported.
       expect(errors.length).toBeGreaterThanOrEqual(1);
       for (const error of errors) {
         expect(error).toMatch(
-          /^level \d+ \(chunks .*\): spawn \d+ has its trail over the arc of a gap \(column \d+, chunk b-flyer\)/,
+          /^level \d+ \(chunks .*\): spawn \d+ has its trail over the arc of a gap \(column \d+, chunk b-flyer\d?\)/,
         );
       }
     });

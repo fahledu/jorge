@@ -43,12 +43,15 @@ const ROUTE_LENGTH = { min: 2, spread: 4 } as const;
 const BEFORE_ENTRY = 2;
 /** Most uses of one middle chunk in a level (ADR 0013, R1). */
 const MAX_USES = 2;
+/** Middle positions at the start of a level that no two levels of a block share (R3). */
+const DISTINCT_POSITIONS = 2;
 /** Length of the runs of middle chunks no two levels share (ADR 0013, R2). */
 const RUN = 3;
 
 /**
- * What the levels planned before this one used (ADR 0013, revision 1h4c): the runs of 3
- * middle chunks (R2) and the first middle chunk of each level of the tier (R3').
+ * What the levels planned before this one used (ADR 0013, revision 1h4d): the runs of 3
+ * middle chunks (R2) and the chunks of the first two middle positions of each level of the
+ * tier (R3).
  */
 export interface LevelHistory {
   runs: Set<string>;
@@ -218,7 +221,7 @@ export function generateLevel(
           (isFinish ||
             ((uses.get(c.name) ?? 0) < MAX_USES &&
               (position < RUN || (!history.runs.has(runOf(c)) && !runs.has(runOf(c)))) &&
-              (position !== 1 || !firstsOfTier.has(c.name)))),
+              (position > DISTINCT_POSITIONS || !firstsOfTier.has(c.name)))),
       );
       if (options.length === 0) {
         failure =
@@ -239,12 +242,12 @@ export function generateLevel(
     if (!stuck) chosen = sequence;
   }
   if (chosen === null) return { ok: false, error: `${failure}, after ${MAX_ATTEMPTS} attempts` };
-  // What the next levels must not repeat (R2, R3').
+  // What the next levels must not repeat (R2, R3).
   const middleNames = chosen.slice(1, -1).map((c) => c.name);
   for (let i = 0; i + RUN <= middleNames.length; i += 1) {
     history.runs.add(middleNames.slice(i, i + RUN).join(","));
   }
-  history.firsts.set(tier, new Set([...firstsOfTier, middleNames[0] ?? ""]));
+  history.firsts.set(tier, new Set([...firstsOfTier, ...middleNames.slice(0, DISTINCT_POSITIONS)]));
   let exitFrom: number | null = null;
   if (exitAt !== null) {
     exitFrom = 0;
@@ -284,8 +287,22 @@ export function generateLevels(
 ): Map<number, GeneratedLevel> {
   const history = emptyHistory();
   const levels = new Map<number, GeneratedLevel>();
+  const short = new Map<number, string | null>();
   for (let n = 1; n <= last; n += 1) {
-    if (!manual.has(n)) levels.set(n, generateLevel(n, library, themeTable, history));
+    if (manual.has(n)) continue;
+    const tier = tierOf(n);
+    if (!short.has(tier)) {
+      let generated = 0;
+      for (let m = 1; m <= last; m += 1) if (tierOf(m) === tier && !manual.has(m)) generated += 1;
+      short.set(tier, shortLibrary(library, tier, generated));
+    }
+    const error = short.get(tier) ?? null;
+    // A tier with a short library stops at its first level, with the count in the message.
+    if (error !== null) {
+      if (!levels.has(n - 1) || tierOf(n - 1) !== tier) levels.set(n, { ok: false, error });
+      continue;
+    }
+    levels.set(n, generateLevel(n, library, themeTable, history));
   }
   return levels;
 }
@@ -438,4 +455,34 @@ function activeSpawns(
     s.id = index + 1;
   });
   return spawns;
+}
+
+/**
+ * The short-library count of ADR 0013 (revision 1h4d), before drawing anything: the first
+ * two middle positions of the `generated` levels of a tier need 2 × `generated` distinct
+ * middle chunks of its window that fit after a start chunk. Null when there are enough.
+ */
+export function shortLibrary(
+  library: readonly LibraryChunk[],
+  tier: number,
+  generated: number,
+): string | null {
+  const need = DISTINCT_POSITIONS * generated;
+  const starts = library.filter(({ map }) => map.chunk?.tags.includes("start"));
+  const found = library.filter(({ map }) => {
+    const c = map.chunk;
+    if (c === null || c.routeKind !== null) return false;
+    if (c.tags.includes("start") || c.tags.includes("finish")) return false;
+    return (
+      chunkWeight(tier, c.difficulty) > 0 &&
+      starts.some((st) => c.entryRow >= (st.map.chunk?.exitRow ?? 0) - MAX_STEP_UP)
+    );
+  }).length;
+  if (found >= need) return null;
+  const range = difficultyWindow(tier);
+  return (
+    `tier ${tier}: the first two middle positions need ${need} distinct middle chunks with ` +
+    `difficulty ${range.min} to ${range.max} that fit after a start chunk; found ${found} ` +
+    `(${need - found} missing)`
+  );
 }

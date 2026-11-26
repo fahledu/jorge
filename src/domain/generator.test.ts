@@ -2,7 +2,13 @@ import { describe, expect, it } from "vitest";
 import { middleChunkCount } from "./curve.ts";
 import { isSolid } from "./enemies.ts";
 import { fullLibrary, makeChunk, routeSet } from "./fixtures/chunks.ts";
-import { type GeneratedLevel, generateLevel, type LibraryChunk } from "./generator.ts";
+import {
+  type GeneratedLevel,
+  generateLevel,
+  generateLevels,
+  type LibraryChunk,
+  shortLibrary,
+} from "./generator.ts";
 import { createPrng, levelSeed } from "./prng.ts";
 import { checkReachable } from "./reach.ts";
 import { THEME_TILES } from "./tiles.ts";
@@ -537,5 +543,49 @@ describe("hearts (ADR 0013, plan 1h)", () => {
       ok: false,
       error: /finish chunk and has a heart/,
     });
+  });
+});
+
+describe("first two middle positions and the short library (ADR 0013, revision 1h4d)", () => {
+  const plainChunks = (count: number, difficulty: number): LibraryChunk[] =>
+    Array.from({ length: count }, (_, i) =>
+      makeChunk(`p${difficulty}-${String(i).padStart(2, "0")}`, { difficulty }),
+    );
+
+  it("shares no chunk of the first two middle positions inside a block of 10 (R3)", () => {
+    const library = [...fullLibrary(), ...plainChunks(28, 1)];
+    const levels = generateLevels(library, 10);
+    const seen = new Map<string, number>();
+    for (const [n, level] of levels) {
+      const { chunks } = ok(level);
+      for (const name of chunks.slice(1, 3)) {
+        expect(seen.get(name), `level ${n} repeats ${name} from level ${seen.get(name)}`).toBe(
+          undefined,
+        );
+        seen.set(name, n);
+      }
+    }
+    expect(levels.size).toBe(9);
+  });
+
+  it("lets the next block reuse them", () => {
+    const library = [...fullLibrary(), ...plainChunks(28, 1)];
+    const levels = generateLevels(library, 12);
+    expect(ok(levels.get(11) as GeneratedLevel).chunks.length).toBeGreaterThan(3);
+    expect(ok(levels.get(12) as GeneratedLevel).chunks.length).toBeGreaterThan(3);
+  });
+
+  it("counts the library before drawing: 18 in tier 1 and 20 in the others", () => {
+    const short = [START, ...ROUTES, ...plainChunks(11, 1)];
+    const message =
+      "tier 1: the first two middle positions need 18 distinct middle chunks with difficulty 1 to 2 that fit after a start chunk; found 11 (7 missing)";
+    expect(shortLibrary(short, 1, 9)).toBe(message);
+    const levels = generateLevels(short, 10);
+    expect(levels.get(2)).toEqual({ ok: false, error: message });
+    expect(levels.has(3)).toBe(false);
+    expect(shortLibrary([START, ...ROUTES, ...plainChunks(20, 8)], 10, 10)).toBeNull();
+    expect(shortLibrary([START, ...ROUTES, ...plainChunks(19, 8)], 10, 10)).toBe(
+      "tier 10: the first two middle positions need 20 distinct middle chunks with difficulty 8 to 10 that fit after a start chunk; found 19 (1 missing)",
+    );
   });
 });

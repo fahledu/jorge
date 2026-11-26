@@ -1095,12 +1095,12 @@
     {
       "name": "contentHash",
       "type": "string",
-      "value": "580a2b456923dc21"
+      "value": "79d04318c0c5e53b"
     },
     {
       "name": "generatorVersion",
       "type": "int",
-      "value": 6
+      "value": 7
     },
     {
       "name": "levelNumber",

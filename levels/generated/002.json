@@ -896,12 +896,12 @@
     {
       "name": "contentHash",
       "type": "string",
-      "value": "e0a67037d729fbb1"
+      "value": "3f87b050a91550fb"
     },
     {
       "name": "generatorVersion",
       "type": "int",
-      "value": 6
+      "value": 7
     },
     {
       "name": "levelNumber",

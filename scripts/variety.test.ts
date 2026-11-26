@@ -1,4 +1,4 @@
-// The generated levels do not repeat themselves (ADR 0013, revision 1h4c): R1, R2 and R3',
+// The generated levels do not repeat themselves (ADR 0013, revision 1h4c): R1, R2 and R3 (revision 1h4d),
 // and the route starts after 2 middle chunks without one (ADR 0016). Generated again from the
 // chunks: `levels:check` keeps them equal to levels/generated/.
 import { readdirSync, readFileSync } from "node:fs";
@@ -52,12 +52,17 @@ describe("variety of the generated levels (revision 1h4c)", () => {
     }
   });
 
-  it("starts every level of a block of 10 with a different middle chunk (R3')", () => {
-    const firsts = new Map<string, number>();
+  it("shares no chunk of the first two middle positions inside a block of 10 (R3)", () => {
+    const seen = new Map<string, number>();
     for (const { n, middles } of levels) {
-      const key = `${tierOf(n)}:${middles[0]}`;
-      expect(firsts.get(key), `level ${n} starts like level ${firsts.get(key)}`).toBeUndefined();
-      firsts.set(key, n);
+      for (const name of middles.slice(0, 2)) {
+        const key = `${tierOf(n)}:${name}`;
+        expect(
+          seen.get(key),
+          `level ${n} repeats ${name} of level ${seen.get(key)}`,
+        ).toBeUndefined();
+        seen.set(key, n);
+      }
     }
   });
 

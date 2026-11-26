@@ -1071,12 +1071,12 @@
     {
       "name": "contentHash",
       "type": "string",
-      "value": "a18c1fac27de1730"
+      "value": "bad01e8b27048dfc"
     },
     {
       "name": "generatorVersion",
       "type": "int",
-      "value": 6
+      "value": 7
     },
     {
       "name": "levelNumber",

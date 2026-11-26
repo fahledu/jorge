@@ -94,7 +94,7 @@ na última coluna.
 
 ## Biblioteca de trechos (1h)
 
-59 trechos do meio sem rota (34 do 1h: 6 na dificuldade 1, 4 na 2 e 3 nas outras; mais 19 do 1h4d (lotes 1 a 3): 6 na 1, 5 na 2, 1 na 3, 1 na 4, 2 na 5, 2 na 6 e 1 na 7, sem vão de 4 porque o salto vence 3; 6 com
+69 trechos do meio sem rota (34 do 1h: 6 na dificuldade 1, 4 na 2 e 3 nas outras; mais 29 do 1h4d (lotes 1 a 4): 6 na 1, 5 na 2, 1 na 3, 1 na 4, 2 na 5, 2 na 6, 1 na 7, 3 na 8, 3 na 9 e 4 na 10, sem vão de 4 porque o salto vence 3; 6 com
 plataformas, do 1h3) e 3 de início; os trechos de rota e de chegada estão na seção seguinte.
 Os 11 de dificuldade 1 e 2 do 1h foram refeitos no 1h4d (lote 2): vãos de 3 (o salto vence 3, não 4), degraus de 2 linhas, espinhos e mais andadores no lugar do chão plano; `bluff` e `canopy` mantêm a mola, `pits` e `ferry` o `mover`, e `canopy` ficou sem o voador. Os do 1h4d têm também a decoração (plantas e cogumelos) sobre o chão. Cada trecho tem uma rota só, pelo chão: vãos, blocos, degraus e espinhos, sem plataforma
 suspensa sobre o chão (a cabeça não pode bater; `scripts/library.test.ts` confere). G é o item
@@ -147,14 +147,24 @@ espinho; início e chegada não têm (o build confere, ADR 0013, "Corações"). 
 | `shaft` | 8 | 12 → 12 | sim | andador, espinhoso, voador vertical |
 | `maze` | 8 | 12 → 12 | sim | andador, voador |
 | `stilts` | 8 | 12 → 12 | não | andador, espinhoso, voador vertical |
+| `smelter` | 8 | 12 → 12 | sim | andador, espinhoso (dois poços de 3 com bola de fogo em fases opostas e espinho do teto, 1h4d) |
+| `rookery` | 8 | 12 → 11 | sim | andador, voador vertical (escada de pilares sobre lava e três que caem sobre vão de 8, 1h4d) |
+| `catwalk` | 8 | 12 → 12 | não | andador, voador (móvel alta sobre poço de lava e periódicos nas margens, 1h4d) |
 | `tower` | 9 | 9 → 12 | não | andador, voador |
 | `stack` | 9 | 12 → 12 | sim | andador, espinhoso, voador |
 | `kiln` | 9 | 12 → 12 | sim | espinhoso, voador vertical |
+| `cauldron` | 9 | 12 → 10 | sim | andador, espinhoso (cinco que caem sobre poço de 13 e poças duplas, 1h4d) |
+| `bastion` | 9 | 12 → 12 | não | andador, espinhoso (três passagens com espinho do teto e travessia com mola, 1h4d) |
+| `ember` | 9 | 12 → 12 | não | andador, voador vertical (escada de pilares sobre lava, poço de 3 com bola de fogo e periódicos, 1h4d) |
 | `summit` | 10 | 12 → 10 | sim | andador, voador, voador vertical |
 | `crown` | 10 | 12 → 12 | sim | andador, espinhoso, voador |
 | `abyss` | 10 | 12 → 12 | não | espinhoso, voador vertical |
+| `inferno` | 10 | 12 → 12 | não | espinhoso, andador (três poços de 3 com bolas de fogo em fases 0, 1 e 2 e espinho do teto, 1h4d) |
+| `spire` | 10 | 12 → 9 | não | andador, voador vertical (escada de pilares subindo 6 linhas e móvel sobre vão de 7, 1h4d) |
+| `rampart` | 10 | 12 → 12 | não | andador, espinhoso, voador (quatro que caem sobre poço e periódicos nas ilhas, 1h4d) |
+| `meltdown` | 10 | 12 → 12 | não | espinhoso, voador vertical (mola sobre lava, poças duplas e periódicos em pares, 1h4d) |
 
-Molas (1h4b2, ADR 0013): `bluff`, `hedge`, `hollow`, `quarry`, `canopy`, `brink`, `sawtooth`, `drop`, `gantry`, `ridge`, `mesa`,
+Molas (1h4b2, ADR 0013): `bluff`, `hedge`, `hollow`, `quarry`, `bastion`, `meltdown`, `canopy`, `brink`, `sawtooth`, `drop`, `gantry`, `ridge`, `mesa`,
 `pylons`, `stilts`, `kiln` e `crown` têm uma travessia com mola: 2 colunas de chão para a corrida,
 a mola, um buraco de 2 colunas e um paredão de 2 colunas com o topo 5 linhas acima (moedas em
 cima). O pulo não sobe o paredão; a mola, sim, e o validador conta com ela (sobe até 6 linhas,
@@ -194,8 +204,9 @@ fase 11), de 2 a 5 trechos (ADR 0016, revisão 1h4c): pelo menos 2 trechos sem r
 entrada; na entrada, um `route-entry`; depois, trechos `route`; e então um `route-exit`, que
 devolve à principal, seguido de trechos sem rota e do `finish` sem rota, ou, se a rota chega
 ao fim, o `finish` do mesmo tipo. O gerador planeja as fases em ordem e não repete: nenhum
-trecho mais de 2 vezes por fase, nenhuma sequência de 3 trechos entre fases, e o primeiro
-trecho do meio diferente em cada fase do bloco (ADR 0013).
+trecho mais de 2 vezes por fase, nenhuma sequência de 3 trechos entre fases, e nenhum trecho
+sem rota das posições 1 e 2 do meio repetido nas posições 1 e 2 de outra fase do bloco (R3,
+ADR 0013); por isso cada janela precisa de 18 a 20 trechos sem rota que encaixam depois do início.
 Nas colunas de borda as faixas são fixas: `high` com a rota de baixo no chão da linha 12 e a
 faixa alta na linha 6; `tunnel` com a rota de cima na linha 9 e o piso do túnel na linha 13.
 
