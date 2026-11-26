@@ -4,6 +4,9 @@
   tarefas 7 e 8)
 - Status: Aprovado (2026-11-25). O dono aprovou as suposições recomendadas, com R3' já no
   1h4c e R3 completa no 1h4d. Revisões escritas nos ADRs 0013, 0016 e 0012 (aceitas).
+  Implementado no 1h4c; o **1h4d está em andamento** (2026-11-25): a R3 completa foi escrita
+  no ADR 0013 (revisão 1h4d, aceita) e a folga da tabela "Trechos necessários" está
+  especificada em `docs/plans/1h4d-conteudo.md`.
 
 ## Por que este plano
 
@@ -323,7 +326,8 @@ Sem save. Muda a saída do build: as 99 fases geradas com `chunks` e `contentHas
    saírem.
 3. **qa:** testes sobre as fases geradas, E2E da saída, `level()` dos E2E que mudaram; indica
    as 3 fases do critério de aceitação.
-4. No 1h4d: a folga da tabela e, com R3, a revisão do ADR 0013 que a liga.
+4. No 1h4d (em andamento, `docs/plans/1h4d-conteudo.md`): a folga da tabela e, com R3, a
+   revisão do ADR 0013 que a liga (escrita em 2026-11-25).
 
 ## Riscos e alternativas descartadas
 

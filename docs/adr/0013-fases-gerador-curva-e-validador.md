@@ -55,6 +55,11 @@
     trechos do meio repetida; começo diferente no bloco).
   A regra dos 2 primeiros trechos totalmente distintos no bloco entra no 1h4d, com o conteúdo
   que ela pede. Muda a saída: `generatorVersion` vai a 6.
+- Revisão: 2026-11-25 (item 1h4d, plano `docs/plans/1h4d-conteudo.md`; pedido do dono aprovado
+  no plano `docs/plans/1h4c-rotas-variadas.md`): a **R3 completa** substitui a R3' (nenhum
+  trecho das posições 1 e 2 de uma fase aparece nas posições 1 e 2 de outra fase do mesmo
+  bloco); a conta da biblioteca curta passa de 9 e 10 para 18 e 20. Muda a saída:
+  `generatorVersion` vai a 7.
 
 ## Contexto
 O ADR 0005 decidiu gerar as 100 fases no build a partir de trechos do Tiled, com semente
@@ -176,22 +181,28 @@ editado: este ADR o substitui por inteiro. O que não está marcado como novo re
   - **R1:** o mesmo trecho no máximo 2 vezes por fase.
   - **R2:** nenhuma sequência de 3 trechos do meio seguidos (na ordem) aparece duas vezes,
     nem entre duas fases geradas nem dentro da mesma fase.
-  - **R3'** (começo diferente no bloco de 10): o trecho da 1ª posição do meio é diferente
-    do da 1ª posição de todas as outras fases geradas do mesmo bloco, e o par ordenado
-    (1ª, 2ª) também. A regra mais forte (nenhum trecho das posições 1 e 2 repetido nas
-    posições 1 e 2 de outra fase do bloco) entra no 1h4d, por outra revisão.
+  - **R3** (começo diferente no bloco de 10; *revisão 1h4d*, substitui a R3' do 1h4c):
+    nenhum trecho das posições 1 e 2 do meio de uma fase gerada aparece na posição 1 nem na
+    2 de outra fase gerada do mesmo bloco. Como a entrada da rota fica na posição 3 ou
+    depois (ADR 0016), a regra pesa só nos trechos sem rota. Contém a R3' (1ª posição
+    diferente e par diferente), que sai.
   - **Como o gerador garante:** o build planeja as fases geradas em ordem, de 2 a 100, numa
-    passada só; o histórico (sequências de 3 já usadas, trechos da 1ª posição e pares do
-    bloco) é dado puro passado de uma fase à seguinte. Em cada posição, os candidatos são os
-    do encaixe acima que também passam por R1, R2 e R3'. Filtrar não muda quantos valores o
-    sorteio consome. Posição sem candidato recomeça a fase como no encaixe (até 20 vezes,
-    sorteando de novo tipo, comprimento e posição da rota). `levels:check` refaz a mesma
-    passada. Consequência aceita: mudar o plano de uma fase pode mudar as seguintes.
+    passada só; o histórico (sequências de 3 já usadas e trechos das posições 1 e 2 das
+    fases do bloco já planejadas) é dado puro passado de uma fase à seguinte e esvaziado,
+    na parte da R3, no começo de cada bloco. Em cada posição, os candidatos são os do encaixe
+    acima que também passam por R1, R2 e R3. Filtrar não muda quantos valores o sorteio
+    consome. Posição sem candidato recomeça a fase como no encaixe (até 20 vezes, sorteando
+    de novo tipo, comprimento e posição da rota). `levels:check` refaz a mesma passada.
+    Consequência aceita: mudar o plano de uma fase pode mudar as seguintes.
   - **Biblioteca curta:** antes de sortear, para cada tier, se a janela não tem trechos sem
-    rota que encaixam depois de um início em número igual ao de fases geradas do bloco (9 no
-    tier 1, 10 nos outros), o build falha com o tier, a janela e quantos faltam. Tentativas
-    esgotadas por R1 a R3' falham com a fase, o tier, a posição, o tipo da rota, quantos
-    candidatos cada regra tirou e a janela de dificuldade.
+    rota que encaixam depois de um início em número igual a 2 × fases geradas do bloco (18
+    no tier 1, 20 nos outros; *revisão 1h4d*, era 9 e 10), o build falha com o tier, a
+    janela e quantos faltam, por exemplo `tier 1: the first two middle positions need 18
+    distinct middle chunks with difficulty 1 to 2 that fit after a start chunk; found 11
+    (7 missing)`. A conta é necessária, não suficiente (a 2ª posição encaixa na 1ª, não no
+    início): o que faltar além dela aparece como tentativas esgotadas. Tentativas esgotadas
+    por R1 a R3 falham com a fase, o tier, a posição, o tipo da rota, quantos candidatos
+    cada regra tirou e a janela de dificuldade.
 - **Bordas na junção** (*novo*): nas duas colunas de cada junção, os tiles das famílias de
   borda da tabela de `src/domain/tiles.ts` (grama do topo, terra, plataforma; a paleta está
   em `levels/README.md`) são trocados pela variante que a vizinhança na mesma linha pede:
@@ -349,10 +360,12 @@ rota): ADR 0016. A tag `alt` (rota alta dentro de um trecho) não existe mais: t
     dos candidatos; sem outro, nova tentativa;
   - a fase 10 usou `high-2 high-1c high-1b`; na fase 19, depois de `high-2 high-1c`, o
     `high-1b` sai dos candidatos; o mesmo vale para a repetição dentro da fase;
-  - a fase 12 começa por `meadow` → nenhuma outra de 11 a 20 começa por ele; a 21 pode;
-    `meadow` na 2ª posição da fase 14 → aceito (R3');
-  - janela do tier 1 com 8 trechos sem rota que encaixam depois do início → o build falha
-    com "9 ... found 8 (1 missing)";
+  - *Revisão 1h4d (R3):* a fase 12 tem `meadow` na posição 2 → nenhuma outra fase de 11 a
+    20 o tem na posição 1 nem na 2; a fase 21 pode; `meadow` na posição 5 da fase 14 →
+    aceito (R3 só olha as posições 1 e 2; R1 e R2 continuam valendo);
+  - *Revisão 1h4d:* janela do tier 1 com 11 trechos sem rota que encaixam depois do início
+    → o build falha com "18 ... found 11 (7 missing)"; janela do tier 10 com 20 → passa a
+    conta;
   - 20 tentativas esgotadas → erro com a fase, a posição e a contagem por regra;
   - fase 1 → fora do histórico, `contentHash` `75fcce77239d9109`.
 

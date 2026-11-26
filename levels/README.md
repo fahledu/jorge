@@ -94,7 +94,7 @@ na última coluna.
 
 ## Biblioteca de trechos (1h)
 
-40 trechos do meio sem rota (34 do 1h: 6 na dificuldade 1, 4 na 2 e 3 nas outras; 6 com
+51 trechos do meio sem rota (34 do 1h: 6 na dificuldade 1, 4 na 2 e 3 nas outras; mais 11 do 1h4d, lote 1: 6 na 1 e 5 na 2, sem vão de 4 porque o salto vence 3; 6 com
 plataformas, do 1h3) e 3 de início; os trechos de rota e de chegada estão na seção seguinte.
 Cada trecho tem uma rota só, pelo chão: vãos, blocos, degraus e espinhos, sem plataforma
 suspensa sobre o chão (a cabeça não pode bater; `scripts/library.test.ts` confere). G é o item
@@ -108,9 +108,20 @@ espinho; início e chegada não têm (o build confere, ADR 0013, "Corações"). 
 |---|---|---|---|---|
 | `start`, `start-mound`, `start-dip` | início | 12 → 12 | — | nenhum |
 | `meadow`, `hop`, `stepup`, `lane`, `dip` | 1 | 12 → 12 | não | andador |
+| `brook` | 1 | 12 → 12 | sim | andador (três vãos de 2 e 3) |
+| `terrace` | 1 | 12 → 10 | não | andador (três degraus de 2 linhas, espinho no topo) |
+| `knoll` | 1 | 12 → 12 | não | andador (morro de 3 linhas e vão de 3) |
+| `furrow` | 1 | 12 → 12 | sim | andador (baixada com espinho e vão em cada borda) |
+| `pebble` | 1 | 12 → 11 | não | andador (três espinhos isolados e degrau) |
+| `hedge` | 1 | 12 → 12 | não | andador (travessia com mola, paredão de 5, e descida em degraus) |
 | `bluff` | 1 | 12 → 12 | sim | andador |
 | `pits`, `canopy`, `steeple` | 2 | 12 → 12 | sim | andador (`canopy`: voador) |
 | `lowland` | 2 | 13 → 12 | não | andador, voador |
+| `gully` | 2 | 12 → 12 | sim | andador (vão de 3, degrau de 2, vão de 3) |
+| `ramble` | 2 | 12 → 11 | não | andador (sobe e desce em degraus de 2 com espinho) |
+| `ditch` | 2 | 13 → 12 | não | andador (começa baixo, dois vãos de 3, espinho na ilha) |
+| `trestle` | 2 | 12 → 12 | sim | andador (móvel de 2 sobre vão de 7, 1h4d) |
+| `hollow` | 2 | 12 → 12 | sim | andador (travessia com mola, paredão de 6, e vão de 3) |
 | `gaps` | 3 | 12 → 12 | sim | andador, voador vertical |
 | `sawtooth` | 3 | 12 → 12 | não | andador, voador |
 | `brink` | 3 | 12 → 12 | sim | andador, espinhoso |
@@ -136,7 +147,7 @@ espinho; início e chegada não têm (o build confere, ADR 0013, "Corações"). 
 | `crown` | 10 | 12 → 12 | sim | andador, espinhoso, voador |
 | `abyss` | 10 | 12 → 12 | não | espinhoso, voador vertical |
 
-Molas (1h4b2, ADR 0013): `bluff`, `canopy`, `brink`, `sawtooth`, `drop`, `gantry`, `ridge`, `mesa`,
+Molas (1h4b2, ADR 0013): `bluff`, `hedge`, `hollow`, `canopy`, `brink`, `sawtooth`, `drop`, `gantry`, `ridge`, `mesa`,
 `pylons`, `stilts`, `kiln` e `crown` têm uma travessia com mola: 2 colunas de chão para a corrida,
 a mola, um buraco de 2 colunas e um paredão de 2 colunas com o topo 5 linhas acima (moedas em
 cima). O pulo não sobe o paredão; a mola, sim, e o validador conta com ela (sobe até 6 linhas,

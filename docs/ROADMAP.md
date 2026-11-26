@@ -267,9 +267,10 @@ ao chão. O item foi dividido em 1h4a a 1h4f (mais o 1h4b2, mola como caminho). 
   túnel com desafio a cada 10 colunas ou menos, dificuldades 1 e 2 para nota 3, sequências de
   plataformas que caem, escadas de blocos com voador vertical sobre os degraus, poços e poças
   de lava com bola de fogo, `workshop` e `foundry` com 2 tipos, travessias com mola (1h4b2), 3
-  formas de entrada por tipo de rota; a folga de trechos da tabela do plano do 1h4c (e, se o
-  dono aprovar, a regra dos 2 primeiros trechos diferentes no bloco); tabela de
-  `levels/README.md`; E2E ajustados.
+  formas de entrada por tipo de rota; a folga de trechos da tabela do plano do 1h4c e a regra
+  dos 2 primeiros trechos diferentes no bloco (R3, aprovada; ADR 0013, revisão 1h4d); tabela
+  de `levels/README.md`; E2E ajustados. Plano: `docs/plans/1h4d-conteudo.md` (47 trechos
+  novos e 11 refeitos, em 6 lotes).
 - **ADRs:** 0012, 0013, 0016, 0017.
 - **Depende de:** 1h4b, 1h4b2, 1h4c.
 - **Pronto quando:** as conferências da biblioteca e das fases geradas passam; o dono joga as
