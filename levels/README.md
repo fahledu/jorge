@@ -94,9 +94,9 @@ na última coluna.
 
 ## Biblioteca de trechos (1h)
 
-51 trechos do meio sem rota (34 do 1h: 6 na dificuldade 1, 4 na 2 e 3 nas outras; mais 11 do 1h4d, lote 1: 6 na 1 e 5 na 2, sem vão de 4 porque o salto vence 3; 6 com
+59 trechos do meio sem rota (34 do 1h: 6 na dificuldade 1, 4 na 2 e 3 nas outras; mais 19 do 1h4d (lotes 1 a 3): 6 na 1, 5 na 2, 1 na 3, 1 na 4, 2 na 5, 2 na 6 e 1 na 7, sem vão de 4 porque o salto vence 3; 6 com
 plataformas, do 1h3) e 3 de início; os trechos de rota e de chegada estão na seção seguinte.
-Os 11 de dificuldade 1 e 2 do 1h foram refeitos no 1h4d (lote 2): vãos de 3 (o salto vence 3, não 4), degraus de 2 linhas, espinhos e mais andadores no lugar do chão plano; `bluff` e `canopy` mantêm a mola, `pits` e `ferry` o `mover`, e `canopy` ficou sem o voador. Cada trecho tem uma rota só, pelo chão: vãos, blocos, degraus e espinhos, sem plataforma
+Os 11 de dificuldade 1 e 2 do 1h foram refeitos no 1h4d (lote 2): vãos de 3 (o salto vence 3, não 4), degraus de 2 linhas, espinhos e mais andadores no lugar do chão plano; `bluff` e `canopy` mantêm a mola, `pits` e `ferry` o `mover`, e `canopy` ficou sem o voador. Os do 1h4d têm também a decoração (plantas e cogumelos) sobre o chão. Cada trecho tem uma rota só, pelo chão: vãos, blocos, degraus e espinhos, sem plataforma
 suspensa sobre o chão (a cabeça não pode bater; `scripts/library.test.ts` confere). G é o item
 secreto, sempre depois de um vão ou atrás de espinhos (ADR 0014). O desenho em texto de cada
 um sai de `pnpm levels:ascii` (ADR 0012, "Autoria"). Rotas alternativas: ADR 0016.
@@ -125,18 +125,25 @@ espinho; início e chegada não têm (o build confere, ADR 0013, "Corações"). 
 | `gaps` | 3 | 12 → 12 | sim | andador, voador vertical |
 | `sawtooth` | 3 | 12 → 12 | não | andador, voador |
 | `brink` | 3 | 12 → 12 | sim | andador, espinhoso |
+| `cinders` | 3 | 12 → 12 | sim | espinhoso, andador (três que caem de 1 sobre um poço de lava de 9, 1h4d) |
 | `climb` | 4 | 12 → 9 | não | andador, espinhoso |
 | `drop` | 4 | 12 → 13 | sim | andador, voador |
 | `gantry` | 4 | 12 → 12 | sim | andador, voador vertical |
+| `bellows` | 4 | 12 → 11 | não | andador, voador vertical (dois periódicos em degrau e uma poça de lava, 1h4d) |
 | `ridge` | 5 | 12 → 12 | sim | espinhoso |
 | `fenway` | 5 | 12 → 11 | não | andador, voador |
 | `parapet` | 5 | 12 → 12 | sim | andador, voador vertical |
+| `ladder` | 5 | 12 → 9 | não | andador, voador vertical (escada de pilares de 1 e 2 colunas com lava entre eles, 1h4d) |
+| `scorch` | 5 | 12 → 12 | não | andador (poço de 3 com bola de fogo e três que caem sobre vão de 8, 1h4d) |
 | `spikes` | 6 | 12 → 12 | sim | andador, voador, espinhoso |
 | `mesa` | 6 | 12 → 12 | sim | andador, espinhoso |
 | `chasm` | 6 | 12 → 12 | não | andador, espinhoso, voador vertical |
+| `quarry` | 6 | 12 → 12 | sim | espinhoso, andador (mola sobre poço de lava e espinho do teto, 1h4d) |
+| `belfry` | 6 | 12 → 12 | sim | espinhoso, andador (quatro que caem sobre poço de 12 e periódicos na chegada, 1h4d) |
 | `ledge` | 7 | 12 → 10 | sim | andador, voador |
 | `gauntlet` | 7 | 12 → 12 | sim | andador, voador |
 | `pylons` | 7 | 12 → 12 | não | andador, espinhoso, voador vertical |
+| `scaffold` | 7 | 12 → 10 | não | andador, voador vertical (escada de pilares sobre lava e poço de 3 com bola de fogo, 1h4d) |
 | `shaft` | 8 | 12 → 12 | sim | andador, espinhoso, voador vertical |
 | `maze` | 8 | 12 → 12 | sim | andador, voador |
 | `stilts` | 8 | 12 → 12 | não | andador, espinhoso, voador vertical |
@@ -147,7 +154,7 @@ espinho; início e chegada não têm (o build confere, ADR 0013, "Corações"). 
 | `crown` | 10 | 12 → 12 | sim | andador, espinhoso, voador |
 | `abyss` | 10 | 12 → 12 | não | espinhoso, voador vertical |
 
-Molas (1h4b2, ADR 0013): `bluff`, `hedge`, `hollow`, `canopy`, `brink`, `sawtooth`, `drop`, `gantry`, `ridge`, `mesa`,
+Molas (1h4b2, ADR 0013): `bluff`, `hedge`, `hollow`, `quarry`, `canopy`, `brink`, `sawtooth`, `drop`, `gantry`, `ridge`, `mesa`,
 `pylons`, `stilts`, `kiln` e `crown` têm uma travessia com mola: 2 colunas de chão para a corrida,
 a mola, um buraco de 2 colunas e um paredão de 2 colunas com o topo 5 linhas acima (moedas em
 cima). O pulo não sobe o paredão; a mola, sim, e o validador conta com ela (sobe até 6 linhas,
@@ -205,6 +212,7 @@ faixa alta na linha 6; `tunnel` com a rota de cima na linha 9 e o piso do túnel
 | `tunnel-exit-2`, `-6`, `-10` | 2, 6, 10 | 9 → 9 | saída (1h4c): o teto abre nas colunas 14 e 15 e dois degraus sobem à principal; andador no túnel (e espinho do teto da 6 em diante) |
 | `finish` | chegada | 12 → 12 | chegada sem rota (1h4c): chão, dois espinhos, a bandeira |
 | `finish-tunnel` | chegada | 9 → 10 | bandeira no piso do túnel; quem vem por cima cai nela e volta por um degrau à direita |
+| `finish-steps` | chegada | 12 → 12 | chegada sem rota (1h4d): degrau de 2, vão de 3 e espinho antes da bandeira; sem inimigo nem coração |
 
 Os trechos de rota foram desenhados por um script fora do repositório e gravados pelo
 `levels:draw`; o desenho de cada um sai de `pnpm levels:ascii`. No desenho, `routeKind` vai no
