@@ -464,7 +464,7 @@ function checkTilesets(
 
 /**
  * What the game needs from a generated level, checked at the border: the file comes from
- * the build, but a stale tab may load a file from another version (ADR 0011). Only the shape
+ * the build, but a stale tab may load a file from another version (ADR 0018). Only the shape
  * is checked here; the rules of the content (spawns inside the map...) are the build's.
  */
 export function readLevelInfo(json: unknown): LevelInfo {

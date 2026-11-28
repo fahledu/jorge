@@ -270,5 +270,9 @@ resolvida. Questão resolvida sai daqui e vai para um ADR ou plano. O histórico
   hipótese do MVP é medida por teste com 5 pessoas (`docs/ROADMAP.md`).
 - Quem recruta e acompanha o teste com 5 pessoas depois do deploy.
 - Sons: ficam para depois; quando entrarem, de qual pack CC0.
-- Nota de handoff para a plataforma (orçamento de memória, nomes, DNS; ADR 0011): a
-  escrever pela sessão principal antes do item 1l.
+- Handoff da plataforma (`fahledu/docs/handoff/jorge.md`, lido em 2026-11-28): orçamento,
+  nomes, HSTS e o método de deploy do `fahledu/0034` no ADR 0018 (aceito em 2026-11-28,
+  substitui o 0011).
+  No 1l-a: conferir `jorge-app` no `protected-names.json` da plataforma antes do deploy,
+  criar a chave `jorge-release` no padrão do 0034 e responder com uma nota em
+  `docs/handoff/` (SHA do primeiro deploy e data da conferência da chave).

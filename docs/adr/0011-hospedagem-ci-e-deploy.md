@@ -1,7 +1,10 @@
 # 0011. Hospedagem, CI e deploy
 
-- Status: Aceito
+- Status: Substituído por 0018
 - Data: 2026-11-18
+
+> Substituído pelo [ADR 0018](0018-hospedagem-ci-e-deploy.md) em 2026-11-28. O
+> texto abaixo fica como histórico; a regra vigente está no 0018.
 
 ## Contexto
 O jogo é público, aberto a qualquer pessoa, sem login e sem rastreamento; é só arquivos

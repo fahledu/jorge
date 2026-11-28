@@ -40,12 +40,13 @@ procure no índice `docs/adr/README.md`. Vale só o que o índice marca como Ace
 
 ## Produção
 
-- Acesso do CI ao servidor por chave SSH dedicada ao deploy, presa a um comando só
-  (`command=` forçado no `authorized_keys`, sem shell nem redirecionamento de porta);
-  nunca a chave pessoal do usuário. A chave fica em `secrets` do GitHub.
-- O deploy grava o que foi ao ar: tag `deploy-AAAAMMDD-HHMMSS` no SHA publicado, criada
-  num job à parte com `permissions: contents: write` (o resto do workflow fica só com
-  leitura). Voltar versão é rodar o deploy com o SHA da tag anterior.
+- Método único de deploy (ADR 0018, `fahledu/0034`): o Actions só gera e publica a
+  imagem (`release.yml`); o deploy é disparado do PC pelo `release.sh <sha>`, por SSH com
+  a chave `jorge-release` do usuário, presa a um comando só (`restrict` e `command=` no
+  `authorized_keys`). No GitHub: nenhum Environment `production`, secret de deploy ou
+  workflow com SSH; `release.yml` nunca roda para pull request.
+- O `release.sh` grava o que foi ao ar: tag `deploy-AAAAMMDD-HHMMSS` no SHA publicado, só
+  com health e smoke verdes. Voltar versão é rodar o `release.sh` com o SHA anterior.
 - `docs/OPERACAO.md` é seu: nasce no item de deploy e muda junto com cada mudança de
   infraestrutura. Diz o que fazer, comando por comando; a regra e o porquê ficam no ADR.
 - Você não acessa a produção (sem `ssh`, sem chave): comando na VM vai no seu resumo
@@ -64,14 +65,14 @@ gasta é o CI; trate minuto como custo:
 - Só `ubuntu-latest`: em repositório privado, Windows conta 2× e macOS 10×. Sem matriz
   de versões ou sistemas; a versão é a do ADR da stack.
 - E2E só em `pull_request` ou no deploy, nunca em todo push. Sem PR (push direto no
-  branch padrão), é um job do `deploy.yml` antes do build, e o `/concluir-item` roda
+  branch padrão), roda no `release.yml` contra a imagem, e o `/concluir-item` roda
   localmente. Só Chromium; em PR, pule rascunho: `if: github.event.pull_request.draft == false`.
 - Deploy que exige CI verde para o SHA: o `ci.yml` roda em todo push, o `stack.yml`
   não roda em push só de documentação. Confira o `stack.yml` no ancestral mais próximo
   em que ele rodou, e que dali até o SHA só mudou documentação.
-- Imagem e deploy em `.github/workflows/deploy.yml`, disparado por tag `v*` ou
-  `workflow_dispatch`, nunca a cada push; build com cache (`cache-from`/`cache-to`
-  `type=gha`). Publicar imagem só quando for fazer deploy.
+- Imagem em `.github/workflows/release.yml`, por `workflow_dispatch` com o SHA, nunca a
+  cada push; build com cache (`cache-from`/`cache-to` `type=gha`). Publicar imagem só
+  quando for fazer deploy.
 - Sem `schedule` (cron) sem motivo aprovado pelo usuário. Dependabot: `groups` juntando
   as atualizações, `schedule.interval: monthly` e `cooldown`, porque cada PR roda o CI.
 - `timeout-minutes` justo (5 nos jobs leves) e `retention-days` curto em artifacts
@@ -79,4 +80,4 @@ gasta é o CI; trate minuto como custo:
 - Workflow novo ou job novo vai no seu resumo com a estimativa de minutos por execução.
 
 Ao terminar, explique o que mudou e se alguém precisa configurar algo manualmente
-(ex.: um secret no GitHub).
+(ex.: a chave `jorge-release` no PC ou o script de `/opt/jorge/bin/` na VM).

@@ -25,7 +25,7 @@ que terminou").
   primeira visita e volta outro dia para avançar e bater os próprios recordes; e trechos
   feitos à mão, combinados por um gerador, rendem 100 fases que parecem variadas e ficam
   mais difíceis sem desenhar cada uma. (Suposição: a descrição não trouxe hipótese.)
-- **MVP entregue quando:** no domínio de produção (ADR 0011), num notebook com teclado e
+- **MVP entregue quando:** no domínio de produção (ADR 0018), num notebook com teclado e
   num celular em paisagem com toque, um jogador sem conta nem cadastro abre o site,
   conclui a fase 1, vê a fase 2 liberada e o recorde da fase 1 na tela de recordes,
   fecha e reabre o navegador e encontra o mesmo progresso; joga uma partida do desafio
@@ -310,16 +310,17 @@ ao chão. O item foi dividido em 1h4a a 1h4f (mais o 1h4b2, mola como caminho). 
 
 ### 1l-a. Deploy de prévia
 - **Escopo:** a infra completa do 1l (Dockerfile, `Caddyfile` com headers e cache, compose,
-  `jorge.caddy`, workflow de deploy, monitoramento, `docs/OPERACAO.md`, Dependabot das
+  `jorge.caddy`, `release.yml` e `release.sh` com a chave `jorge-release` (método do
+  `fahledu/0034`), monitoramento, `docs/OPERACAO.md`, Dependabot das
   imagens, HSTS só na borda, atalho `jorge-dc`), no domínio final, com o build de prévia:
   seleção de fase simples (as 100 abertas), aviso "Versão de teste", nada gravado no
   navegador; `scripts/check-dist.ts` confere que o build final não leva nada disso. Revisões
-  dos ADRs 0011 e 0007 (plano 1h4, decisão 14) no começo.
-- **ADRs:** 0011, 0007, 0009, 0010.
-- **Depende de:** 1k-a; nota de handoff aceita na plataforma; revisões dos ADRs 0011 e 0007
+  dos ADRs 0018 e 0007 (plano 1h4, decisão 14) no começo.
+- **ADRs:** 0018, 0007, 0009, 0010.
+- **Depende de:** 1k-a; nota de handoff aceita na plataforma; revisões dos ADRs 0018 e 0007
   aceitas.
-- **Pronto quando:** deploy de um SHA pelo workflow e volta para o anterior pelo
-  `docs/OPERACAO.md`; headers e CSP conferidos no domínio; num notebook e num celular, a
+- **Pronto quando:** deploy de um SHA pelo `release.sh` (imagem do `release.yml`) e volta
+  para o anterior pelo `release.sh`, como no `docs/OPERACAO.md`; headers e CSP conferidos no domínio; num notebook e num celular, a
   seleção de fase abre a fase 50 e ela vai até a bandeira; nada gravado no `localStorage`.
 
 ### 1i. Save, progresso e recordes
@@ -390,9 +391,9 @@ ao chão. O item foi dividido em 1h4a a 1h4f (mais o 1h4b2, mola como caminho). 
 - **Escopo:** troca a prévia pela versão final no mesmo domínio e infra do 1l-a: build sem a
   seleção de fase da prévia nem o aviso, com o save, os modos e os menus; primeira versão
   publicada do save (fixture da versão 1, ADR 0007); `docs/OPERACAO.md` atualizado.
-- **ADRs:** 0011, 0007, 0010.
+- **ADRs:** 0018, 0007, 0010.
 - **Depende de:** 1k-b, 1l-a.
-- **Pronto quando:** deploy de um SHA pelo workflow e volta para o anterior; headers e CSP
+- **Pronto quando:** deploy de um SHA pelo `release.sh` e volta para o anterior; headers e CSP
   conferidos no domínio; o critério "MVP entregue quando" cumprido.
 
 ## Fase 2 (proposta): ranking global e save na nuvem
@@ -479,4 +480,4 @@ sai desta lista, e o descartado também.
 - Medida de semelhança entre fases inteiras de blocos diferentes (proporção de trechos em comum) (fora de escopo do plano 1h4c)
 - Ranking global top 100 do desafio no servidor, com pódio dos 3 melhores: exige
   pontuação conferível (nota do ADR 0014), moderação de apelido e LGPD, `connect-src` na
-  CSP (ADR 0011) e integração com a plataforma fahledu; detalhe na Fase 2 (fora do MVP)
+  CSP (ADR 0018) e integração com a plataforma fahledu; detalhe na Fase 2 (fora do MVP)

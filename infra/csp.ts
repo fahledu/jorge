@@ -1,4 +1,4 @@
-// Content Security Policy and security headers of ADR 0011, literal copy.
+// Content Security Policy and security headers of ADR 0018, literal copy.
 // Used by `vite preview` (E2E) now; in item 1l a test checks that infra/Caddyfile
 // carries the same string, so there is one source.
 export const CSP =

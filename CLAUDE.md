@@ -112,7 +112,7 @@ pnpm audit --prod --audit-level high         # auditoria de dependências
 8. Só assets CC0 ou OFL; só os arquivos usados, em `assets/kenney/`, conferidos por hash; derivados (recorte, recoloração) em `assets/own/`, gerados por script e conferidos por hash; crédito à Kenney. (ADR 0008)
 9. Menus em HTML sobre o canvas, WCAG 2.2 AA; resolução 480×270 em escala inteira; teclado e toque com os mesmos comandos; opção de reduzir efeitos; pt-BR. (ADR 0009)
 10. `domain` com cobertura ≥ 95%; `levels:check` no CI; E2E com axe e sem violação de CSP. (ADR 0010)
-11. Caddy estático na VM da plataforma fahledu, sem cookie nem rastreio, CSP estrita, deploy manual por SHA. (ADR 0011)
+11. Caddy estático na VM da plataforma fahledu, sem cookie nem rastreio, CSP estrita, deploy por SHA disparado do PC (`release.sh`), sem SSH nem Environment no GitHub. (ADR 0018)
 12. Trechos e fases manuais escritos por agente no subconjunto do Tiled conferido pelo build; nenhum inimigo no arco de um salto obrigatório; o trilho do voador vertical chega à altura da cabeça de quem anda embaixo. (ADR 0012)
 13. Plataforma móvel, plataforma que cai, espinho periódico, espinho que cai do teto e bola de fogo no `domain`, em passo fixo e sem Arcade; no validador o espinho é sempre fixo, exceto pela passagem com espera (espinho no piso do túnel, bola no poço de lava); lava mata ao encostar e conta como espinho no validador. (ADR 0017, ADR 0014)
 
