@@ -2,6 +2,7 @@ import Phaser from "phaser";
 import { CommandState } from "../domain/commands.ts";
 import { GRAVITY, PHYSICS_FPS } from "../domain/physics.ts";
 import { computeScale, GAME_HEIGHT, GAME_WIDTH } from "../domain/scale.ts";
+import { TILE_SIZE } from "../domain/tmj.ts";
 import type { EventBus } from "./events.ts";
 import { attachKeyboard } from "./input/keyboard.ts";
 import { type LevelData, loadLevel } from "./levels.ts";
@@ -28,7 +29,7 @@ export interface GameTexts {
 
 export interface GameHandle {
   /** Loads a level (on demand, ADR 0013), starts it and shows the canvas; once. */
-  start(levelNumber?: number, options?: { showSecret?: boolean }): void;
+  start(levelNumber?: number, options?: { showSecret?: boolean; startCol?: number | null }): void;
 }
 
 /**
@@ -102,8 +103,9 @@ export function createGame(parent: HTMLElement, bus: EventBus, texts: GameTexts)
     return scene instanceof LevelScene ? scene : null;
   };
 
-  // Set once by start(): `?segredo=1` in `pnpm dev` (plan 1g2, decision 4).
+  // Set once by start(): `?segredo=1` and `?coluna=N` in `pnpm dev` (plan 1g2, decision 4).
   let showSecret = false;
+  let startCol: number | null = null;
   const sceneData = (level: LevelData): LevelSceneData => ({
     level,
     bus,
@@ -119,6 +121,7 @@ export function createGame(parent: HTMLElement, bus: EventBus, texts: GameTexts)
     levelWord: texts.levelWord,
     font: token("--font-ui"),
     showSecret,
+    startCol,
   });
 
   /** Loads a level and starts its scene in place of the one running, if any. */
@@ -140,7 +143,15 @@ export function createGame(parent: HTMLElement, bus: EventBus, texts: GameTexts)
 
   if (import.meta.env.DEV) {
     void import("./debug/fps-meter.ts").then(({ mountFpsMeter }) =>
-      mountFpsMeter(parent, () => game.loop.actualFps),
+      mountFpsMeter(
+        parent,
+        () => game.loop.actualFps,
+        () => {
+          const scene = levelScene();
+          if (!scene?.sys.isActive()) return null;
+          return Math.floor(scene.playerSnapshot().x / TILE_SIZE);
+        },
+      ),
     );
   }
   if (import.meta.env.MODE === "e2e") {
@@ -155,6 +166,7 @@ export function createGame(parent: HTMLElement, bus: EventBus, texts: GameTexts)
       if (started) return;
       started = true;
       showSecret = options.showSecret ?? false;
+      startCol = options.startCol ?? null;
       open(levelNumber).catch((error: unknown) => {
         // No error screen until item 1j: the failure goes to the console (plan 1b).
         // biome-ignore lint/suspicious/noConsole: the only report of a failed load until 1j

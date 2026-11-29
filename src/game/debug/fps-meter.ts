@@ -5,8 +5,15 @@ const UPDATES_PER_SECOND = 2;
 const AVERAGE_SECONDS = 30;
 const SAMPLES = UPDATES_PER_SECOND * AVERAGE_SECONDS;
 
-/** Shows the current fps and the average of the last 30 s in a corner of `parent`. */
-export function mountFpsMeter(parent: HTMLElement, readFps: () => number): void {
+/**
+ * Shows the current fps, the average of the last 30 s and the player's column (for `?coluna=N`)
+ * in a corner of `parent`.
+ */
+export function mountFpsMeter(
+  parent: HTMLElement,
+  readFps: () => number,
+  readColumn: () => number | null,
+): void {
   const meter = document.createElement("div");
   meter.className = "fps-meter";
   meter.setAttribute("aria-hidden", "true");
@@ -18,6 +25,8 @@ export function mountFpsMeter(parent: HTMLElement, readFps: () => number): void 
     samples.push(fps);
     if (samples.length > SAMPLES) samples.shift();
     const average = samples.reduce((sum, value) => sum + value, 0) / samples.length;
-    meter.textContent = `${fps.toFixed(0)} fps · média ${AVERAGE_SECONDS} s ${average.toFixed(1)}`;
+    const column = readColumn();
+    const where = column === null ? "" : ` · coluna ${column}`;
+    meter.textContent = `${fps.toFixed(0)} fps · média ${AVERAGE_SECONDS} s ${average.toFixed(1)}${where}`;
   }, 1000 / UPDATES_PER_SECOND);
 }

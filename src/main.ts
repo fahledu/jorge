@@ -21,12 +21,15 @@ const game = createGame(byId("game"), bus, {
   levelWord: strings.levelWord,
 });
 bus.on("playRequested", () => {
-  // `?fase=N` and `?segredo=1` only in `pnpm dev` (plans 1g and 1g2); the published game opens level 1.
+  // `?fase=N`, `?segredo=1` and `?coluna=N` only in `pnpm dev` (plans 1g and 1g2); the published
+  // game opens level 1.
   if (import.meta.env.DEV) {
-    void import("./game/debug/level-from-url.ts").then(({ levelFromUrl, secretFromUrl }) =>
-      game.start(levelFromUrl(window.location.search), {
-        showSecret: secretFromUrl(window.location.search),
-      }),
+    void import("./game/debug/level-from-url.ts").then(
+      ({ columnFromUrl, levelFromUrl, secretFromUrl }) =>
+        game.start(levelFromUrl(window.location.search), {
+          showSecret: secretFromUrl(window.location.search),
+          startCol: columnFromUrl(window.location.search),
+        }),
     );
   } else {
     game.start();

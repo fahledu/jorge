@@ -213,6 +213,11 @@ export interface LevelSceneData {
    * `?segredo=1` in `pnpm dev` turns it on; the challenge mode replaces it in item 1i2.
    */
   showSecret: boolean;
+  /**
+   * `?coluna=N` in `pnpm dev`: the attempt starts (and restarts) on the firm ground nearest
+   * column N, the highest one in that column; null starts at the level's start.
+   */
+  startCol: number | null;
 }
 
 export type LevelStatus = "playing" | "paused" | "completed" | "dying" | "loading";
@@ -327,6 +332,32 @@ const NO_INPUT: CommandFrame = {
   jumpPressed: false,
   pausePressed: false,
 };
+
+/**
+ * `?coluna=N` (pnpm dev): the cell above the highest solid tile of the column nearest `col`
+ * with one and two free cells over it (no spike, no lava, which are not solid here).
+ */
+function groundNear(
+  terrain: Phaser.Tilemaps.TilemapLayer,
+  col: number,
+): { col: number; row: number } | null {
+  const width = terrain.layer.width;
+  const target = Math.min(Math.max(col, 0), width - 1);
+  for (let d = 0; d < width; d += 1) {
+    for (const c of d === 0 ? [target] : [target + d, target - d]) {
+      if (c < 0 || c >= width) continue;
+      for (let row = 2; row < MAP_HEIGHT; row += 1) {
+        const tile = terrain.getTileAt(c, row);
+        if (tile === null) continue;
+        if (!tile.collides) break;
+        const free = (r: number): boolean => terrain.getTileAt(c, r) === null;
+        if (free(row - 1) && free(row - 2)) return { col: c, row: row - 1 };
+        break;
+      }
+    }
+  }
+  return null;
+}
 
 /** One attempt at a level: terrain, player, flag, pause and restart. */
 export class LevelScene extends Phaser.Scene {
@@ -509,7 +540,11 @@ export class LevelScene extends Phaser.Scene {
       .setScale(WINGS_SCALE)
       .setOrigin(0.5, WINGS_ORIGIN_Y)
       .setVisible(false);
-    this.#player = new Player(this, feetIn(cellOf(info.start)));
+    const startCell =
+      this.#data.startCol === null
+        ? cellOf(info.start)
+        : (groundNear(terrain, this.#data.startCol) ?? cellOf(info.start));
+    this.#player = new Player(this, feetIn(startCell));
     this.#prevBottom = this.#player.body.bottom;
     this.physics.add.collider(this.#player, terrain);
     // Default depth on purpose: the angel passes under the HUD band on its way out.
