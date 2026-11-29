@@ -213,7 +213,8 @@ faixa alta na linha 6; `tunnel` com a rota de cima na linha 9 e o piso do túnel
 | Trechos | Dif. | Entrada → saída | Como é |
 |---|---|---|---|
 | `high-entry-1`, `-4`, `-7`, `-10` | 1, 4, 7, 10 | 12 → 12 | pilar de 3 blocos com a placa de seta em cima, de onde se pula para a faixa; 7 e 10 têm um segundo pilar sob um vão da faixa |
-| `high-entry-2`, `-6` | 2, 6 | 12 → 12 | forma escada (1h4d): pilares de 3 e 5 blocos (2: com um vão de 3 antes; 6: três degraus depois de um poço de lava, com 2 voadores verticais) e a descida do outro lado, de onde se pula para a faixa; o `high-entry-9` espera a decisão do dono (plano 1h4d) |
+| `high-entry-2`, `-6` | 2, 6 | 12 → 12 | forma escada (1h4d): pilares de 3 e 5 blocos (2: com um vão de 3 antes; 6: três degraus depois de um poço de lava, com 2 voadores verticais) e a descida do outro lado, de onde se pula para a faixa |
+| `high-entry-9` | 9 | 12 → 12 | escadaria de terreno (1h4d, opção b do plano): vão de 3, degraus de 2 linhas da 12 à 8 e de volta à 10, de onde se pula para a faixa (com um vão de 2); embaixo espinhoso, espinho e voador |
 | `high-1a`, `-1b`, `-1c`, `high-2` a `high-10` | 1 a 10 | 12 → 12 | faixa com vãos de até 3; embaixo, buraco ou espinho só sob um vão |
 | `high-2b`, `high-9b` | 2, 9 | 12 → 12 | 1h4d: a faixa com vãos de 2 e 3 e um espinho sob ela (pulo sob teto); ou a faixa com 2 `faller` sobre vão de 6, `spike-drop` preso sob ela e espinhoso |
 | `high-mover`, `high-faller` | 4, 7 | 12 → 12 | a faixa tem um vão de 5 com uma plataforma móvel, ou de 6 com uma que cai no meio (1h3); embaixo do vão com plataforma, só chão |

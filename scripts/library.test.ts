@@ -272,7 +272,7 @@ describe("chunk library", () => {
       ofRoute(kind, tag)
         .map(({ map }) => chunkOf(map).difficulty)
         .sort((a, b) => a - b);
-    expect(difficulties("high", "route-entry")).toEqual([1, 2, 4, 6, 7, 10]);
+    expect(difficulties("high", "route-entry")).toEqual([1, 2, 4, 6, 7, 9, 10]);
     expect(difficulties("high", "route")).toEqual([
       1, 1, 1, 2, 2, 3, 4, 4, 5, 6, 6, 7, 7, 8, 9, 9, 10, 10,
     ]);

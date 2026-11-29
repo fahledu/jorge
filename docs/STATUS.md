@@ -4,12 +4,10 @@ Ponto de retomada: onde o projeto está, o que vem a seguir e o que está em abe
 Atualize ao fim de cada item do roadmap (`docs/ROADMAP.md`) ou quando uma questão for
 resolvida. Questão resolvida sai daqui e vai para um ADR ou plano. O histórico está no git.
 
-- **Última atualização:** 2026-11-25
+- **Última atualização:** 2026-11-28
 - **Fase:** Fase 1 (MVP).
-- **Próximo passo:** item **1h4d** (conteúdo): a folga de trechos do plano
-  `docs/plans/1h4c-rotas-variadas.md` (20 trechos com a R3 fraca, 47 com a R3 completa, que entra
-  por revisão do ADR 0013 no começo dele) e o resto do conteúdo do plano-mãe; rodada curta do
-  dono. Depois 1h4e, 1h4f, 1k-a e o deploy de prévia 1l-a.
+- **Próximo passo:** item **1h4e** (ponto de controle): plano do `architect` e revisão do ADR
+  0014 antes de implementar. Depois 1h4f, 1k-a e o deploy de prévia 1l-a.
 
 ## Feito
 
@@ -228,13 +226,20 @@ resolvida. Questão resolvida sai daqui e vai para um ADR ou plano. O histórico
   `generatorVersion` 6. 7 trechos novos (`high-exit-2/6/10`, `tunnel-exit-2/6/10`, `finish`);
   `scripts/variety.test.ts`; E2E da saída alta. A faixa do ADR 0016 caiu para 34 (a zona mais
   curta paga menos): saíram as moedas da principal de `high-3` a `high-8` postas no 1h4b.
-- 1h4d (em andamento): conteúdo pelo plano `1h4d-conteudo.md`, desenhado pelo agente `game` em
+- 1h4d: conteúdo pelo plano `1h4d-conteudo.md`, desenhado pelo agente `game` em
   lotes e conferido pela sessão principal. Lotes 1 a 6 feitos: 46 trechos novos (meio sem rota de
   todas as dificuldades, com lava, bola de fogo, sequências de plataformas que caem, escadas de
   pilares com voadores e travessias com mola; entradas de rota em formas novas; rotas de túnel e
   saídas) e os 11 de dificuldade 1 e 2 refeitos; decoração em todos; a R3 completa no gerador
-  (`generatorVersion` 7). Falta o `high-entry-9` (decisão do dono: plataforma que anda, com
-  revisão do ADR 0017, ou escadaria de terreno) e a rodada curta do dono nas fases 2, 50 e 100.
+  (`generatorVersion` 7). `high-entry-9` feito como escadaria de terreno (opção b do plano, sem
+  revisão do ADR 0017); a descida é em degraus de 2 linhas e a faixa começa uma coluna depois
+  dela (paredão de 4 ou degrau colado sob a faixa falham no teste 4 do ADR 0016); 10 fases
+  regeneradas (71 a 99). Rodada curta do dono: fases 2, 50, 71 (com o
+  `high-entry-9`) e 100 aprovadas em 2026-11-28, sem nota por trecho da ficha (o dono aprovou
+  cada fase inteira). Junto, só no `pnpm dev`: `?coluna=N` começa e recomeça a tentativa no
+  chão firme mais perto da coluna N, e o contador de fps mostra a coluna do jogador. A cobertura
+  de ramos do `domain` tinha caído para 93,8% nos commits sem push; testes da bola de fogo no
+  leitor e no `readLevelInfo` e de `platformFrames` a levaram a 95,0%, no limite do ADR 0010.
 
 ## Limites aceitos
 
