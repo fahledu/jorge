@@ -24,8 +24,9 @@ quebrado, não confirmar que está tudo certo.
    progresso uma da outra (ADR 0007). Em toda mudança no gerador ou na física: as 100
    fases continuam passando no `levels:check` (ADR 0013).
 
-Referência: regras do jogo e modos (ADR 0014), save e recordes (ADR 0007), fases (ADR 0013),
-testes e qualidade (ADR 0010).
+ADRs da área: leia os que o plano do item cita; sem plano, procure no índice
+`docs/adr/README.md`. Vale só o que o índice marca como Aceito; ADR "Substituído por NNNN"
+não vale; leia o NNNN.
 
 ## Tipos de teste
 

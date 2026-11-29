@@ -14,7 +14,8 @@ docs/STATUS.md              # onde o projeto está e o próximo passo
 scripts/check-docs.mjs      # confere se a documentação está consistente
 scripts/check-secrets.mjs   # varredura de segredos local, igual à do CI (gitleaks)
 .github/workflows/ci.yml    # CI: check-docs, testes dos hooks e varredura de segredos
-.github/dependabot.yml      # atualiza as ações do CI uma vez por mês
+.github/workflows/stack.yml # CI: lint, typecheck, testes com cobertura, levels:check, build e audit
+.github/dependabot.yml      # atualiza as ações do CI e os pacotes npm uma vez por mês
 .gitleaks.toml              # regras da varredura de segredos (protegido)
 .claude/settings.json       # bloqueia chaves privadas, pede confirmação para .env com segredo e em git destrutivo, roda o check-docs no fim
 .claude/agents/             # architect, game, qa, reviewer, security, devops, docs

@@ -4,6 +4,8 @@
 // - every relative .md link resolves
 // - every "ADR NNNN" / "ADRs NNNN e NNNN" mention points to an existing ADR
 // - no doc cites a CLAUDE.md rule by number ("regra 6"), since the numbering changes
+// - the skill lists in CLAUDE.md and GUIA.md and the agent list in GUIA.md match
+//   .claude/skills/*/SKILL.md and .claude/agents/*.md
 //
 // Usage: node scripts/check-docs.mjs
 import fs from 'node:fs';
@@ -73,7 +75,8 @@ for (const rel of docs) {
       problems.push(`${rel}: link quebrado para ${target}`);
     }
   }
-  for (const [mention] of text.matchAll(/\bADRs? \d{4}(?:(?:, | e | ou )\d{4})*/g)) {
+  // "(ADR 0027, 2026-11-21)" cites 0027 only: a number followed by "-" is a date
+  for (const [mention] of text.matchAll(/\bADRs? \d{4}(?![\d-])(?:(?:, | e | ou )\d{4}(?![\d-]))*/g)) {
     for (const [num] of mention.matchAll(/\d{4}/g)) {
       if (!adrs.has(num)) problems.push(`${rel}: cita ADR ${num}, que não existe`);
     }
@@ -81,6 +84,34 @@ for (const rel of docs) {
   // CLAUDE.md rules are renumbered freely; cite the ADR that owns the rule instead
   for (const [mention] of text.matchAll(/\bregras? \d+\b/gi)) {
     problems.push(`${rel}: cita "${mention}" pelo número; cite o ADR da regra`);
+  }
+}
+
+// Skill and agent lists in CLAUDE.md and GUIA.md match the disk. A list is the comment
+// after "#" on a line that names the folder ("skills/   # /a, /b", ".claude/agents/  # a, b").
+const onDisk = (relDir, file) => {
+  const dir = path.join(root, relDir);
+  if (!fs.existsSync(dir)) return new Set();
+  return new Set(
+    fs
+      .readdirSync(dir, { withFileTypes: true })
+      .filter((e) => (file ? e.isDirectory() && fs.existsSync(path.join(dir, e.name, file)) : e.name.endsWith('.md')))
+      .map((e) => e.name.replace(/\.md$/, '')),
+  );
+};
+// CLAUDE.md lists only the skills; GUIA.md lists both.
+const lists = [
+  { files: ['CLAUDE.md', 'GUIA.md'], label: 'skill', folder: /skills\/\s+#/, item: /\/([a-z0-9-]+)/g, disk: onDisk('.claude/skills', 'SKILL.md') },
+  { files: ['GUIA.md'], label: 'agente', folder: /agents\/\s+#/, item: /([a-z0-9-]+)/g, disk: onDisk('.claude/agents') },
+];
+for (const { files, label, folder, item, disk } of lists) {
+  for (const rel of files.filter((r) => fs.existsSync(path.join(root, r)))) {
+    for (const line of read(rel).split(/\r?\n/)) {
+      if (!folder.test(line)) continue;
+      const listed = new Set([...line.slice(line.indexOf('#') + 1).matchAll(item)].map((m) => m[1]));
+      for (const name of listed) if (!disk.has(name)) problems.push(`${rel}: "${name}" está na lista de ${label}s e não existe em .claude/`);
+      for (const name of disk) if (!listed.has(name)) problems.push(`${rel}: "${name}" falta na lista de ${label}s`);
+    }
   }
 }
 
