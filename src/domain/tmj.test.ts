@@ -680,6 +680,23 @@ describe("parseTmj: spikes of ADR 0017", () => {
     expect(messages(withSpike("spike-timed", 9))).toMatch(/has no solid ground below/);
   });
 
+  it("rejects a fireball off the lava surface, under a block or over another object", () => {
+    const pitAt = (row: number, extra: FixtureSpawn[] = []) => {
+      const map = withSpike("fireball", row, undefined, extra);
+      for (const r of [12, 13, 14]) terrainOf(map)[r * 27 + 5] = 34;
+      return map;
+    };
+    expect(messages(withSpike("fireball", 11))).toMatch(
+      /"fireball" spawn 3 is not right over the surface of a lava pit/,
+    );
+    expect(messages(pitAt(13))).toMatch(/is not right over the surface/);
+    const roofed = pitAt(11);
+    terrainOf(roofed)[6 * 27 + 5] = 23;
+    expect(messages(roofed)).toMatch(/"fireball" spawn 3 needs 7 free cells over the lava/);
+    const spike = { type: "spike-timed", x: 5 * 18 + 9, y: 11 * 18 + 9 };
+    expect(messages(pitAt(11, [spike]))).toMatch(/"fireball" spawn 3 overlaps object 4/);
+  });
+
   it("rejects a spike-drop with nothing or a spike above", () => {
     expect(messages(withSpike("spike-drop", 7))).toMatch(/"spike-drop" spawn 3 has no solid block/);
     const spiked = withSpike("spike-drop", 7);

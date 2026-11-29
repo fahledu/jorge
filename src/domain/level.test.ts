@@ -230,6 +230,23 @@ describe("buildManualLevel and readLevelInfo: spikes of ADR 0017", () => {
     phased.layers[2].objects[2].properties = [int("phase", 4)];
     expect(() => readLevelInfo(phased)).toThrow(/bad "phase" on 3/);
   });
+
+  it("reads the phase of a fireball (0 when absent) and rejects a bad one", () => {
+    const built = JSON.parse(buildManualLevel(input(mapOf(json()))).json);
+    const objects = built.layers[2].objects;
+    objects[2].type = "fireball";
+    objects[3].type = "fireball";
+    expect(readLevelInfo(built).fireballs).toEqual([
+      { id: 3, col: 5, row: 11, phase: 3 },
+      { id: 4, col: 7, row: 11, phase: 0 },
+    ]);
+    objects[2].properties = [{ name: "phase", type: "string", value: "x" }];
+    expect(() => readLevelInfo(built)).toThrow(/bad "phase" on 3/);
+    for (const value of [1.5, -1, 4]) {
+      objects[2].properties = [int("phase", value)];
+      expect(() => readLevelInfo(built)).toThrow(/bad "phase" on 3/);
+    }
+  });
 });
 
 describe("readLevelInfo", () => {
