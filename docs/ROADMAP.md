@@ -206,7 +206,8 @@ que terminou").
 ### 1h4. Dificuldade e variedade das fases
 A rodada de diagnóstico (2026-11-25) mostrou que o problema era o conteúdo, não só a curva:
 principal sob a rota e túnel quase vazios, rotas sempre iguais, voador vertical que não chega
-ao chão. O item foi dividido em 1h4a a 1h4f (mais o 1h4b2, mola como caminho). Plano (todos os subitens):
+ao chão. O item foi dividido em 1h4a a 1h4f (mais o 1h4b2, mola como caminho; o 1h4e, ponto
+de controle, ficou em espera para depois do 1l-a). Plano (todos os subitens):
 `docs/plans/1h4-ajuste-da-curva.md`. A rodada de diagnóstico, feita, está no registro do
 `docs/ROTEIRO-TESTE.md`.
 
@@ -277,21 +278,12 @@ ao chão. O item foi dividido em 1h4a a 1h4f (mais o 1h4b2, mola como caminho). 
   fases 2, 50 e 100 e a nota de cada trecho fica a até 0,5 do alvo do plano (fora do alvo
   volta ao conteúdo uma vez).
 
-### 1h4e. Ponto de controle
-- **Escopo:** ponto de controle no meio das fases geradas (morrer depois dele recomeça ali),
-  com plano próprio (tentativa, pontos, relógio, desafio, save, posição no gerador, validador,
-  sprite e aviso acessível).
-- **ADRs:** 0014, 0007, 0013, 0016, 0009.
-- **Depende de:** 1h4d; plano do 1h4e e revisão do ADR 0014 aceitos.
-- **Pronto quando:** definido no plano do 1h4e; no mínimo, o dono morre depois do ponto numa
-  fase de 51 a 100 e recomeça nele.
-
 ### 1h4f. Rodada final e hashes
 - **Escopo:** rodada final do dono pela ficha nas fases da tabela de notas-alvo do plano e
   em 1, 10, 50 e 100 pelas duas rotas, mais uma com lava, uma com escada e uma com mola;
   registro; hashes das fases 1, 10, 50 e 100 fixados em teste.
 - **ADRs:** 0013, 0016, 0010.
-- **Depende de:** 1h4e.
+- **Depende de:** 1h4d.
 - **Pronto quando:** as notas ficam no alvo do plano (ou o dono decide fechar depois de uma
   volta ao 1h4d); fases 1, 10, 50 e 100 jogadas até a bandeira pelas duas rotas; as 100
   passam no `levels:check`; hashes fixados.
@@ -322,6 +314,21 @@ ao chão. O item foi dividido em 1h4a a 1h4f (mais o 1h4b2, mola como caminho). 
 - **Pronto quando:** deploy de um SHA pelo `release.sh` (imagem do `release.yml`) e volta
   para o anterior pelo `release.sh`, como no `docs/OPERACAO.md`; headers e CSP conferidos no domínio; num notebook e num celular, a
   seleção de fase abre a fase 50 e ela vai até a bandeira; nada gravado no `localStorage`.
+
+### 1h4e. Ponto de controle (condicional: só se o teste da prévia pedir)
+- **Escopo:** em espera por decisão do dono (2026-11-29): talvez não seja necessário; ele
+  decide depois da opinião dos testadores da prévia (1l-a). Se entrar: ponto de controle no
+  meio das fases geradas (morrer depois dele recomeça ali). Plano em rascunho:
+  `docs/plans/1h4e-ponto-de-controle.md` (tentativa, pontos, relógio, desafio, save, posição
+  no gerador, validador, sprite e aviso acessível; as revisões dos ADRs 0014, 0013 e 0012
+  ficam no apêndice dele, não aplicadas). Se não entrar, o item sai do roadmap e o plano fica
+  como registro.
+- **ADRs:** 0014, 0013, 0012, 0007, 0016, 0009, 0008.
+- **Depende de:** 1l-a (opinião dos testadores); plano do 1h4e e revisões dos ADRs 0014, 0013
+  e 0012 aceitos. Nenhum item depende dele.
+- **Pronto quando:** os critérios de aceitação do plano passam; no mínimo, o dono morre depois
+  do ponto numa fase de 51 a 100 e recomeça nele; as 100 passam no `levels:check`, a 001
+  igual, a lista de trechos das geradas sem mudança e os hashes fixados no 1h4f atualizados.
 
 ### 1i. Save, progresso e recordes
 - **Escopo:** `storage` com o formato, schema, migração, mescla e tratamento de save
@@ -440,7 +447,6 @@ sai desta lista, e o descartado também.
 - Mais inimigos: bola de espinhos, saltador, andador grande de 2 pisões (desenhos sem uso na folha de personagens), atiradores (fora do MVP)
 - Chaves e portas, blocos "?" com itens e poderes (fora do MVP)
 - Água nadável e escadas (fora do MVP)
-- Checkpoint no meio da fase (fora do MVP)
 - Sons e música, com pack CC0 (fora do MVP)
 - Controle (gamepad) (fora do MVP)
 - PWA: instalar na tela inicial e jogar offline (fora do MVP)
@@ -478,6 +484,10 @@ sai desta lista, e o descartado também.
 - Lava animada, com ondas e brilho (fora de escopo do plano 1h4b)
 - Lava que sobe ou desce durante a fase (fora de escopo do plano 1h4b)
 - Medida de semelhança entre fases inteiras de blocos diferentes (proporção de trechos em comum) (fora de escopo do plano 1h4c)
+- Mais de um ponto de controle por fase, nas fases mais longas (fora de escopo do plano 1h4e; depende do 1h4e entrar)
+- Ponto de controle gravado no save, para continuar dele depois de fechar a aba (fora de escopo do plano 1h4e; depende do 1h4e entrar)
+- Ponto de controle na fase 1, apresentado no tutorial (fora de escopo do plano 1h4e; depende do 1h4e entrar)
+- Quantas vezes o jogador voltou ao ponto de controle, no resumo da fase ou nos recordes (fora de escopo do plano 1h4e; depende do 1h4e entrar)
 - Ranking global top 100 do desafio no servidor, com pódio dos 3 melhores: exige
   pontuação conferível (nota do ADR 0014), moderação de apelido e LGPD, `connect-src` na
   CSP (ADR 0018) e integração com a plataforma fahledu; detalhe na Fase 2 (fora do MVP)

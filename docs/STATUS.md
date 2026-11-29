@@ -5,15 +5,16 @@ Atualize ao fim de cada item do roadmap (`docs/ROADMAP.md`) ou quando uma quest�
 resolvida. Questão resolvida sai daqui e vai para um ADR ou plano. "Feito" tem uma linha
 por item (lição e risco aceito, se houver); o detalhe está no commit e no plano.
 
-- **Última atualização:** 2026-11-28
+- **Última atualização:** 2026-11-29
 - **Fase:** Fase 1 (MVP).
-- **Próximo passo:** item **1h4e** (ponto de controle): plano do `architect` e revisão do ADR
-  0014 antes de implementar. Depois 1h4f, 1k-a e o deploy de prévia 1l-a.
+- **Próximo passo:** item **1h4f** (rodada final e hashes). Depois 1k-a e o deploy de prévia 1l-a.
 
 ## Em andamento e pendências
 
 - Nenhum item em andamento.
-- Commits sem push desde 2026-11-21 (o CI ainda não os viu; `git rev-list --count origin/main..HEAD`).
+- 1h4e (ponto de controle) em espera: o dono decide depois da opinião dos testadores da prévia
+  (1l-a). Plano em rascunho, com as revisões dos ADRs 0014, 0013 e 0012 num apêndice, não
+  aplicadas.
 - No 1l-a, pelo handoff da plataforma (`fahledu/docs/handoff/jorge.md`): conferir `jorge-app`
   no `protected-names.json` da plataforma antes do deploy, criar a chave `jorge-release` no
   padrão do `fahledu/0034` e responder com uma nota em `docs/handoff/` (SHA do primeiro
