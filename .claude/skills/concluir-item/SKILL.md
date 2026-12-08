@@ -25,6 +25,11 @@ Fechando: $ARGUMENTS
    "entregue quando" da fase e, na Fase 1, a hipótese do MVP. Depois mostre a lista
    "Para depois" do roadmap e pergunte o que vira a próxima fase, o que continua para
    depois e o que é descartado; passe as escolhas ao `architect` para montar a fase.
+   Com o critério conferido, mova a seção da fase fechada para `docs/ROADMAP-historico.md`
+   (crie-o se faltar: título, uma linha dizendo que não se lê inteiro, só se busca por
+   texto) e ponha o nome dela na seção `## Fases concluídas` do roadmap, que aponta para o
+   histórico (crie a seção no lugar da primeira fase, se faltar). Fase cujo critério só é
+   conferido mais tarde fica no roadmap até lá.
 7. `git add` dos arquivos do item e `node scripts/check-secrets.mjs` (a varredura do CI,
    no histórico e no stage). Achou: segredo real sai do código; senha de teste fora de
    arquivo de teste vai para um. Nunca altere `.gitleaks.toml` para passar. Saiu
