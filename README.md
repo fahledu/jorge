@@ -5,8 +5,9 @@ pontos por inimigos derrotados, moedas e fases concluídas, e progresso e record
 pessoais salvos no próprio navegador. Funciona no computador (teclado) e no celular em
 paisagem (toque). Sem cadastro, sem login, sem cookies e sem rastreio.
 
-> Status: em definição. As decisões estão em `docs/adr/` e o código começa no item 1a
-> do `docs/ROADMAP.md`. Veja como o jogo vai ficar em `docs/mockup/index.html`.
+> Status: MVP em desenvolvimento (Fase 1), ainda sem versão publicada. O andamento está em
+> `docs/STATUS.md` e o plano em `docs/ROADMAP.md`. Veja como o jogo vai ficar em
+> `docs/mockup/index.html`.
 
 ## Pré-requisitos
 
@@ -16,15 +17,25 @@ paisagem (toque). Sem cadastro, sem login, sem cookies e sem rastreio.
 
 ## Como rodar
 
-Os scripts nascem no item 1a do roadmap. Depois dele:
+```bash
+pnpm install                          # dependências
+pnpm exec playwright install chromium # uma vez, para os testes E2E
+pnpm dev                              # jogo em http://localhost:5190
+pnpm test                             # testes (test:quiet mostra só falhas e total)
+pnpm lint && pnpm typecheck           # Biome e tsc
+pnpm e2e                              # Playwright com axe
+pnpm build                            # build de produção
+```
+
+Fases:
 
 ```bash
-pnpm install          # dependências
-pnpm dev              # jogo em modo de desenvolvimento
-pnpm test             # testes
-pnpm levels:build     # gera as 100 fases a partir dos trechos em levels/chunks/
-pnpm levels:check     # confere que todas as fases podem ser concluídas
-pnpm build            # build de produção
+pnpm levels:build            # gera as 100 fases a partir dos trechos em levels/chunks/
+pnpm levels:check            # confere que as fases versionadas são as que o gerador produz
+pnpm levels:preview <fase>   # prévia em PNG em .preview/ (--sheet: folha numerada)
+pnpm levels:ascii <trecho>   # desenho em texto de um trecho
+pnpm levels:draw <arquivo>   # grava o trecho em levels/chunks/ a partir do desenho
+pnpm assets:derive           # regera os sprites derivados em assets/own/
 ```
 
 ## Créditos e licenças
