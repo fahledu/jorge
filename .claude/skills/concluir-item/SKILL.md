@@ -7,7 +7,7 @@ argument-hint: <item ou descrição do que foi feito (opcional)>
 Fechando: $ARGUMENTS
 
 1. Rode e mostre o resultado de tudo o que o CI roda (`.github/workflows/`, inclusive o
-   e2e, que no GitHub pode rodar só no deploy): lint, typecheck e testes (comandos no
+   e2e, que no GitHub pode rodar só no release): lint, typecheck e testes (comandos no
    CLAUDE.md), `node scripts/check-docs.mjs` e
    `node --test --test-reporter=dot .claude/hooks/hooks.test.mjs`. Falhou: abra só o
    detalhe do que falhou, corrija e rode de novo. Não diga que terminou com algo
@@ -19,7 +19,8 @@ Fechando: $ARGUMENTS
 4. Se não houve revisão desde a última mudança de código, rode o `reviewer` (se o
    `/feature` já revisou, não repita).
 5. Atualize o `docs/STATUS.md` na sessão principal, sem subagente: o que foi feito,
-   próximo passo, questões resolvidas saem, questões novas entram.
+   próximo passo, questões resolvidas saem, questões novas entram. O item concluído entra
+   como uma linha em `## Feito` de `docs/STATUS-historico.md`; o STATUS guarda só o estado atual.
 6. Se o item fechou a fase (era o último dela), confira com o usuário o critério
    "entregue quando" da fase e, na Fase 1, a hipótese do MVP. Depois mostre a lista
    "Para depois" do roadmap e pergunte o que vira a próxima fase, o que continua para

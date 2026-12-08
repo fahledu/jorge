@@ -209,6 +209,10 @@ test('confirm-external asks before commands that act outside the machine', () =>
     'ssh user@host',
     'scp a host:b',
     'rsync -a x host:y',
+    'deploy/release.sh 0123456789abcdef0123456789abcdef01234567',
+    './deploy/release.sh abc',
+    'bash deploy/release.sh abc',
+    'cd app && deploy/release.sh abc',
     'gh workflow run Deploy -f sha=abc',
     'gh run rerun 123',
     'gh secret set TOKEN',
@@ -235,6 +239,8 @@ test('confirm-external lets local and read-only commands through', () => {
     'gh api -X GET repos/o/r',
     'docker build -t x .',
     'echo ssh',
+    'cat deploy/release.sh',
+    'bash -n deploy/release.sh',
     'pnpm install',
   ]) {
     assert.equal(external(command), 'none', command);

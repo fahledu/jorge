@@ -2,7 +2,8 @@
 name: security
 description: Use para revisar código que envolva autenticação, sessões, autorização, dados pessoais ou financeiros, uploads e integrações externas; e periodicamente para auditar dependências. Não edita código.
 tools: Read, Grep, Glob, Bash
-model: sonnet
+model: opus
+effort: high
 hooks:
   PreToolUse:
     - matcher: "Bash"

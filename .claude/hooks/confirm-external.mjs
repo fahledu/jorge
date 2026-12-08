@@ -1,6 +1,7 @@
 // PreToolUse hook (Bash|PowerShell): asks the user before a command that acts outside
 // this machine: publishes commits (git push, which also runs CI), reaches a server (ssh,
-// scp, sftp, rsync), triggers or changes GitHub Actions (a deploy is one "gh workflow
+// scp, sftp, rsync, or deploy/release.sh, which runs ssh and pushes a tag inside),
+// triggers or changes GitHub Actions (a deploy is one "gh workflow
 // run" away), secrets, variables, repository or releases, writes through "gh api", or
 // publishes images and packages.
 //
@@ -13,6 +14,7 @@
 const EXTERNAL = [
   { pattern: /^git(\s+-[Cc]\s+("[^"]*"|'[^']*'|\S+))*\s+push\b/, what: 'publica commits no remoto e roda o CI' },
   { pattern: /^(ssh|scp|sftp|rsync)(\s|$)/, what: 'acessa outro servidor' },
+  { pattern: /^((ba)?sh\s+)?(\S*\/)?release\.sh(\s|$)/, what: 'faz deploy em produção (ssh na VM e push da tag)' },
   { pattern: /^gh\s+(workflow\s+(run|enable|disable)|run\s+(rerun|cancel|delete))\b/, what: 'dispara ou muda um workflow' },
   { pattern: /^gh\s+(secret|variable)\b/, what: 'mexe em segredos ou variáveis do GitHub' },
   { pattern: /^gh\s+(repo\s+(delete|edit|rename|archive)|release\s+(create|delete|edit|upload))\b/, what: 'muda o repositório ou um release' },

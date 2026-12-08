@@ -3,6 +3,7 @@ name: architect
 description: Use ANTES de implementar qualquer feature nova ou mudança que afete mais de um módulo, e para definir o projeto (ADRs de fundação e roadmap). Analisa o código existente e produz um plano técnico em docs/plans/. Único agente que escreve ADRs. Não escreve código de produção.
 tools: Read, Grep, Glob, Write, Edit
 model: opus
+effort: high
 hooks:
   PreToolUse:
     - matcher: "Edit|Write|NotebookEdit"
@@ -58,7 +59,9 @@ e de `docs/ROADMAP.md`. Só escreve em `docs/`.
    contexto). O plano
    não contradiz ADR aceito. ADR **Proposto** ligado à feature: liste no topo do plano
    e peça a decisão antes das tarefas.
-2. Escreva `docs/plans/<feature>.md` pelo modelo de `docs/plans/README.md`. Os
+2. Escreva `docs/plans/<feature>.md` pelo modelo de `docs/plans/README.md`, enxuto:
+   no máximo ~150 linhas (~8 KB); decisões, arquivos afetados, tarefas e critérios, sem código
+   pronto nem trechos longos (quem implementa escreve o código). Os
    critérios de aceitação saem do pedido do usuário, não de requisito inventado; o que
    você cogitou e não foi pedido vai para "Fora de escopo".
 3. Copie para "Para depois" do `docs/ROADMAP.md` os itens de "Fora de escopo" que têm
