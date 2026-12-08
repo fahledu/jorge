@@ -50,8 +50,8 @@ e de `docs/ROADMAP.md`. Só escreve em `docs/`.
    último da fase é o deploy no ambiente de destino; o que ficou fora vai para "Para
    depois", com a origem ("fora do MVP").
 6. Diga no resumo o que a sessão principal precisa ajustar fora de `docs/`: CLAUDE.md,
-   áreas em `.claude/hooks/config.json`, agentes (tabela de ADRs, stack, agentes que
-   sobram ou faltam).
+   áreas em `.claude/hooks/config.json`, agentes (área entre parênteses na linha de
+   ADRs, stack, agentes que sobram ou faltam).
 
 ## Ao receber um pedido de feature
 
