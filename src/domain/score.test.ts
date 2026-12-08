@@ -16,7 +16,7 @@ const flyer: AttemptEvent = { type: "enemyDefeated", enemy: "flyer" };
 const completed: AttemptEvent = { type: "completed" };
 const times = (n: number, event: AttemptEvent) => Array.from({ length: n }, () => event);
 
-describe("edge cases of ADR 0006", () => {
+describe("edge cases of ADR 0014", () => {
   const level1 = { levelNumber: 1, targetTimeSeconds: 25 };
   const events = [...times(2, walker), ...times(5, coin), completed];
 

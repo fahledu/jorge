@@ -49,7 +49,7 @@ folha da sua expansão, embutida na fase como segundo tileset (`firstgid` 181; f
 
 Bordas: a coluna com vazio à esquerda (vão ou chão mais baixo) leva a borda esquerda; com
 vazio à direita, a borda direita. A borda do mapa conta como chão que continua. Vão fica
-aberto até a última linha (queda, ADR 0006). Espinhoso (`spiky`) fica no chão, como o andador; voador vertical (`flyer-v`) no ar, em
+aberto até a última linha (queda, ADR 0014). Espinhoso (`spiky`) fica no chão, como o andador; voador vertical (`flyer-v`) no ar, em
 célula livre; `secret` é o item secreto (no máximo um por fase; o gerador sorteia um entre os
 dos trechos). `minTier` vale também nesses três.
 

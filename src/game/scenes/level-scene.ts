@@ -533,7 +533,7 @@ export class LevelScene extends Phaser.Scene {
 
     const width = info.widthInTiles * TILE_SIZE;
     const height = MAP_HEIGHT * TILE_SIZE;
-    // Walls left, right and up; open at the bottom, where the player falls out (ADR 0006).
+    // Walls left, right and up; open at the bottom, where the player falls out (ADR 0014).
     this.physics.world.setBounds(0, 0, width, height, true, true, true, false);
     this.#wings = this.add
       .image(0, 0, TILES, WINGS_TILE)
@@ -701,7 +701,7 @@ export class LevelScene extends Phaser.Scene {
     const body = this.#player.body;
     // The speed that moved the body in this step, before the control changes it (stomp).
     const movedVy = body.velocity.y;
-    // Enemies move at the start of the step (ADR 0006), then the platforms (ADR 0017).
+    // Enemies move at the start of the step (ADR 0014), then the platforms (ADR 0017).
     this.#stepEnemies();
     this.#stepPlatforms();
     this.#onGround = body.blocked.down;
@@ -792,7 +792,7 @@ export class LevelScene extends Phaser.Scene {
       this.#die("hearts");
       return;
     }
-    // Impulse of the step (ADR 0006): a push wins over the bounce, the bounce over a spring.
+    // Impulse of the step (ADR 0014): a push wins over the bounce, the bounce over a spring.
     if (result.hurt) {
       const center = (rect: Rect): number => (rect.left + rect.right) / 2;
       // Only on the step that hurts: the average centre of what hurt.
@@ -969,7 +969,7 @@ export class LevelScene extends Phaser.Scene {
     }
   }
 
-  /** Death by 0 hearts, a fall or lava (ADR 0006, ADR 0014): the angel, then a restart. */
+  /** Death by 0 hearts, a fall or lava (ADR 0014): the angel, then a restart. */
   #die(reason: "fell" | "hearts" | "lava"): void {
     const fell = reason === "fell";
     this.#status = "dying";

@@ -5,7 +5,7 @@
 
 ## Contexto
 Jogo de plataforma 2D em pixel art para navegador, sem backend (ADR 0007), servido como
-arquivos estáticos (ADR 0011). Precisa de física simples de plataforma, mapas do Tiled,
+arquivos estáticos (ADR 0018). Precisa de física simples de plataforma, mapas do Tiled,
 toque e teclado, e 60 fps em notebook comum e celular médio. O dono mantém outros
 projetos em TypeScript com pnpm, Vite, Vitest, Playwright e Biome (plataforma
 `fahledu/0003`); repetir as ferramentas poupa revisão. As versões exatas são conferidas

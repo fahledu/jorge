@@ -26,7 +26,7 @@ por unidade. Misturar as duas deixa as regras presas a cenas do Phaser.
   scripts/         # build e checagem de fases (rodam o domain com Node)
   assets/kenney/   # cópia dos arquivos usados do pack (ADR 0008)
   e2e/             # Playwright
-  infra/           # Dockerfile, compose, Caddyfile, <projeto>.caddy, deploy (ADR 0011)
+  infra/           # Dockerfile, compose, Caddyfile, <projeto>.caddy, deploy (ADR 0018)
   ```
 
 - **`src/domain` é puro:** não importa `phaser`, `src/game`, `src/ui`, `src/storage`,

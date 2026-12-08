@@ -22,14 +22,14 @@ export { LEVEL_COUNT, tierOf };
 /** Goes up with every change of the generator that changes its output (ADR 0013). */
 export const GENERATOR_VERSION = 7;
 
-/** Tiles per second the target time assumes (ADR 0006). */
+/** Tiles per second the target time assumes (ADR 0014). */
 const TILES_PER_SECOND = 4;
 const HASH_LENGTH = 16;
 /** Written in every output, whatever the Tiled version that saved the source. */
 const FORMAT_VERSION = "1.10";
 const TILED_VERSION = "1.10.2";
 
-/** Target time of ADR 0006: one second per 4 tiles, rounded up. */
+/** Target time of ADR 0014: one second per 4 tiles, rounded up. */
 export function targetTimeSeconds(widthInTiles: number): number {
   return Math.ceil(widthInTiles / TILES_PER_SECOND);
 }
@@ -310,7 +310,7 @@ const levelFileSchema = z.object({
 export interface LevelInfo {
   levelNumber: number;
   widthInTiles: number;
-  /** Time for the full bonus, written by the build (ADR 0006). */
+  /** Time for the full bonus, written by the build (ADR 0014). */
   targetTimeSeconds: number;
   /**
    * Embedded tilesets, the base first and the expansion of the theme, if any (ADR 0012);

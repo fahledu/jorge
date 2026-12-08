@@ -152,7 +152,7 @@ export function springRise(): { heightTiles: number } {
   return { heightTiles: maxRise / TILE_SIZE };
 }
 
-/** The body has left the map through the bottom (death by falling, ADR 0006). */
+/** The body has left the map through the bottom (death by falling, ADR 0014). */
 export function isBelowMap(bodyTop: number): boolean {
   return bodyTop >= MAP_HEIGHT * TILE_SIZE;
 }

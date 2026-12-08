@@ -144,7 +144,7 @@ possível para quem joga.
 - Usuário limpa os dados do navegador → progresso perdido; risco aceito e dito na tela
   de créditos ("o progresso fica só neste navegador").
 - Troca do domínio do jogo → outra origem, save não acompanha (nome decidido antes do
-  deploy, ADR 0011).
+  deploy, ADR 0018).
 
 ## Descartado
 - **Perfis com apelido no mesmo navegador:** o recorde por fase é pessoal; perfis

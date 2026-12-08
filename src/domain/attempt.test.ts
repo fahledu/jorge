@@ -47,7 +47,7 @@ describe("start", () => {
   });
 });
 
-describe("damage (ADR 0006)", () => {
+describe("damage (ADR 0014)", () => {
   it("a hazard takes one heart and gives 1.5 s of invulnerability", () => {
     const result = step(initialAttempt(), spike);
     expect(result.state.hearts).toBe(2);
@@ -173,7 +173,7 @@ describe("invulnerability opacity", () => {
   });
 });
 
-describe("enemies (ADR 0006, plan 1e)", () => {
+describe("enemies (ADR 0014, plan 1e)", () => {
   const walker = (id: number, stomp: boolean) => ({ id, type: "walker" as const, stomp });
   const flyer = (id: number, stomp: boolean) => ({ id, type: "flyer" as const, stomp });
 

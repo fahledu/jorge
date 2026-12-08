@@ -20,7 +20,7 @@ engine e do aparelho: E2E de fumaça e teste à mão, com roteiro.
   contra o build de produção servido localmente. Fumaça: abrir, jogar a fase 1 até a
   bandeira, ver a fase 2 liberada, recarregar e ver o progresso e o recorde da fase 1 na
   tela de recordes; apagar o progresso e ver a fase 2 bloqueada. Axe sem violações em cada tela de menu (ADR 0009). Nenhum erro no console
-  nem violação de CSP (ADR 0011).
+  nem violação de CSP (ADR 0018).
 - **Atalho de teste:** só no build de modo `e2e` (`import.meta.env.MODE`), um objeto em
   `window` permite pular para a bandeira e escolher a fase; um teste confere que o
   build de produção não o contém. Com ele, o E2E abre as 100 fases e conclui cada uma.
@@ -31,7 +31,7 @@ engine e do aparelho: E2E de fumaça e teste à mão, com roteiro.
 - **Lint e tipos:** Biome e `tsc --noEmit` sem erro; sem `any` sem comentário.
 - **CI** roda: Biome, typecheck, unidade com cobertura, `levels:check`, build,
   `pnpm audit --prod --audit-level high` e varredura de segredos (ADR 0002). E2E roda no
-  deploy e manualmente (ADR 0011).
+  deploy e manualmente (ADR 0018).
 - Script `test:quiet` com saída resumida (só falhas e o total), para os agentes.
 
 ## Casos-limite

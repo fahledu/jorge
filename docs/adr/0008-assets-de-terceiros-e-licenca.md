@@ -47,7 +47,7 @@ Pack inteiro no git pesa e mistura o que se usa com o que não se usa.
 - **Crédito:** a tela de créditos diz "Gráficos: Kenney (kenney.nl), licença CC0".
 - **Fontes (se alguma entrar; hoje os menus usam a do sistema, ADR 0009), sons e
   outros packs** seguem a mesma regra: só licença CC0 ou OFL,
-  arquivo de licença copiado, servidos pelo próprio jogo (sem CDN, ADR 0011).
+  arquivo de licença copiado, servidos pelo próprio jogo (sem CDN, ADR 0018).
 - **Ids de tile com papel no jogo** (moeda, coração, mola, espinho, bandeira,
   inimigos) ficam numa tabela única em `src/domain/tiles.ts`, usada pelo gerador, pelo
   validador e pela engine.

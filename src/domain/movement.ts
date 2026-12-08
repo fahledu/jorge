@@ -115,7 +115,7 @@ export function stompBounce(vx: number): MovementStep {
 
 /**
  * A spring launches a player that is not rising and was neither hurt nor bounced off an
- * enemy this step (ADR 0006: hurt, then stomp, then spring).
+ * enemy this step (ADR 0014: hurt, then stomp, then spring).
  */
 export function springLaunches(vy: number, hurt: boolean, stomped: boolean): boolean {
   return !hurt && !stomped && vy >= 0;

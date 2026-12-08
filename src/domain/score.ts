@@ -1,4 +1,4 @@
-// Points of an attempt, from its list of events (ADR 0006). The scene and the DOM only show
+// Points of an attempt, from its list of events (ADR 0014). The scene and the DOM only show
 // what these functions return; no scoring number lives anywhere else.
 import type { AttemptEvent } from "./attempt.ts";
 import type { ScoredEnemy } from "./enemies.ts";
@@ -100,14 +100,14 @@ export function scoreSummary(
   };
 }
 
-/** Best score of a level; `null` = no record yet / attempt not completed (ADR 0006). */
+/** Best score of a level; `null` = no record yet / attempt not completed (ADR 0014). */
 export function bestScore(previous: number | null, attempt: number | null): number | null {
   if (attempt === null) return previous;
   if (previous === null) return attempt;
   return Math.max(previous, attempt);
 }
 
-/** Total = sum of the best score of each level (ADR 0006). */
+/** Total = sum of the best score of each level (ADR 0014). */
 export function totalScore(bests: readonly number[]): number {
   let total = 0;
   for (const best of bests) total += best;

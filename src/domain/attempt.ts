@@ -1,17 +1,17 @@
 // One attempt at a level: hearts, invulnerability, coins, defeated enemies and how it ends
-// (ADR 0006), with the list of scoring events and the time it took (plan 1f).
+// (ADR 0014), with the list of scoring events and the time it took (plan 1f).
 import { type EnemyType, isStompable, type ScoredEnemy, scoredAs } from "./enemies.ts";
 import { EPSILON_MS } from "./physics.ts";
 
 export const MAX_HEARTS = 3;
-/** Invulnerability after a hit, ms (ADR 0006). */
+/** Invulnerability after a hit, ms (ADR 0014). */
 export const INVULNERABLE_MS = 1500;
 /** Blink of the invulnerable player: opacity changes every this many ms (2 blinks/s). */
 export const BLINK_MS = 250;
 const BLINK_ALPHA = 0.4;
 /** Fixed opacity while invulnerable with "reduce effects" on. */
 const STILL_ALPHA = 0.5;
-/** What is worth points, in the order it happened (ADR 0006); `score.ts` reads it. */
+/** What is worth points, in the order it happened (ADR 0014); `score.ts` reads it. */
 export type AttemptEvent =
   | { type: "coin" }
   | { type: "enemyDefeated"; enemy: ScoredEnemy }
@@ -99,7 +99,7 @@ export function isInvulnerable(state: AttemptState): boolean {
 }
 
 /**
- * One physics step, in the order of ADR 0006: invulnerability runs down, items are
+ * One physics step, in the order of ADR 0014: invulnerability runs down, items are
  * collected, stomped enemies are defeated (also while invulnerable), the flag ends the level
  * with no damage, then a spike or an enemy touched without a stomp hurts once.
  */
