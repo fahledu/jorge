@@ -123,6 +123,13 @@ Antes de mexer numa área, leia o ADR dela.
 - Código, nomes e commits em inglês; interface e documentação em português (pt-BR).
 - Tipagem estrita; sem escape do tipo (`any` ou equivalente) sem comentário do porquê.
 - Entrada validada na borda (o save lido do navegador também); regra do jogo no `domain`, nunca na cena.
+- Código limpo: nomes que dizem a intenção (sem abreviação obscura); função faz uma
+  coisa e cabe numa tela; módulo com uma responsabilidade; dependência sempre das
+  camadas de fora para as de dentro (a regra do jogo não importa a cena nem o navegador).
+  Sem duplicação de regra (3ª cópia vira função), sem código morto, sem comentário que
+  repete o código (comente o porquê). Erro tratado ou propagado, nunca engolido.
+  Os limites numéricos (complexidade, tamanho, cobertura) ficam no ADR de qualidade e
+  no linter; o CI reprova quem passa deles.
 - Sem datas nem relógio no domínio: tempo injetado; números e tempos na interface com `Intl` pt-BR.
 - Segredos só em variáveis de ambiente; `.env.example` completo e comentado; nada de segredo em log.
 - `.env`, `.env.development` e `.env.test` só têm valores locais e descartáveis (agentes
@@ -174,7 +181,8 @@ preciso ver o valor, não peça.
 
 ## Antes de dizer que terminou
 
-- Lint, typecheck e os testes afetados passam (comandos acima)
+- Lint (inclusive os limites de complexidade e tamanho), typecheck e os testes afetados
+  passam (comandos acima)
 - Mexeu em física, gerador ou trechos: `pnpm levels:build` e `pnpm levels:check` passam
 - `node scripts/check-docs.mjs` passa (se mexeu em documentação)
 - Nenhum log de depuração esquecido, nenhum segredo no código
