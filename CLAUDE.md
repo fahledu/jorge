@@ -111,7 +111,7 @@ pnpm audit --prod --audit-level high         # auditoria de dependências
 7. Um save por navegador, sem dado pessoal (exceto o apelido do top 10, só local); recordes pessoais; schema versionado com migração; mescla entre abas; save corrompido preservado. (ADR 0007)
 8. Só assets CC0 ou OFL; só os arquivos usados, em `assets/kenney/`, conferidos por hash; derivados (recorte, recoloração) em `assets/own/`, gerados por script e conferidos por hash; crédito à Kenney. (ADR 0008)
 9. Menus em HTML sobre o canvas, WCAG 2.2 AA; resolução 480×270 em escala inteira; teclado e toque com os mesmos comandos; opção de reduzir efeitos; pt-BR. (ADR 0009)
-10. `domain` com cobertura ≥ 95%; `levels:check` no CI; E2E com axe e sem violação de CSP. (ADR 0010)
+10. `domain` com cobertura ≥ 95%; `levels:check` no CI; E2E com axe e sem violação de CSP; funções e arquivos dentro dos limites de tamanho e complexidade. (ADR 0010, ADR 0019)
 11. Caddy estático na VM da plataforma fahledu, sem cookie nem rastreio, CSP estrita, deploy por SHA disparado do PC (`release.sh`), sem SSH nem Environment no GitHub. (ADR 0018)
 12. Trechos e fases manuais escritos por agente no subconjunto do Tiled conferido pelo build; nenhum inimigo no arco de um salto obrigatório; o trilho do voador vertical chega à altura da cabeça de quem anda embaixo. (ADR 0012)
 13. Plataforma móvel, plataforma que cai, espinho periódico, espinho que cai do teto e bola de fogo no `domain`, em passo fixo e sem Arcade; no validador o espinho é sempre fixo, exceto pela passagem com espera (espinho no piso do túnel, bola no poço de lava); lava mata ao encostar e conta como espinho no validador. (ADR 0017, ADR 0014)
@@ -128,8 +128,8 @@ Antes de mexer numa área, leia o ADR dela.
   camadas de fora para as de dentro (a regra do jogo não importa a cena nem o navegador).
   Sem duplicação de regra (3ª cópia vira função), sem código morto, sem comentário que
   repete o código (comente o porquê). Erro tratado ou propagado, nunca engolido.
-  Os limites numéricos (complexidade, tamanho, cobertura) ficam no ADR de qualidade e
-  no linter; o CI reprova quem passa deles.
+  Os limites de tamanho e complexidade estão no ADR 0019 e a cobertura no ADR 0010; o CI
+  reprova o que o Biome mede, e o reviewer aponta o resto (aninhamento).
 - Sem datas nem relógio no domínio: tempo injetado; números e tempos na interface com `Intl` pt-BR.
 - Segredos só em variáveis de ambiente; `.env.example` completo e comentado; nada de segredo em log.
 - `.env`, `.env.development` e `.env.test` só têm valores locais e descartáveis (agentes

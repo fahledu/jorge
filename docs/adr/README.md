@@ -75,6 +75,7 @@ Alternativas consideradas e por que não.
 | [0016](0016-rotas-alternativas-continuas.md) | Rotas alternativas contínuas | Aceito |
 | [0017](0017-plataformas-que-se-mexem.md) | Plataformas que se mexem | Aceito |
 | [0018](0018-hospedagem-ci-e-deploy.md) | Hospedagem, CI e deploy (substitui o 0011) | Aceito |
+| [0019](0019-limites-de-tamanho-e-complexidade-do-codigo.md) | Limites de tamanho e complexidade do código (complementa o 0010) | Aceito |
 
 ## Decisões ainda sem ADR
 

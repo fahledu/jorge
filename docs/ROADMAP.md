@@ -288,6 +288,16 @@ de controle, ficou em espera para depois do 1l-a). Plano (todos os subitens):
   volta ao 1h4d); fases 1, 10, 50 e 100 jogadas até a bandeira pelas duas rotas; as 100
   passam no `levels:check`; hashes fixados.
 
+### 1q-a. Limites no linter
+- **Escopo:** as quatro regras de tamanho e complexidade no `biome.json` (testes e fixtures
+  fora) e `--error-on-warnings` no `lint`; cada violação do código atual com `biome-ignore`
+  de motivo "legado", listada no apêndice do plano. Sem mudar comportamento. Plano:
+  `docs/plans/codigo-limpo.md`.
+- **ADRs:** 0019, 0010.
+- **Depende de:** 1h4f.
+- **Pronto quando:** um arquivo novo com função de 61 linhas de código faz o `pnpm lint`
+  falhar; um aviso do Biome reprova no CI; o legado passa com as exceções listadas no plano.
+
 ### 1k-a. Toque mínimo
 - **Escopo:** pedido para a prévia (os testadores jogam no computador e no celular). Botões
   esquerda, direita, pular e pausa no DOM, com vários toques ao mesmo tempo, em `auto`
@@ -315,6 +325,30 @@ de controle, ficou em espera para depois do 1l-a). Plano (todos os subitens):
   para o anterior pelo `release.sh`, como no `docs/OPERACAO.md`; headers e CSP conferidos no domínio; num notebook e num celular, a
   seleção de fase abre a fase 50 e ela vai até a bandeira; nada gravado no `localStorage`.
 
+### 1q-b. Código limpo: domain e scripts
+- **Escopo:** refatoração sem mudar comportamento, uma tarefa por sessão: módulo comum de
+  `scripts/` ("ler se existir" e `sha256`) e os dois `catch` que engolem erro; `generator.ts`,
+  `tmj.ts`, `level.ts`, `routes.ts`, `reach.ts` e `moving.ts` no `domain`; `chunk-ascii.ts`,
+  `level-preview.ts` e `levels.ts` em `scripts/`. Ordem dos sorteios do PRNG intacta. Plano:
+  `docs/plans/codigo-limpo.md`.
+- **ADRs:** 0019, 0004, 0013, 0010.
+- **Depende de:** 1q-a, 1l-a.
+- **Pronto quando:** `pnpm levels:build` não altera nenhum arquivo de `levels/generated/`, os
+  hashes fixados no 1h4f batem e o `levels:check` passa; nenhuma exceção "legado" sobra no
+  `domain` nem em `scripts/`.
+
+### 1q-c. Código limpo: cena da fase
+- **Escopo:** média do empurrão e tremor do espinho periódico da cena para o `domain`, com
+  teste; `#step` em passos nomeados e `create` dividido; criação de itens, inimigos, perigos,
+  bandeira e fundo em módulos de `src/game/`; construtor de `Enemy` e `crop` com objeto de
+  opções. Extração, não reescrita: ordem do passo igual e zero alocação por passo. Plano:
+  `docs/plans/codigo-limpo.md`.
+- **ADRs:** 0019, 0004, 0014, 0017, 0010.
+- **Depende de:** 1q-b.
+- **Pronto quando:** E2E completo e axe passam; o dono joga o roteiro (fases 1, 10, 50 e 100)
+  e o jogo se comporta como antes, com a fase 100 em 55 fps ou mais de média; nenhuma
+  exceção "legado" sobra no código.
+
 ### 1h4e. Ponto de controle (condicional: só se o teste da prévia pedir)
 - **Escopo:** em espera por decisão do dono (2026-11-29): talvez não seja necessário; ele
   decide depois da opinião dos testadores da prévia (1l-a). Se entrar: ponto de controle no
@@ -337,7 +371,7 @@ de controle, ficou em espera para depois do 1l-a). Plano (todos os subitens):
   o top 10 e `storySeen` entram no formato no 1i2 e no 1j2, ainda na versão 1 (nada
   publicado antes do 1l-b: a prévia do 1l-a não grava nada; ADR 0014).
 - **ADRs:** 0004, 0006, 0007.
-- **Depende de:** 1f.
+- **Depende de:** 1f, 1q-c.
 - **Pronto quando:** os casos-limite do ADR 0007 passam (unidade, com fixture da
   versão 1); recarregar a página mantém o progresso.
 
