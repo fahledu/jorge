@@ -5,7 +5,7 @@ Atualize ao fim de cada item do roadmap (`docs/ROADMAP.md`) ou quando uma quest�
 resolvida. Questão resolvida sai daqui e vai para um ADR ou plano. "Feito" tem uma linha
 por item (lição e risco aceito, se houver); o detalhe está no commit e no plano.
 
-- **Última atualização:** 2026-11-29
+- **Última atualização:** 2026-12-16
 - **Fase:** Fase 1 (MVP).
 - **Próximo passo:** item **1h4f** (rodada final e hashes). Depois 1k-a e o deploy de prévia 1l-a.
 
@@ -20,6 +20,18 @@ por item (lição e risco aceito, se houver); o detalhe está no commit e no pla
   padrão do `fahledu/0034` e responder com uma nota em `docs/handoff/` (SHA do primeiro
   deploy e data da conferência da chave). Orçamento, nomes, HSTS e método de deploy já estão
   no ADR 0018.
+- Também no 1l-a, pedidos novos do handoff (releitura de 2026-12-16):
+  - Deploy por digest (fahledu/0035, 2026-12-10, sem prazo): `release.yml` grava
+    `digests.txt` (artefato `image-digests`), `release.sh` o baixa da execução validada e
+    a VM exige `@sha256`, sem cair para a tag. Como o Jorge ainda não foi ao ar, nascer
+    direto em digest evita a transição em dois commits. Contrato completo no handoff.
+  - IP do cliente atrás da Cloudflare (2026-12-15): só vale se o `.caddy` tiver
+    `reverse_proxy`; o Jorge é estático, então provavelmente nada a fazer. Confirmar.
+  - Também pendentes: trocar `fahledu/0019` por `fahledu/0028` no ADR 0011 (pelo
+    `architect`), Dependabot para `docker` e `docker-compose` (node major ignorado),
+    alinhar Node 24.22.3 em `.nvmrc`, `engines`, Dockerfile e CI, `release.sh` com
+    `core.autocrlf=false` e filtro por `head_branch`/`path`, chave `~/.ssh/jorge-release`
+    com passphrase, teste de um só `Strict-Transport-Security`.
 
 ## Fatos de produção
 
