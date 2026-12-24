@@ -28,7 +28,8 @@ engine e do aparelho: E2E de fumaça e teste à mão, com roteiro.
   roteiro em `docs/ROTEIRO-TESTE.md`, criado no item de fundação (fases 1, 10, 50 e 100 até o fim, num notebook e num
   celular), com medida de fps (contador de debug só no modo de desenvolvimento): meta de
   60 fps, mínimo aceitável 55 de média em 30 s.
-- **Lint e tipos:** Biome e `tsc --noEmit` sem erro; sem `any` sem comentário.
+- **Lint e tipos:** Biome e `tsc --noEmit` sem erro; sem `any` sem comentário. Limites de
+  tamanho e complexidade e aviso do Biome reprovando no CI: ADR 0019.
 - **CI** roda: Biome, typecheck, unidade com cobertura, `levels:check`, build,
   `pnpm audit --prod --audit-level high` e varredura de segredos (ADR 0002). E2E roda no
   deploy e manualmente (ADR 0018).

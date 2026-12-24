@@ -1,6 +1,6 @@
 # Atualiza as ações do GitHub (fixadas por SHA nos workflows) e as dependências npm uma
 # vez por mês, um PR por ecossistema, e só com versões publicadas há uma semana ou mais
-# (ADR 0003). Cada PR roda o CI: não aumente a frequência sem motivo. Troca de major
+# (ADR 0020). Cada PR roda o CI: não aumente a frequência sem motivo. Troca de major
 # exige ADR: o Dependabot só propõe patch e minor.
 version: 2
 updates:

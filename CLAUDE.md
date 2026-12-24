@@ -36,7 +36,7 @@ confere índice, links e ADRs citados; um hook o roda ao fim de cada sessão.
 
 ## Stack
 
-Um pacote TypeScript estrito com pnpm (versões no ADR 0003).
+Um pacote TypeScript estrito com pnpm (versões no ADR 0020).
 
 - **Jogo:** Phaser 3 (arcade physics, tilemaps do Tiled), Vite
 - **Menus e HUD fora do canvas:** TypeScript e DOM puros, CSS à mão com os tokens do `docs/DESIGN.md`
@@ -103,7 +103,7 @@ pnpm audit --prod --audit-level high         # auditoria de dependências
 
 1. Decisão estrutural mora num ADR; ADR **Proposto** não é regra; uma regra mora num ADR só. (ADR 0001)
 2. Cada agente altera só a sua área; `.claude/` só com o usuário; segredo real só em `.env.local`, que agente só toca com a sua confirmação; chave privada e `.ssh` ninguém lê; push, ssh, disparo de workflow e publicação pedem confirmação; contornar hook por shell é proibido. (ADR 0002)
-3. Versões fixadas e conferidas; versão nova só depois de 7 dias publicada; script de instalação só de pacote aprovado. (ADR 0003)
+3. Versões fixadas e conferidas; versão nova só depois de 7 dias publicada; script de instalação só de pacote aprovado. (ADR 0020)
 4. Um pacote, `src/{domain,game,ui,storage}`; `domain` puro (sem Phaser, DOM, `Math.random` nem `Date.now`); `game` e `ui` falam por eventos; constantes de física no `domain`. (ADR 0004)
 5. Fases geradas no build a partir de trechos do Tiled com semente fixa, versionadas no git; curva por grupos de 10, com janela até um tier acima; no máximo 10 colunas seguidas sem desafio; validador de alcance faz o build falhar; rota alternativa de 2 a 5 trechos, depois de pelo menos 2 sem rota, com saída ou até a bandeira; nenhum trecho mais de 2 vezes por fase nem sequência de 3 repetida, começo diferente no bloco; cada fase tem `contentHash`; um tema a cada 10 fases (10 temas, só terreno, decoração e fundo
    mudam). (ADR 0013, ADR 0015, ADR 0016)
@@ -111,7 +111,7 @@ pnpm audit --prod --audit-level high         # auditoria de dependências
 7. Um save por navegador, sem dado pessoal (exceto o apelido do top 10, só local); recordes pessoais; schema versionado com migração; mescla entre abas; save corrompido preservado. (ADR 0007)
 8. Só assets CC0 ou OFL; só os arquivos usados, em `assets/kenney/`, conferidos por hash; derivados (recorte, recoloração) em `assets/own/`, gerados por script e conferidos por hash; crédito à Kenney. (ADR 0008)
 9. Menus em HTML sobre o canvas, WCAG 2.2 AA; resolução 480×270 em escala inteira; teclado e toque com os mesmos comandos; opção de reduzir efeitos; pt-BR. (ADR 0009)
-10. `domain` com cobertura ≥ 95%; `levels:check` no CI; E2E com axe e sem violação de CSP. (ADR 0010)
+10. `domain` com cobertura ≥ 95%; `levels:check` no CI; E2E com axe e sem violação de CSP; funções e arquivos dentro dos limites de tamanho e complexidade. (ADR 0010, ADR 0019)
 11. Caddy estático na VM da plataforma fahledu, sem cookie nem rastreio, CSP estrita, deploy por SHA disparado do PC (`release.sh`), sem SSH nem Environment no GitHub. (ADR 0018)
 12. Trechos e fases manuais escritos por agente no subconjunto do Tiled conferido pelo build; nenhum inimigo no arco de um salto obrigatório; o trilho do voador vertical chega à altura da cabeça de quem anda embaixo. (ADR 0012)
 13. Plataforma móvel, plataforma que cai, espinho periódico, espinho que cai do teto e bola de fogo no `domain`, em passo fixo e sem Arcade; no validador o espinho é sempre fixo, exceto pela passagem com espera (espinho no piso do túnel, bola no poço de lava); lava mata ao encostar e conta como espinho no validador. (ADR 0017, ADR 0014)
@@ -123,6 +123,13 @@ Antes de mexer numa área, leia o ADR dela.
 - Código, nomes e commits em inglês; interface e documentação em português (pt-BR).
 - Tipagem estrita; sem escape do tipo (`any` ou equivalente) sem comentário do porquê.
 - Entrada validada na borda (o save lido do navegador também); regra do jogo no `domain`, nunca na cena.
+- Código limpo: nomes que dizem a intenção (sem abreviação obscura); função faz uma
+  coisa e cabe numa tela; módulo com uma responsabilidade; dependência sempre das
+  camadas de fora para as de dentro (a regra do jogo não importa a cena nem o navegador).
+  Sem duplicação de regra (3ª cópia vira função), sem código morto, sem comentário que
+  repete o código (comente o porquê). Erro tratado ou propagado, nunca engolido.
+  Os limites de tamanho e complexidade estão no ADR 0019 e a cobertura no ADR 0010; o CI
+  reprova o que o Biome mede, e o reviewer aponta o resto (aninhamento).
 - Sem datas nem relógio no domínio: tempo injetado; números e tempos na interface com `Intl` pt-BR.
 - Segredos só em variáveis de ambiente; `.env.example` completo e comentado; nada de segredo em log.
 - `.env`, `.env.development` e `.env.test` só têm valores locais e descartáveis (agentes
@@ -174,7 +181,8 @@ preciso ver o valor, não peça.
 
 ## Antes de dizer que terminou
 
-- Lint, typecheck e os testes afetados passam (comandos acima)
+- Lint (inclusive os limites de complexidade e tamanho), typecheck e os testes afetados
+  passam (comandos acima)
 - Mexeu em física, gerador ou trechos: `pnpm levels:build` e `pnpm levels:check` passam
 - `node scripts/check-docs.mjs` passa (se mexeu em documentação)
 - Nenhum log de depuração esquecido, nenhum segredo no código

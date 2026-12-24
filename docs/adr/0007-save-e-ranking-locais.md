@@ -82,7 +82,7 @@ possível para quem joga.
 - Fase cujo conteúdo mudou num deploy (outro `contentHash`) → o recorde antigo continua
   valendo localmente, com o `levelHash` antigo; a tentativa nova que o superar grava o
   hash novo.
-- Validação na leitura com um schema Zod por versão (ADR 0003), no `domain`.
+- Validação na leitura com um schema Zod por versão (ADR 0020), no `domain`.
 
 ### Versão e migração
 - `schemaVersion` sobe a cada mudança de formato. Migrações são funções puras

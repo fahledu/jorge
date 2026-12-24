@@ -59,7 +59,7 @@ Alternativas consideradas e por que não.
 |---|---|---|
 | [0001](0001-registro-de-decisoes-e-fonte-unica.md) | Registro de decisões e fonte única | Aceito |
 | [0002](0002-agentes-areas-e-garantias-por-hook.md) | Agentes, áreas e garantias por hook | Aceito |
-| [0003](0003-stack-e-versoes.md) | Stack e versões | Aceito |
+| [0003](0003-stack-e-versoes.md) | Stack e versões | Substituído por 0020 |
 | [0004](0004-arquitetura-e-estrutura-do-codigo.md) | Arquitetura e estrutura do código | Aceito |
 | [0005](0005-fases-gerador-por-trechos-e-curva-de-dificuldade.md) | Fases: gerador por trechos e curva de dificuldade | Substituído por 0013 |
 | [0006](0006-regras-do-jogo-e-pontuacao.md) | Regras do jogo e pontuação | Substituído por 0014 |
@@ -75,6 +75,8 @@ Alternativas consideradas e por que não.
 | [0016](0016-rotas-alternativas-continuas.md) | Rotas alternativas contínuas | Aceito |
 | [0017](0017-plataformas-que-se-mexem.md) | Plataformas que se mexem | Aceito |
 | [0018](0018-hospedagem-ci-e-deploy.md) | Hospedagem, CI e deploy (substitui o 0011) | Aceito |
+| [0019](0019-limites-de-tamanho-e-complexidade-do-codigo.md) | Limites de tamanho e complexidade do código (complementa o 0010) | Aceito |
+| [0020](0020-stack-e-versoes.md) | Stack e versões (substitui o 0003) | Aceito |
 
 ## Decisões ainda sem ADR
 

@@ -34,7 +34,7 @@ nenhuma.
   outro nome genérico. Função local dentro de um script não conta.
 
 ### Contêiner
-- Imagem multi-stage: build com Node (ADR 0003) e `--frozen-lockfile`; final com o
+- Imagem multi-stage: build com Node (ADR 0020) e `--frozen-lockfile`; final com o
   Caddy (mesma imagem e digest da plataforma) servindo `dist/` com um `Caddyfile`
   próprio em `infra/`. Usuário sem root, `.env*` fora do contexto de build.
 - Um serviço, `app`: `mem_limit: 32m`, `restart: unless-stopped`, `cap_drop: [NET_RAW]`,

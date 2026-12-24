@@ -14,7 +14,7 @@ Pixel art borrado ou com pixels de tamanhos diferentes fica feio.
 - **Menus e telas** (título com "Jogar", seleção de fase, recordes, pausa,
   configurações com "Apagar progresso", fase concluída, fim de jogo, créditos, avisos;
   sem tela de perfis, ADR 0007) são **HTML no DOM** sobre o canvas,
-  em `src/ui` (ADR 0004), sem framework (ADR 0003).
+  em `src/ui` (ADR 0004), sem framework (ADR 0020).
 - **HUD** (corações, pontos, moedas, tempo) é desenhado no canvas.
 - **Botões de toque** são elementos do DOM (eventos de ponteiro, vários toques ao mesmo
   tempo) e alimentam a mesma abstração de comandos do teclado (ADR 0004).
