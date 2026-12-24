@@ -36,7 +36,7 @@ confere índice, links e ADRs citados; um hook o roda ao fim de cada sessão.
 
 ## Stack
 
-Um pacote TypeScript estrito com pnpm (versões no ADR 0003).
+Um pacote TypeScript estrito com pnpm (versões no ADR 0020).
 
 - **Jogo:** Phaser 3 (arcade physics, tilemaps do Tiled), Vite
 - **Menus e HUD fora do canvas:** TypeScript e DOM puros, CSS à mão com os tokens do `docs/DESIGN.md`
@@ -103,7 +103,7 @@ pnpm audit --prod --audit-level high         # auditoria de dependências
 
 1. Decisão estrutural mora num ADR; ADR **Proposto** não é regra; uma regra mora num ADR só. (ADR 0001)
 2. Cada agente altera só a sua área; `.claude/` só com o usuário; segredo real só em `.env.local`, que agente só toca com a sua confirmação; chave privada e `.ssh` ninguém lê; push, ssh, disparo de workflow e publicação pedem confirmação; contornar hook por shell é proibido. (ADR 0002)
-3. Versões fixadas e conferidas; versão nova só depois de 7 dias publicada; script de instalação só de pacote aprovado. (ADR 0003)
+3. Versões fixadas e conferidas; versão nova só depois de 7 dias publicada; script de instalação só de pacote aprovado. (ADR 0020)
 4. Um pacote, `src/{domain,game,ui,storage}`; `domain` puro (sem Phaser, DOM, `Math.random` nem `Date.now`); `game` e `ui` falam por eventos; constantes de física no `domain`. (ADR 0004)
 5. Fases geradas no build a partir de trechos do Tiled com semente fixa, versionadas no git; curva por grupos de 10, com janela até um tier acima; no máximo 10 colunas seguidas sem desafio; validador de alcance faz o build falhar; rota alternativa de 2 a 5 trechos, depois de pelo menos 2 sem rota, com saída ou até a bandeira; nenhum trecho mais de 2 vezes por fase nem sequência de 3 repetida, começo diferente no bloco; cada fase tem `contentHash`; um tema a cada 10 fases (10 temas, só terreno, decoração e fundo
    mudam). (ADR 0013, ADR 0015, ADR 0016)

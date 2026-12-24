@@ -26,7 +26,7 @@ NNNN.
 Sem login, sem backend e sem dado pessoal: o foco é CSP sem `unsafe-*`, nenhuma
 requisição a terceiros (sem analytics, fontes ou CDN externos), save lido do
 `localStorage` tratado como entrada não confiável (validado pelo schema, nunca vira
-HTML), dependências e scripts de instalação (ADR 0003).
+HTML), dependências e scripts de instalação (ADR 0020).
 
 ## O que procurar além dos ADRs
 
