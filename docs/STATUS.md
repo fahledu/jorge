@@ -5,7 +5,7 @@ Atualize ao fim de cada item do roadmap (`docs/ROADMAP.md`) ou quando uma quest�
 resolvida. Questão resolvida sai daqui e vai para um ADR ou plano. "Feito" tem uma linha
 por item (lição e risco aceito, se houver); o detalhe está no commit e no plano.
 
-- **Última atualização:** 2026-12-16
+- **Última atualização:** 2026-12-24
 - **Fase:** Fase 1 (MVP).
 - **Próximo passo:** item **1h4f** (rodada final e hashes). Depois 1k-a e o deploy de prévia 1l-a.
 
@@ -25,13 +25,29 @@ por item (lição e risco aceito, se houver); o detalhe está no commit e no pla
     `digests.txt` (artefato `image-digests`), `release.sh` o baixa da execução validada e
     a VM exige `@sha256`, sem cair para a tag. Como o Jorge ainda não foi ao ar, nascer
     direto em digest evita a transição em dois commits. Contrato completo no handoff.
-  - IP do cliente atrás da Cloudflare (2026-12-15): só vale se o `.caddy` tiver
-    `reverse_proxy`; o Jorge é estático, então provavelmente nada a fazer. Confirmar.
+  - IP do cliente atrás da Cloudflare (2026-12-15): o Jorge não tem API nem leitura de IP
+    prevista, então nada quebra sem o `header_up` no `reverse_proxy` do `.caddy`.
   - Também pendentes: trocar `fahledu/0019` por `fahledu/0028` no ADR 0011 (pelo
     `architect`), Dependabot para `docker` e `docker-compose` (node major ignorado),
     alinhar Node 24.22.3 em `.nvmrc`, `engines`, Dockerfile e CI, `release.sh` com
     `core.autocrlf=false` e filtro por `head_branch`/`path`, chave `~/.ssh/jorge-release`
     com passphrase, teste de um só `Strict-Transport-Security`.
+- Também no 1l-a (releitura de 2026-12-24):
+  - **O comando `deploy` da plataforma é obrigatório** (decisão do dono, 2026-12-24; no
+    handoff é opcional). O primeiro deploy já nasce com `deploy.conf` na raiz
+    (`project=jorge`, `images=app`, `smoke_urls` com página que responda 200,
+    `version_header=no` sem `X-Release-Sha`), `release.yml` com o artefato `image-digests`
+    e o script da VM. Formato: fahledu/0047. O ADR 0018 e o 1l-a do roadmap
+    falam em `release.sh`: revisar pelo `architect` antes de implementar. No script da VM,
+    o modo `check` é opcional (sem ele, recusar com `usage:` no stderr).
+  - `.caddy` filtrado (fahledu/0043): upstream literal `jorge-app:<porta>`, sem
+    `file_server`, `root`, `log` nem bloco global.
+  - Verificação da VM (fahledu/0044): serviço `app` e imagem
+    `ghcr.io/fahledu/jorge-app` não mudam sem avisar; nenhuma porta publicada no host nem
+    `network_mode: service:` ou `container:`.
+- Node 26 (item próprio, prazo por volta de abril de 2027): 26.15.0 ou mais nova com 7 dias,
+  pnpm via `npm` sem Corepack. Pronto num branch, **sem merge** até o dono juntar todos os
+  projetos. Cuidados (release de SHA antigo, pnpm 12 no Alpine) no handoff.
 
 ## Fatos de produção
 
