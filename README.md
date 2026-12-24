@@ -12,7 +12,7 @@ paisagem (toque). Sem cadastro, sem login, sem cookies e sem rastreio.
 ## Pré-requisitos
 
 - Git
-- Node 24 (LTS) e pnpm 10 (versões exatas no ADR 0003)
+- Node 26 (LTS) e pnpm 10 (versões exatas no ADR da stack)
 - Docker, só para testar a imagem de produção
 
 ## Como rodar

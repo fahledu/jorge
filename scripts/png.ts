@@ -1,6 +1,6 @@
 // Minimal PNG reading and writing with `node:zlib` only (plan 1h4b): 8-bit, non-interlaced
 // images of the colour types the Kenney sheets use (palette, RGB, RGBA) in, RGBA out. Used
-// by `derive-assets.ts`; no new dependency (ADR 0003).
+// by `derive-assets.ts`; no new dependency (ADR 0020).
 import { crc32, deflateSync, inflateSync } from "node:zlib";
 
 export interface Rgba {

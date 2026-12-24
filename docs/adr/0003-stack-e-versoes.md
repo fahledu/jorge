@@ -1,7 +1,10 @@
 # 0003. Stack e versões
 
-- Status: Aceito
+- Status: Substituído por 0020
 - Data: 2026-11-18
+
+> Substituído pelo [ADR 0020](0020-stack-e-versoes.md) em 2026-12-24. O texto abaixo fica
+> como histórico; a regra vigente está no 0020.
 
 ## Contexto
 Jogo de plataforma 2D em pixel art para navegador, sem backend (ADR 0007), servido como

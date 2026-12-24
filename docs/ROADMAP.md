@@ -278,6 +278,19 @@ de controle, ficou em espera para depois do 1l-a). Plano (todos os subitens):
   fases 2, 50 e 100 e a nota de cada trecho fica a até 0,5 do alvo do plano (fora do alvo
   volta ao conteúdo uma vez).
 
+### 1r. Node 26 e pnpm sem Corepack
+- **Escopo:** pedido da plataforma (handoff de 2026-12-19, 12-23 e 12-24), prazo por volta de
+  abril de 2027. Node 26 em `.nvmrc`, `engines` e CI; `@types/node` na linha 26;
+  `scripts/install-pnpm.ts` com teste, no lugar do `pnpm/action-setup`. Feito no branch
+  `chore/node-26`, **sem merge** até o dono juntar todos os projetos; até lá a `main` segue
+  no Node 24. A imagem de build e o `release.yml` nascem no 1l-a; se ele entrar na `main`
+  antes do merge, leva o script junto, no Node 24, e o branch passa tudo para o 26.
+- **ADRs:** 0020, 0010.
+- **Depende de:** nada. Nenhum item espera por ele.
+- **Pronto quando:** no Node 26, lint, typecheck, testes, `levels:check`, build e E2E passam;
+  CI verde no pull request do branch; nenhum workflow usa Corepack nem `pnpm/action-setup`;
+  no dia do merge, a versão do Node é a 26.x mais nova com mais de 7 dias.
+
 ### 1h4f. Rodada final e hashes
 - **Escopo:** rodada final do dono pela ficha nas fases da tabela de notas-alvo do plano e
   em 1, 10, 50 e 100 pelas duas rotas, mais uma com lava, uma com escada e uma com mola;
@@ -316,9 +329,10 @@ de controle, ficou em espera para depois do 1l-a). Plano (todos os subitens):
   `fahledu/0034`), monitoramento, `docs/OPERACAO.md`, Dependabot das
   imagens, HSTS só na borda, atalho `jorge-dc`), no domínio final, com o build de prévia:
   seleção de fase simples (as 100 abertas), aviso "Versão de teste", nada gravado no
-  navegador; `scripts/check-dist.ts` confere que o build final não leva nada disso. Revisões
+  navegador; `scripts/check-dist.ts` confere que o build final não leva nada disso. Pnpm na
+  imagem e no `release.yml` pelo `scripts/install-pnpm.ts` (ADR 0020). Revisões
   dos ADRs 0018 e 0007 (plano 1h4, decisão 14) no começo.
-- **ADRs:** 0018, 0007, 0009, 0010.
+- **ADRs:** 0018, 0007, 0009, 0010, 0020.
 - **Depende de:** 1k-a; nota de handoff aceita na plataforma; revisões dos ADRs 0018 e 0007
   aceitas.
 - **Pronto quando:** deploy de um SHA pelo `release.sh` (imagem do `release.yml`) e volta

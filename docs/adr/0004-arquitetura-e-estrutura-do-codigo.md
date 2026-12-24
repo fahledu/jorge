@@ -6,7 +6,7 @@
 ## Contexto
 As regras que precisam estar certas (gerador de fases, curva de dificuldade,
 pontuação, save e migração, recordes) são lógica determinística e testável sem
-navegador. A física, o desenho e a entrada são da engine (ADR 0003) e difíceis de testar
+navegador. A física, o desenho e a entrada são da engine (ADR 0020) e difíceis de testar
 por unidade. Misturar as duas deixa as regras presas a cenas do Phaser.
 
 ## Decisão
